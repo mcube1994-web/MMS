@@ -966,6 +966,7 @@ class NowPlayingScreen extends StatefulWidget {
 
 class _NowPlayingScreenState extends State<NowPlayingScreen> {
   final MmsPlaybackBridge _player = MmsPlaybackBridge();
+  late final Stream<MmsPlaybackState> _playbackState = _player.playbackState;
   Timer? _sleepCountdown;
   Duration? _sleepRemaining;
 
@@ -1052,7 +1053,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       body: Stack(children: [
         SafeArea(
           child: StreamBuilder<MmsPlaybackState>(
-            stream: player.playbackState,
+            stream: _playbackState,
             builder: (context, snap) {
               final state = snap.data;
               final hasTrack = state != null && state.title.isNotEmpty;

@@ -9,7 +9,8 @@ const _musicInk = Color(0xFFF9F8FF);
 const _musicMuted = Color(0xFFDCE0FF);
 
 class MmsOnlineMusicScreen extends StatefulWidget {
-  const MmsOnlineMusicScreen({super.key});
+  const MmsOnlineMusicScreen({super.key, this.initialQuery});
+  final String? initialQuery;
   @override
   State<MmsOnlineMusicScreen> createState() => _MmsOnlineMusicScreenState();
 }
@@ -25,6 +26,16 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   int _searchGeneration = 0;
   String? _error;
   static const _playlistStorageKey = 'mms.library.playlists.v1';
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialQuery?.trim() ?? '';
+    if (initial.isNotEmpty) {
+      _query.text = initial;
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _search(); });
+    }
+  }
 
   @override
   void dispose() {

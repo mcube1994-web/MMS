@@ -104,7 +104,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
       _feedback('Playback paused.');
       return;
     }
-    if (command == 'resume' || command.contains('continue music') || command.contains('play music') || command.contains('গান চালাও')) {
+    if (command == 'resume' || command == 'continue music' || command == 'play music' || command == 'open music' || command == 'গান চালাও') {
       if (command == 'play music' || command == 'open music') {
         _open(const MmsOnlineMusicScreen());
       } else {

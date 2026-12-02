@@ -155,7 +155,11 @@ class MmsPlaybackService : MediaSessionService() {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (player !== activePlayer) return
                 if (isPlaying && crossfadeDurationMs > 0L) startTicker()
-                else if (!isPlaying && !preloading && !crossfading) stopTicker()
+                else if (!isPlaying && crossfading && !pausedAtItemEnd) {
+                    cancelCrossfadeInternal()
+                } else if (!isPlaying && !preloading && !crossfading) {
+                    stopTicker()
+                }
             }
 
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {

@@ -2516,3 +2516,39 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 ### Verification
 - Source edits only. No Flutter analyze, unit/widget tests, Gradle build, APK/AAB build, CI or physical-device listening test was run.
 - The user's restriction against running code/builds remains active. Verification budget remains **0 of 6**.
+
+
+---
+
+## 62. Fish Audio free-model integration — 2026-12-02
+
+### Provider selection
+- The user asked to use any third-party TTS provider that can be used for free.
+- Fish Audio is selected as the first provider to try because its official developer quickstart documents `s2.1-pro-free` as usable on a new account with no API credit, and its official API pricing table lists this model at USD $0 per million UTF-8 bytes.
+- Important availability caveat: Fish Audio's official announcement page also says the promotional free window runs through 2026-11-30. This date has passed as of 2026-12-02, while the current developer quickstart/pricing documentation still exposes the free model. Treat current account/API acceptance as unverified until a user-supplied key makes a real request. Never guarantee permanent free access.
+- The app must pin the HTTP `model` header to `s2.1-pro-free`. Never omit the model header and never fall back to `s2.1-pro`, `s2-pro`, Drama 3 or another paid model. HTTP 402 and other provider errors must be surfaced plainly.
+- Free model use is subject to Fair Use, has no SLA/latency guarantee, and Fish Audio says requests may be retained to improve its models. Some commercial use scenarios may be restricted; review current Fish Audio terms before any commercial launch.
+
+### Source changes
+- Added `lib/audio/fish_audio_tts_service.dart` with the documented `POST https://api.fish.audio/v1/tts` endpoint, Bearer authentication, MP3 output and pinned `s2.1-pro-free` model header.
+- Added encrypted API-key storage and encrypted optional voice-model ID storage using Flutter Secure Storage. No API key is embedded in source.
+- Added UTF-8-aware sentence/paragraph chunking for long books, per-part MP3 caching in app-private storage, sequential generation, and full-book queue playback through the existing native Media3 playback bridge.
+- Added explicit consent before uncached book text is sent to Fish Audio. The dialog discloses third-party upload, possible provider data retention, Fair Use availability and no paid fallback.
+- Updated the eBook reader's primary narration path from Notevibes to Fish Audio S2.1 Pro Free. A user can paste a public Fish Audio voice/model ID or leave it empty to use the provider default voice.
+- Existing Notevibes code remains in the repository as a separate legacy provider, but the eBook reader no longer selects it as the primary narration path.
+
+### Capabilities / boundaries
+- Fish Audio's official API reference documents multi-speaker synthesis for the S2.1 Pro family using a `reference_id` array and `<|speaker:N|>` markers in text. This is a real provider capability, unlike the Notevibes endpoint reviewed in Section 60.
+- The current MMS reader integration uses one selected voice ID for the entire book. Automatic character detection, character-to-speaker assignment and multi-speaker payload construction are **not yet implemented**.
+- Do not claim the app already performs per-character casting. The Fish API can support it, but MMS still needs a reliable dialogue parser/character mapping UI and a multi-voice request path.
+- Fish Audio emotion/direction syntax is documented separately for S2-Pro. Do not assume every direction tag is supported by every S2.1 Pro Free voice; validate Bengali sample output before relying on it for final performance.
+- The app's local playback-speed slider remains independent from provider prosody. Current source audio is generated at normal speed and slowed locally for clearer narration.
+
+### Required user setup
+- User must create their own Fish Audio API key at `https://fish.audio/app/api-keys` and paste it into Night Radio settings. ChatGPT cannot create or retrieve a key from the user's Fish Audio account.
+- The app can use the default provider voice without a reference ID. To choose a library voice, paste the model ID from its Fish Audio voice page.
+- No key has been supplied; no real API request or voice audition has been performed.
+
+### Verification
+- Source edits only. No Flutter analyze, tests, Gradle build, APK/AAB build, CI or device playback test was run.
+- Build/test attempts remain **0 of 6**.

@@ -28,10 +28,94 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   int _searchGeneration = 0;
   String? _error;
   static const _playlistStorageKey = 'mms.library.playlists.v1';
+  static const _favoritesKey = 'mms.music.favorites.v1';
+  static const _historyKey = 'mms.music.recently_played.v1';
+  String _libraryMode = 'browse';
+  List<AggregatedTrack> _favorites = [];
+  List<AggregatedTrack> _recentlyPlayed = [];
+
+  Map<String, dynamic> _trackData(AggregatedTrack track) => <String, dynamic>{
+    'id': track.id, 'title': track.title, 'artist': track.artist,
+    'album': track.album, 'provider': track.provider,
+    'artworkUrl': track.artworkUrl, 'streamUrl': track.streamUrl,
+    'durationMs': track.duration?.inMilliseconds ?? 0,
+    'permalink': track.permalink, 'license': track.license,
+  };
+
+  AggregatedTrack? _trackFromData(dynamic value) {
+    if (value is! Map) return null;
+    final track = AggregatedTrack(
+      id: value['id'] as String? ?? '',
+      title: value['title'] as String? ?? 'Unknown track',
+      artist: value['artist'] as String? ?? 'Unknown artist',
+      album: value['album'] as String? ?? '',
+      provider: value['provider'] as String? ?? '',
+      artworkUrl: value['artworkUrl'] as String?,
+      streamUrl: value['streamUrl'] as String?,
+      duration: Duration(milliseconds: (value['durationMs'] as num?)?.toInt() ?? 0),
+      permalink: value['permalink'] as String?,
+      license: value['license'] as String?,
+    );
+    return track.id.isNotEmpty ? track : null;
+  }
+
+  Future<void> _loadSavedMusic() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      List<AggregatedTrack> read(String key) {
+        final raw = prefs.getString(key);
+        if (raw == null) return [];
+        final decoded = jsonDecode(raw);
+        if (decoded is! List) return [];
+        return decoded.map(_trackFromData).whereType<AggregatedTrack>().toList();
+      }
+      if (!mounted) return;
+      setState(() {
+        _favorites = read(_favoritesKey);
+        _recentlyPlayed = read(_historyKey);
+      });
+    } catch (_) {
+      // A damaged saved collection must not prevent music discovery.
+    }
+  }
+
+  Future<void> _saveCollection(String key, List<AggregatedTrack> tracks) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(key, jsonEncode(tracks.map(_trackData).toList()));
+  }
+
+  bool _isFavorite(AggregatedTrack track) => _favorites.any(
+    (item) => item.provider == track.provider && item.id == track.id);
+
+  Future<void> _toggleFavorite(AggregatedTrack track) async {
+    if (!track.isPlayable) return;
+    final next = List<AggregatedTrack>.from(_favorites);
+    if (_isFavorite(track)) {
+      next.removeWhere((item) => item.provider == track.provider && item.id == track.id);
+    } else {
+      next.insert(0, track);
+    }
+    setState(() => _favorites = next);
+    try { await _saveCollection(_favoritesKey, next); } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not save Favorites on this device.')));
+    }
+  }
+
+  Future<void> _recordRecentlyPlayed(AggregatedTrack track) async {
+    final next = <AggregatedTrack>[
+      track,
+      ..._recentlyPlayed.where((item) => !(item.provider == track.provider && item.id == track.id)),
+    ].take(50).toList();
+    if (mounted) setState(() => _recentlyPlayed = next);
+    try { await _saveCollection(_historyKey, next); } catch (_) {}
+  }
 
   @override
   void initState() {
     super.initState();
+    _loadSavedMusic();
     final initial = widget.initialQuery?.trim() ?? '';
     if (initial.isNotEmpty) {
       _query.text = initial;
@@ -131,6 +215,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       if (index < 0) {
         throw StateError('This track is no longer in the active search results.');
       }
+      await _recordRecentlyPlayed(track);
       await _player.setQueue(
         playable.map((item) => MmsTrack(
           uri: item.streamUrl!,
@@ -299,6 +384,29 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
             ),
           ]),
         ),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, children: [
+          ChoiceChip(label: const Text('For You'), selected: _libraryMode == 'browse',
+            onSelected: (_) => setState(() => _libraryMode = 'browse')),
+          ChoiceChip(label: Text('Favorites · ${_favorites.length}'), selected: _libraryMode == 'favorites',
+            onSelected: (_) => setState(() => _libraryMode = 'favorites')),
+          ChoiceChip(label: Text('Recently Played · ${_recentlyPlayed.length}'), selected: _libraryMode == 'recent',
+            onSelected: (_) => setState(() => _libraryMode = 'recent')),
+        ]),
+        if (_libraryMode == 'favorites' || _libraryMode == 'recent') ...[
+          const SizedBox(height: 14),
+          Text(_libraryMode == 'favorites' ? 'YOUR FAVORITE SONGS' : 'RECENTLY PLAYED',
+            style: const TextStyle(color: _musicInk, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: .8)),
+          const SizedBox(height: 8),
+          ...(_libraryMode == 'favorites' ? _favorites : _recentlyPlayed).map((track) =>
+            _SavedTrackTile(track: track, onPlay: () => _play(track),
+              isFavorite: _isFavorite(track), onFavorite: () => _toggleFavorite(track))),
+          if ((_libraryMode == 'favorites' ? _favorites : _recentlyPlayed).isEmpty)
+            Padding(padding: const EdgeInsets.all(18), child: Text(
+              _libraryMode == 'favorites' ? 'Tap the heart on a playable song to save it here.' : 'Songs you play will appear here.',
+              style: const TextStyle(color: _musicMuted, fontSize: 12))),
+        ],
+        if (_libraryMode == 'browse') ...[
         const SizedBox(height: 14),
         if (_loading) const Center(child: Padding(
           padding: EdgeInsets.all(24),
@@ -313,14 +421,51 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
           onPlay: _play,
           onAdd: _addToPlaylist,
           onDownload: _download,
+          onFavorite: _toggleFavorite,
+          isFavorite: _isFavorite,
         )),
         const SizedBox(height: 14),
+        ],
         const Text(
           'Playback and offline downloads are available only when a source provides a compatible stream and suitable rights information. YouTube Music is streaming-only and is not used as a download source.',
           style: TextStyle(color: _musicMuted, fontSize: 10, height: 1.5),
         ),
       ],
     )),
+  );
+}
+
+class _SavedTrackTile extends StatelessWidget {
+  const _SavedTrackTile({required this.track, required this.onPlay, required this.isFavorite, required this.onFavorite});
+  final AggregatedTrack track;
+  final VoidCallback onPlay;
+  final bool isFavorite;
+  final VoidCallback onFavorite;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 7),
+    decoration: BoxDecoration(color: Colors.white.withOpacity(.07),
+      borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white12)),
+    child: ListTile(
+      dense: true,
+      leading: ClipRRect(borderRadius: BorderRadius.circular(9), child: SizedBox(
+        width: 46, height: 46,
+        child: track.artworkUrl == null ? _trackArtworkFallback() :
+          Image.network(track.artworkUrl!, fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _trackArtworkFallback()))),
+      title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: _musicInk, fontWeight: FontWeight.w700, fontSize: 12)),
+      subtitle: Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: _musicMuted, fontSize: 10)),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
+          onPressed: onFavorite, icon: Icon(isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: isFavorite ? const Color(0xFFFF7FA8) : _musicMuted)),
+        IconButton(tooltip: 'Play', onPressed: track.isPlayable ? onPlay : null,
+          icon: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF49B4FF))),
+      ]),
+    ),
   );
 }
 
@@ -336,11 +481,13 @@ Widget _trackArtworkFallback() => DecoratedBox(
 );
 
 class _ProviderSection extends StatelessWidget {
-  const _ProviderSection({required this.provider, required this.onPlay, required this.onAdd, required this.onDownload});
+  const _ProviderSection({required this.provider, required this.onPlay, required this.onAdd, required this.onDownload, required this.onFavorite, required this.isFavorite});
   final ProviderSearchResult provider;
   final ValueChanged<AggregatedTrack> onPlay;
   final ValueChanged<AggregatedTrack> onAdd;
   final ValueChanged<AggregatedTrack> onDownload;
+  final ValueChanged<AggregatedTrack> onFavorite;
+  final bool Function(AggregatedTrack) isFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -386,6 +533,12 @@ class _ProviderSection extends StatelessWidget {
               style: const TextStyle(color: _musicMuted, fontSize: 10)),
             trailing: track.isPlayable
                 ? Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      tooltip: isFavorite(track) ? 'Remove from Favorites' : 'Add to Favorites',
+                      onPressed: () => onFavorite(track),
+                      icon: Icon(isFavorite(track) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        color: isFavorite(track) ? const Color(0xFFFF7FA8) : _musicMuted),
+                    ),
                     IconButton(
                       tooltip: 'Add to playlist',
                       onPressed: () => onAdd(track),

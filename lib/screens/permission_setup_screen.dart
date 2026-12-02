@@ -3,6 +3,8 @@ import 'package:geolocator/geolocator.dart';
 
 import '../audio/mms_permissions_bridge.dart';
 
+import '../audio/mms_permissions_bridge.dart';
+
 class MmsPermissionSetupScreen extends StatefulWidget {
   const MmsPermissionSetupScreen({super.key, required this.onComplete});
   final VoidCallback onComplete;
@@ -16,7 +18,7 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
   int _step = 0;
   bool _busy = false;
   String? _error;
-  final Map<int, bool> _granted = {};
+  final Map<int, String> _statuses = {};
 
   static const _steps = <(String, String, IconData)>[
     ('Location', 'Optional location helps MMS match the animated wallpaper to local weather and daylight. You can still choose a city manually.', Icons.location_on_rounded),
@@ -25,7 +27,7 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
     ('Notifications', 'Shows playback controls and listening status on the lock screen and notification shade.', Icons.notifications_active_rounded),
   ];
 
-  Future<bool> _requestLocation() async {
+  Future<MmsPermissionResult> _requestLocation() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw StateError('Location Services are off. You can enable them later in Settings.');
     }
@@ -33,24 +35,28 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }
-    return permission != LocationPermission.denied &&
+    final granted = permission != LocationPermission.denied &&
         permission != LocationPermission.deniedForever;
+    return MmsPermissionResult(
+      granted: granted,
+      permanentlyDenied: permission == LocationPermission.deniedForever,
+    );
   }
 
   Future<void> _requestCurrent() async {
     if (_step >= _steps.length || _busy) return;
     setState(() { _busy = true; _error = null; });
     try {
-      final granted = switch (_step) {
+      final result = switch (_step) {
         0 => await _requestLocation(),
         1 => await _permissions.requestMediaAccess(),
         2 => await _permissions.requestMicrophone(),
         3 => await _permissions.requestNotifications(),
-        _ => false,
+        _ => const MmsPermissionResult(granted: false, permanentlyDenied: false),
       };
       if (!mounted) return;
       setState(() {
-        _granted[_step] = granted;
+        _statuses[_step] = result.granted ? 'granted' : (result.permanentlyDenied ? 'permanent' : 'denied');
         _busy = false;
         _step++;
       });
@@ -66,7 +72,7 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
   void _skipCurrent() {
     if (_step >= _steps.length || _busy) return;
     setState(() {
-      _granted[_step] = false;
+      _statuses[_step] = 'skipped';
       _step++;
       _error = null;
     });
@@ -92,7 +98,7 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
           ...List.generate(_steps.length, (index) {
             final item = _steps[index];
             final isCurrent = index == _step;
-            final granted = _granted[index];
+            final status = _statuses[index];
             return Container(
               margin: const EdgeInsets.only(bottom: 9),
               padding: const EdgeInsets.all(14),
@@ -108,11 +114,23 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
                   Text(item.$1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
                   const SizedBox(height: 4),
                   Text(item.$2, style: const TextStyle(color: Color(0xFFDCE0FF), fontSize: 10, height: 1.45)),
-                  if (granted != null) Padding(
+                  if (status != null) Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text(granted ? 'Enabled' : 'Skipped or not granted',
-                      style: TextStyle(color: granted ? const Color(0xFF8DE7C1) : const Color(0xFFFFD28D),
+                    child: Text(
+                      status == 'granted' ? 'Granted' :
+                      status == 'permanent' ? 'Permanently denied · requires Settings' :
+                      status == 'denied' ? 'Denied · can be requested again' : 'Not asked · skipped',
+                      style: TextStyle(
+                        color: status == 'granted' ? const Color(0xFF8DE7C1) :
+                          (status == 'permanent' || status == 'denied') ? const Color(0xFFFFD28D) : const Color(0xFFDCE0FF),
                         fontSize: 10, fontWeight: FontWeight.w700)),
+                  ),
+                  if (status == 'permanent') Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: Geolocator.openAppSettings,
+                      child: const Text('Open Android Settings'),
+                    ),
                   ),
                   if (isCurrent) ...[
                     const SizedBox(height: 9),
@@ -130,7 +148,7 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
                     ]),
                   ],
                 ])),
-                if (granted == true) const Icon(Icons.check_circle_rounded, color: Color(0xFF8DE7C1), size: 18),
+                if (status == 'granted') const Icon(Icons.check_circle_rounded, color: Color(0xFF8DE7C1), size: 18),
               ]),
             );
           }),

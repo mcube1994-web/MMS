@@ -71,18 +71,21 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
 
   Future<void> _speak() async {
-    if (!_ready) { await _connectNotevibes(); if (!_ready) return; }
     _sleep?.cancel();
     final languageCode = _language.startsWith('bn') ? 'bn' : (_language.startsWith('hi') ? 'hi' : 'en');
     final voice = _notevibes.voiceFor(languageCode, female: _femaleVoice);
-    if (_narrationFile != null && _narrationVoiceKey == voice && await _narrationFile!.exists()) {
-      await _narration.setFilePath(_narrationFile!.path);
+    final cached = await _notevibes.cachedNarration(title: widget.book.title, text: widget.text, voice: voice);
+    if (cached != null) {
+      _narrationFile = cached;
+      _narrationVoiceKey = voice;
+      await _narration.setFilePath(cached.path);
       if (_ambienceOn) await _ambience.play();
-      if (mounted) setState(() => _speaking = true);
+      if (mounted) setState(() { _speaking = true; _generationStatus = 'Playing saved narration · no extra credits'; });
       await _narration.play();
       if (mounted) setState(() => _speaking = false);
       return;
     }
+    if (!_ready) { await _connectNotevibes(); if (!_ready) return; }
     setState(() { _generating = true; _generationStatus = 'Checking narration cost…'; });
     try {
       final quote = await _notevibes.estimate(title: widget.book.title, text: widget.text, voice: voice);

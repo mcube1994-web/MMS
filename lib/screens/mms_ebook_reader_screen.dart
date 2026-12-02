@@ -211,8 +211,8 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         title: const Text('Send this book for Night Radio narration?'),
         content: Text(
           'MMS will upload the full text of “${widget.book.title}” to Notevibes and generate audio using ${_resolvedVoiceName.isEmpty ? _preferredVoiceName : _resolvedVoiceName}. '
-          'This provider API uses one voice for the entire job. Credits may be deducted; the documented API does not provide a pre-generation balance/quote check. '
-          'The provider returns its estimated usage after the job is created. Continue?',
+          'This API uses one voice for the whole book. Large books are split into multiple jobs; each job may consume credits. '
+          'The documented API has no pre-generation balance/quote check, so estimated usage appears only after each job is created. Continue?',
         ),
         actions: [
           TextButton(

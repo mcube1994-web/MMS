@@ -10,6 +10,16 @@ on:
       - "pubspec.yaml"
       - "pubspec.lock"
       - ".github/workflows/mms-debug-apk.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "android/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/mms-debug-apk.yml"
   workflow_dispatch:
 permissions:
   contents: read

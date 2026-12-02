@@ -178,3 +178,12 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Continue source-only implementation until the completion gate is reached. The new request authorizes the eventual final verification/build phase after implementation, not a premature build or interim APK.
 - Before APK delivery, report real analyzer/test/build results, APK size and exact verified artifact link. Never fabricate success or an artifact.
 - Full stage-gate and current status: Section 73 of the canonical master handover.
+
+## Mandatory rule for every MMS chat/session — exact handover updates
+- User instruction: “Pura app er coading complete kore de. R ... যেকোনো চ্যাট যখনই এই MMS এর কাজ করবে তখনই যেন ওটাতে যে চেঞ্জ হচ্ছে একদম একুরেট ... আপডেট থাকে.”
+- Every chat/agent working on MMS MUST read this file and the complete canonical master before editing.
+- In every MMS work session, update BOTH this START_HERE file and `HANDOVER/MMS_COMPLETE_IMPLEMENTATION_HANDOVER.md` with the user's exact latest wording/meaning, decisions/corrections, changed feature and paths, implementation details, source commit, truthful status/evidence, remaining work and blockers.
+- Preserve Bangla/Banglish/Hindi/English wording and emphasis where practical; never weaken, silently reinterpret or omit a user correction. Record what newer instructions supersede.
+- Do not equate source edits with tests, builds or device verification. Never invent commits or APK links. Keep the canonical master as the single source of truth; do not create competing handover files.
+- Continue the full agreed app implementation. Final Debug APK only after the completion and final verification gate in Section 73.
+- Full protocol: Section 74 of the canonical master handover.

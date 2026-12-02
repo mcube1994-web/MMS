@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../audio/mms_playback_bridge.dart';
 
-const _mmsVisualizerWorlds = <String>[
+const mmsVisualizerWorlds = <String>[
   'Galaxy Universe', 'Cosmic Collision', 'Space Journey', 'Ocean World',
   'Storm & Fire', 'Swargaloka', 'Nature World', 'Neon Dimension',
   'Liquid Dreams', 'NeuroFocus', 'Aurora Borealis', 'Nebula Drift',
@@ -110,7 +110,7 @@ class _MmsReactiveVisualizerState extends State<MmsReactiveVisualizer>
               mid: _mid * widget.intensity,
               treble: _treble * widget.intensity,
               energy: _energy * widget.intensity,
-              world: widget.world.clamp(0, _mmsVisualizerWorlds.length - 1),
+              world: widget.world.clamp(0, mmsVisualizerWorlds.length - 1),
             ),
             child: const SizedBox.expand(),
           );

@@ -2665,3 +2665,38 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Provider duration parsing now preserves fractional seconds as milliseconds and compares against 120,000 ms. A track of 119.6 seconds can no longer round up to 120 seconds and slip through the minimum-duration filter.
 - Source commit: `c1407edc8cbe74245f6d706d1508758cb8404cc4`.
 - Source-only; no analyzer, test, build or playback verification.
+
+
+## 72. Hey Joy automatic low-power wake listening — latest user correction (2026-12-02)
+
+**This section supersedes the earlier opt-in / microphone-button activation wording in Sections 49 and 52.** The user explicitly corrected the intended interaction: when MMS opens, Hey Joy should automatically initialize microphone listening after the first-launch permission flow has obtained Android microphone permission. There must not be a required in-screen microphone button or a tap-to-speak step for normal wake-word use.
+
+### Required user experience
+- On first launch, explain the Hey Joy microphone use and request Android's real RECORD_AUDIO permission in the first-launch permission sequence. The user must explicitly grant the system permission; never bypass or disguise the Android prompt.
+- After permission is granted, start Hey Joy's wake-word listener automatically when MMS enters its active app experience. On subsequent launches, resume automatically while the feature remains enabled and permission is still granted. If permission is denied/revoked, do not listen; show a clear status and Settings recovery.
+- Keep the listener low-power and active while the phone screen is off / MMS is backgrounded, using an Android-compliant microphone foreground service started while MMS is visibly in the foreground. Show the required persistent notification and Android microphone privacy indicator; include a clear Pause/Disable control in MMS and its notification. Do not disguise or hide active microphone use.
+- Wake phrase is **“Hey Joy”**. Detection must be on-device/offline; ambient audio and wake-word audio must not be continuously uploaded or stored. Only after a local wake detection should the command-capture phase begin. Joy acknowledges exactly **“Yes bro.”**
+- After acknowledgement, recognize allowlisted commands. For example, “play this song” / “এই গানটা চালু করো” should search MMS Online Music and start a valid authorized playable result. If the title/result is ambiguous, ask a short clarification. Do not start metadata-only results.
+- Enforce the Online Music minimum exactly: exclude all tracks with duration below **120,000 ms** and all tracks with unknown duration from search, discovery, Favorites, Recently Played and playback queues. Never round a sub-two-minute duration upward.
+- No mandatory microphone button in the assistant screen. The screen should show listening/paused/permission/service status and a disable/pause control, but must not require tapping a microphone to activate the normal wake phrase.
+- If the on-device wake-word engine or OS permission/service capability is unavailable, clearly report that hands-free listening is unavailable on that device and offer a deliberate manual fallback. Do not simulate continuous listening using Android SpeechRecognizer or a short repeating speech-to-text session.
+
+### Android implementation constraints and unresolved dependency
+- A screen-off microphone requires a genuine native Android microphone foreground service with the appropriate manifest foreground-service type/permission for the target SDK, RECORD_AUDIO permission, visible notification, lifecycle handling and battery-aware audio capture. Start it only from an allowed foreground state after the user has granted permission; do not attempt to resurrect a microphone service from prohibited background/boot states.
+- Android's general SpeechRecognizer API is not a reliable always-on wake-word engine and may stop after silence, depend on a recognition service/network, or be restricted in background. The current `speech_to_text` implementation is push-to-talk/short-session recognition and is not sufficient for this requirement.
+- Select and integrate a genuine on-device wake-word engine/model with a documented license and target-ABI support. Do not commit a pretend detector, busy-loop microphone, continuous cloud transcription, or an engine that requires an undisclosed API key. Battery drain and detection reliability must be measured on the actual target handset.
+- Screen-off continuation, Android 11–16 foreground-service behavior, notification visibility and OEM battery management require real-device validation. Do not promise universal reliability before those tests.
+- **Current source status:** the existing `lib/screens/voice_assistant_screen.dart` still has a microphone button and short SpeechToText sessions; `MmsPlaybackService` is media-playback-only. No microphone foreground service or offline wake-word model is currently implemented. Do not describe this requirement as implemented.
+- **Implementation blocker:** no offline wake-word engine/model has yet been selected and integrated in this repository. Continue source work only when a real compatible engine can be added lawfully and without invented credentials; keep the current manual flow as an honest fallback until then.
+- Source execution restriction remains unchanged: do not run app code, tests, Flutter/Gradle builds, APK/AAB builds or CI until the user explicitly authorizes execution.
+
+### Acceptance criteria
+1. Fresh install: MMS explains Hey Joy, requests the real microphone permission, and automatically starts the local wake listener after grant without requiring a microphone-button tap.
+2. Relaunch: with permission and Hey Joy enabled, listener starts automatically; pause/disable persists and is respected.
+3. Lock screen: after starting in the foreground, screen-off listening continues through the compliant microphone foreground service and visible notification on supported devices.
+4. Say “Hey Joy”; Joy responds exactly “Yes bro.”; then “play this song” or a named track triggers a real Online Music search and plays only an authorized result of at least 120,000 ms with known duration.
+5. Verify no continuous ambient-audio upload/storage, show the OS microphone indicator, and confirm immediate pause/disable.
+6. Measure idle battery use, false wakes and missed wakes on target devices; test permission denial/revocation, service interruption, notification denial and OEM battery restrictions.
+7. Verify that every music entry point and queue rejects tracks under 120,000 ms or with unknown duration.
+
+**Status: SPECIFIED; NOT IMPLEMENTED, TESTED OR DEVICE-VERIFIED.** This latest correction supersedes earlier manual microphone-button / opt-in activation wording.

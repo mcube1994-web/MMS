@@ -65,6 +65,7 @@ class MainActivity : FlutterActivity() {
     private var activePlaybackController: MediaController? = null
     private val mainThreadHandler = Handler(Looper.getMainLooper())
     @Volatile private var lastPlaybackTickMs = 0L
+    @Volatile private var lastNotificationRefreshMs = 0L
     private var playbackSubscriptionGeneration: Long = 0L
     private var controllerFuture: ListenableFuture<MediaController>? = null
     @Volatile private var activityDestroyed = false
@@ -610,6 +611,11 @@ class MainActivity : FlutterActivity() {
                     val samples = FloatArray(waveform.size) { i -> ((waveform[i].toInt() and 0xFF) - 128) / 128f }
                     liveAudioFeatures = analyzer.analyze(samples, (samplingRate / 1000).coerceAtLeast(1))
                     MmsNotificationWaveContract.update(liveAudioFeatures)
+                    val notificationNow = SystemClock.elapsedRealtime()
+                    if (notificationNow - lastNotificationRefreshMs >= 1000L) {
+                        lastNotificationRefreshMs = notificationNow
+                        MmsPlaybackService.notificationProvider?.refreshNotification()
+                    }
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastPlaybackTickMs >= 250L) {
                         lastPlaybackTickMs = now

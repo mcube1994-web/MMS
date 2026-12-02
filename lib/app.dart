@@ -30,6 +30,7 @@ void _openMmsShortcut(String destination) {
     'equalizer' => const MmsEqualizerScreen(),
     'sound' => const MmsSoundEnvironmentScreen(),
     'mind' => const MindSpaceScreen(),
+    'library' => const HomeScreen(initialTab: 2),
     _ => null,
   };
   if (screen != null) {

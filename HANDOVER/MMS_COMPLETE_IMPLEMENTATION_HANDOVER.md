@@ -2908,3 +2908,36 @@ This section records the latest actual user/assistant exchange in a conversation
 - Scenic GIF manifest remains empty; renderer has preload + 900 ms AnimatedSwitcher only when licensed GIF assets exist.
 - All Site Hub remains a safe WebView gateway; the full internal video player/Standard-Cinema-3D Spatial modes remain unimplemented.
 - No formatter, analyzer, tests, Gradle/Flutter build, APK or device verification was run, respecting the current execution restriction.
+
+## 79. User authorization to continue full implementation and deliver final Debug APK — 2026-12-02
+
+**User's exact messages:**
+> “Ja echha full banao then aph d bug”
+
+**Context immediately before this message:**
+- User clarified that another six test/build runs can be performed in addition to the six they believe already exist on GitHub.
+- Assistant agreed to use the existing six as evidence, plan up to six additional runs for final verification, and not trigger them prematurely.
+
+**Meaning/decision:**
+- User authorizes the assistant to continue implementing the complete agreed MMS app scope, using judgment to choose the next work items (“Ja echha full banao”), and then deliver the final Debug APK (“then aph d bug” interpreted in context as “then APK debug”).
+- This confirms the existing stage gate: do not make an interim APK; complete source implementation first, then perform final debugging, testing/build verification, and only then provide the final Debug APK.
+- The additional six test/build runs are available as a final verification allowance, not a requirement to trigger them now. Inspect existing GitHub evidence first and use additional runs only during the final verification stage, without needlessly repeating successful work.
+- This latest instruction supersedes any uncertainty about whether the user wants the assistant to continue independently. It does not authorize false completion claims or bypass the no-premature-execution stage gate.
+
+### Source review and implementation performed in this session
+- Re-read START_HERE and fetched the complete canonical master on branch migration/mms-native-app-port before editing.
+- Reviewed the current eBook repository, library screen, reader and narration service.
+- Found a concrete source-level eBook catalogue search defect in lib/screens/mms_ebook_library_screen.dart: _query is a String getter, but _searchBooks() attempted to access _query.text, which is not a valid TextEditingController access and would prevent compilation.
+- Corrected the query expression to read _search.text (the actual TextEditingController) while retaining the existing genre fallback through _queryFor(language, _genre).
+- Source commit: 3d49b345989cb98f758da60c505c7d8db3d20977.
+- Status: SOURCE IMPLEMENTED / COMMITTED. This is a static source correction only; no formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build, CI run or device verification was performed.
+
+### Verification and APK policy
+- User says six more test/build runs can be performed. Treat this as permission/allowance for up to six additional final verification runs, in addition to the six existing runs the user references.
+- Earlier GitHub Actions lookup for six recent commit SHAs returned no push workflow runs. This did not identify the six runs the user refers to; they may be associated with another branch, event or workflow. Reconcile them from repository evidence before relying on them.
+- Do not claim the six existing runs passed until their exact run IDs, commits, statuses and conclusions are retrieved.
+- Do not run new CI/build/test jobs during ongoing source implementation. The final Debug APK must be a real generated artifact with a verified exact path/link, and final report must include actual build/test outcomes and APK size.
+
+### Remaining work / next action
+- Continue source implementation from the complete canonical specification. Prioritize concrete compile/runtime defects and incomplete feature paths, while retaining honest blockers for external API credentials, licensed GIF assets, genuine offline Hey Joy wake-word engine and provider-authorized internal video playback.
+- Final app implementation remains INCOMPLETE. Final verification, six additional runs (if needed) and Debug APK remain PENDING.

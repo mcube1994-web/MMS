@@ -68,6 +68,7 @@ class MainActivity : FlutterActivity() {
     private var playbackSubscriptionGeneration: Long = 0L
     private var controllerFuture: ListenableFuture<MediaController>? = null
     @Volatile private var activityDestroyed = false
+    private var notificationPermissionRequested = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -753,6 +754,19 @@ class MainActivity : FlutterActivity() {
         return uri
     }
 
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            !notificationPermissionRequested &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionRequested = true
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                7403
+            )
+        }
+    }
+
     private fun executePlaybackCommand(
         controller: MediaController,
         call: io.flutter.plugin.common.MethodCall,
@@ -761,6 +775,7 @@ class MainActivity : FlutterActivity() {
         try {
             when (call.method) {
                 "play" -> {
+                    requestNotificationPermissionIfNeeded()
                     val uri = validatedPlaybackUri(call.argument<String>("uri")).toString()
                     val title = call.argument<String>("title") ?: "MMS"
                     val artist = call.argument<String>("artist") ?: "Unknown artist"
@@ -780,6 +795,7 @@ class MainActivity : FlutterActivity() {
                     controller.play()
                 }
                 "queue" -> {
+                    requestNotificationPermissionIfNeeded()
                     val tracks = call.argument<List<Map<String, String>>>("tracks")
                     if (tracks.isNullOrEmpty() || tracks.size > 500) {
                         result.error("INVALID_QUEUE", "Queue must contain between 1 and 500 tracks", null)

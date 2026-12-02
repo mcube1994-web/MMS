@@ -47,9 +47,9 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         _sound = savedSound!;
       }
       _ambienceOn = preferences.getBool('mms.nightRadio.ambienceOn') ?? true;
-      _volume = preferences.getDouble('mms.nightRadio.ambienceVolume') ?? .10;
-      _narrationVolume = preferences.getDouble('mms.nightRadio.narrationVolume') ?? .92;
-      _narrationSpeed = preferences.getDouble('mms.nightRadio.narrationSpeed') ?? .86;
+      _volume = (preferences.getDouble('mms.nightRadio.ambienceVolume') ?? .10).clamp(0.0, .35).toDouble();
+      _narrationVolume = (preferences.getDouble('mms.nightRadio.narrationVolume') ?? .92).clamp(0.0, 1.0).toDouble();
+      _narrationSpeed = (preferences.getDouble('mms.nightRadio.narrationSpeed') ?? .86).clamp(.75, 1.0).toDouble();
       await _loadSound();
       if (mounted) setState(() {});
       _playbackSubscription = _playback.playbackState.listen((state) {

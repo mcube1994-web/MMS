@@ -244,7 +244,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           ]),
           Slider(value: _volume, min: 0, max: .35,
             onChanged: (v) { setState(() => _volume = v); _ambience.setVolume(v); }),
-          const Text('Sleep timer pauses narration and ambience only; MMS stays open. Voice character depends on the installed language voice.',
+          const Text('Sleep timer pauses narration and ambience only; MMS stays open. Generated Notevibes audio is saved locally for replay.',
             style: TextStyle(color: Colors.white54, fontSize: 9, height: 1.4)),
         ]))),
     ]),

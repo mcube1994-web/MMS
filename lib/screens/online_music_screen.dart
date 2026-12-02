@@ -56,7 +56,10 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       permalink: value['permalink'] as String?,
       license: value['license'] as String?,
     );
-    return track.id.isNotEmpty ? track : null;
+    // Enforce the same two-minute minimum for persisted Favorites and History.
+    return track.id.isNotEmpty && (track.duration?.inSeconds ?? 0) >= 120
+        ? track
+        : null;
   }
 
   Future<void> _loadSavedMusic() async {

@@ -27,12 +27,6 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
   List<stt.LocaleName> _locales = const [];
   String? _localeId;
 
-  @override
-  void initState() {
-    super.initState();
-    _initialize();
-  }
-
   Future<void> _initialize() async {
     try {
       final available = await _speech.initialize(
@@ -67,9 +61,12 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
   }
 
   Future<void> _toggleListening() async {
+    // Do not initialize speech recognition (or trigger a microphone permission
+    // prompt) merely because the assistant screen was opened. The first
+    // explicit microphone tap is the user's opt-in action.
     if (!_available) {
       await _initialize();
-      return;
+      if (!_available || !mounted) return;
     }
     if (_listening) {
       await _speech.stop();

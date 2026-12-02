@@ -26,7 +26,9 @@ class NotevibesTtsService {
   final http.Client _client;
   static const _secure = FlutterSecureStorage();
   static const _keyName = 'mms.notevibes.api_key';
-  static final _base = Uri.https('notevibes.com', '/api/tts/');
+  static const _base = Uri.https('notevibes.com', '/api/tts/');
+  String _voiceStorageKey(String language, bool female) => 'mms.notevibes.voice.$language.${female ? 'female' : 'male'}';
+
 
   Future<bool> hasApiKey() async => (await _secure.read(key: _keyName))?.isNotEmpty == true;
   Future<void> saveApiKey(String value) async {
@@ -48,11 +50,60 @@ class NotevibesTtsService {
     'Authorization': 'Bearer $token', 'Content-Type': 'application/json', 'Accept': 'application/json',
   };
 
-  String voiceFor(String language, {bool female = false}) {
-    final locale = switch (language) {
-      'bn' => 'bn-IN', 'hi' => 'hi-IN', _ => 'en-US',
-    };
-    return '$locale-Chirp3-HD-${female ? 'Aoede' : 'Sadachbia'}';
+  String localeFor(String language) => switch (language) {
+    'bn' => 'bn-BD', 'hi' => 'hi-IN', _ => 'en-US',
+  };
+
+  Future<String?> savedVoiceId(String language, {required bool female}) =>
+      _secure.read(key: _voiceStorageKey(language, female));
+
+  Future<String> resolveVoice(String language, {required bool female}) async {
+    final token = await _token();
+    final locale = localeFor(language);
+    final gender = female ? 'female' : 'male';
+    final uri = _base.resolve('voices').replace(queryParameters: {
+      'locale': locale, 'gender': gender,
+      'bestFor': 'audiobook narration', 'energy': 'calm', 'tempo': 'slow', 'limit': '20',
+    });
+    var response = await _client.get(uri, headers: _headers(token)).timeout(const Duration(seconds: 30));
+    var json = _decode(response);
+    if (response.statusCode != 200) {
+      throw HttpException(json['error']?.toString() ?? 'Could not load Notevibes voices.');
+    }
+    List<Map<String, dynamic>> entries(String key) {
+      final value = json[key];
+      return value is List ? value.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() : <Map<String, dynamic>>[];
+    }
+    var choices = [...entries('library'), ...entries('catalog')];
+    choices = choices.where((item) =>
+      item['gender']?.toString().toLowerCase() == gender &&
+      (item['id']?.toString().isNotEmpty ?? false)
+    ).toList();
+    if (choices.isEmpty) {
+      final fallback = _base.resolve('voices').replace(queryParameters: {'language': language, 'gender': gender, 'limit': '50'});
+      response = await _client.get(fallback, headers: _headers(token)).timeout(const Duration(seconds: 30));
+      json = _decode(response);
+      if (response.statusCode != 200) throw HttpException(json['error']?.toString() ?? 'Could not load voices for $language.');
+      final library = json['library'];
+      choices = library is List ? library.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).where((item) =>
+        item['gender']?.toString().toLowerCase() == gender &&
+        (item['id']?.toString().isNotEmpty ?? false)
+      ).toList() : <Map<String, dynamic>>[];
+      final catalog = json['catalog'];
+      if (choices.isEmpty && catalog is List) {
+        choices = catalog.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).where((item) =>
+          item['gender']?.toString().toLowerCase() == gender &&
+          (item['id']?.toString().isNotEmpty ?? false)
+        ).toList();
+      }
+    }
+    final ready = choices.where((item) => item['status'] == null || item['status'] == 'ready').toList();
+    if (ready.isEmpty) {
+      throw StateError('Notevibes has no ready $gender audiobook voice for $locale. Choose another language or narrator.');
+    }
+    final id = ready.first['id'].toString();
+    await _secure.write(key: _voiceStorageKey(language, female), value: id);
+    return id;
   }
 
   Map<String, dynamic> _body({
@@ -110,7 +161,7 @@ class NotevibesTtsService {
   }) async {
     final token = await _token();
     final requestBody = _body(title: title, text: text, voice: voice, style: _styleFor(voice));
-    final key = 'mms-${DateTime.now().microsecondsSinceEpoch}-${text.hashCode.abs()}';
+    final key = 'mms-${_stableHash('$title|$voice|$text')}';
     final created = await _client.post(_base.resolve('create'),
       headers: {..._headers(token), 'Idempotency-Key': key},
       body: jsonEncode(requestBody),
@@ -144,7 +195,7 @@ class NotevibesTtsService {
     }
     final audio = await _client.get(uri).timeout(const Duration(minutes: 3));
     if (audio.statusCode != 200 || audio.bodyBytes.isEmpty) throw HttpException('Could not download the generated narration.');
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await getApplicationSupportDirectory();
     final folder = Directory('${directory.path}/mms_narration');
     await folder.create(recursive: true);
     final safe = title.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');

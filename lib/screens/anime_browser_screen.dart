@@ -101,7 +101,7 @@ class _AnimeBrowserScreenState extends State<AnimeBrowserScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF10162F),
+    backgroundColor: Colors.transparent,
     appBar: AppBar(
       backgroundColor: const Color(0xFF182044),
       foregroundColor: Colors.white,

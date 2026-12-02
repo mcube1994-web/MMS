@@ -2553,3 +2553,28 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 ### Verification
 - Source edits only. No Flutter analyze, tests, Gradle build, APK/AAB build, CI or device playback test was run.
 - Build/test attempts remain **0 of 6**.
+
+
+## 63. Online Music provider integration source change — 2026-12-02
+
+### User's immediate instruction
+- Integrate the music-provider code into MMS directly. Keep the existing MMS Online Music interface and visual design unchanged; do not add a separate app, page, or alternate player.
+
+### Source change committed
+- Updated `lib/audio/streaming_aggregator_repository.dart` on branch `migration/mms-native-app-port`.
+- Added the public `search(query, flacOnly, limit)` method consumed by `MmsOnlineMusicScreen`; the prior repository implementation had provider-specific private search methods but no public `search` method for the screen to call.
+- Search now federates Audius and Internet Archive results; FLAC-only search uses Internet Archive's FLAC filter.
+- Discovery now combines Audius trending results with Internet Archive audio discovery.
+- Kept the existing MMS screen and unified Media3 playback bridge as the UI/player path.
+- Tightened playable URL checks so only reviewed provider-specific stream/file endpoints can be queued. Metadata/permalink URLs remain non-playable; provider license checks remain in place.
+
+### Uploaded APK / YouTube Music boundary
+- The uploaded base.apk is a modified YouTube Music/Morphe client, not a reusable source-code SDK or public streaming backend.
+- Its private YouTube Music endpoints and transient media URLs have not been copied, scraped, proxied, or treated as an authorized MMS stream source.
+- The repository contains a MusicAPI YouTube authorization helper, but the current source does not include the verified backend credentials/session exchange needed to turn that helper into a working YouTube Music catalogue/playback integration. Do not claim YouTube Music integration is complete until the backend flow and provider terms are verified.
+- This change integrates the available, reviewed provider adapters into the existing MMS screen; it does not create a YouTube Music-sized catalogue or guarantee full-length access for every result.
+
+### Verification / status
+- Source commit: `724202723b80b96c56832bee34738618c3b38a15`.
+- No Flutter/Gradle code execution, tests, APK build, device test, or CI run was performed. The current handover's no-code-execution restriction remains active until the user explicitly authorizes running code.
+- UI preservation is based on changing only the provider repository file; visual/device verification remains outstanding.

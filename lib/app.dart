@@ -1,10 +1,41 @@
 import 'package:flutter/material.dart';
+
+import 'screens/anime_browser_screen.dart';
+import 'screens/equalizer_screen.dart';
+import 'screens/mind_space_screen.dart';
+import 'screens/movie_browser_screen.dart';
+import 'screens/online_music_screen.dart';
+import 'screens/sound_environment_screen.dart';
+import 'screens/voice_assistant_screen.dart';
+import 'screens/visualizer_prototype_screen.dart';
+import 'widgets/mms_in_app_quick_bubble.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'background/mms_global_wallpaper.dart';
 import 'screens/home_screen.dart';
 import 'screens/permission_setup_screen.dart';
 import 'theme/mms_theme.dart';
+
+final GlobalKey<NavigatorState> mmsNavigatorKey = GlobalKey<NavigatorState>();
+
+void _openMmsShortcut(String destination) {
+  final navigator = mmsNavigatorKey.currentState;
+  if (navigator == null) return;
+  final Widget? screen = switch (destination) {
+    'voice' => const MmsVoiceAssistantScreen(),
+    'music' => const MmsOnlineMusicScreen(),
+    'movies' => const MovieBrowserScreen(),
+    'anime' => const AnimeBrowserScreen(),
+    'visualizer' => const VisualizerPrototypeScreen(),
+    'equalizer' => const MmsEqualizerScreen(),
+    'sound' => const MmsSoundEnvironmentScreen(),
+    'mind' => const MindSpaceScreen(),
+    _ => null,
+  };
+  if (screen != null) {
+    navigator.push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+}
 
 class MmsApp extends StatefulWidget {
   const MmsApp({super.key});
@@ -42,12 +73,14 @@ class _MmsAppState extends State<MmsApp> {
   Widget build(BuildContext context) => MaterialApp(
     title: 'MMS',
     debugShowCheckedModeBanner: false,
+    navigatorKey: mmsNavigatorKey,
     theme: MmsTheme.dark(),
     builder: (context, child) => Stack(
       fit: StackFit.expand,
       children: [
         const MmsGlobalWallpaper(),
         if (child != null) child,
+        if (_setupComplete) MmsInAppQuickBubble(onOpen: _openMmsShortcut),
       ],
     ),
     home: _loading

@@ -83,7 +83,7 @@ class _MindSpaceOnlineReaderScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF11152D),
+    backgroundColor: Colors.transparent,
     appBar: AppBar(
       backgroundColor: const Color(0xFF191D3B),
       foregroundColor: _readerInk,

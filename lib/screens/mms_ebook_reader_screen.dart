@@ -230,6 +230,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
                 DropdownMenuItem(value: 'rain', child: Text('Rain')),
                 DropdownMenuItem(value: 'ocean', child: Text('Ocean')),
                 DropdownMenuItem(value: 'wind', child: Text('Wind')),
+                DropdownMenuItem(value: 'melody', child: Text('Soft melody')),
               ],
               onChanged: (v) async {
                 if (v == null) return; _sound = v; await _loadSound();
@@ -270,9 +271,15 @@ class _AmbientSource extends StreamAudioSource {
       final noise = seed / 0x3fffffff - 1.0; low = low * .94 + noise * .06;
       final t = i / rate, swell = .82 + .18 * math.sin(2 * math.pi * t / 7.5);
       final tone = mode == 'ocean' ? math.sin(2 * math.pi * .18 * t) * .13 :
-        (mode == 'wind' ? math.sin(2 * math.pi * .09 * t) * .11 : 0.0);
-      final l = (noise * (mode == 'rain' ? .10 : .065) + low * .12 + tone) * swell;
-      final r = (noise * (mode == 'rain' ? .095 : .062) + low * .115 + tone * .97) * swell;
+        (mode == 'wind' ? math.sin(2 * math.pi * .09 * t) * .11 :
+        (mode == 'melody'
+          ? math.sin(2 * math.pi * 220 * t) * .035 +
+            math.sin(2 * math.pi * 277.18 * t) * .025 +
+            math.sin(2 * math.pi * 329.63 * t) * .018
+          : 0.0));
+      final noiseLevel = mode == 'rain' ? .10 : (mode == 'melody' ? 0.0 : .065);
+      final l = (noise * noiseLevel + low * (mode == 'melody' ? 0.0 : .12) + tone) * swell;
+      final r = (noise * noiseLevel * .95 + low * (mode == 'melody' ? 0.0 : .115) + tone * .97) * swell;
       data.setInt16(i * 4, (l * 32767).round().clamp(-32768, 32767).toInt(), Endian.little);
       data.setInt16(i * 4 + 2, (r * 32767).round().clamp(-32768, 32767).toInt(), Endian.little);
     }

@@ -14,13 +14,6 @@ class ExplorePage extends StatelessWidget {
     final isMorning = hour >= 5 && hour < 11;
     final isDay = hour >= 11 && hour < 17;
     final isEvening = hour >= 17 && hour < 20;
-    final colors = isMorning
-        ? const [Color(0xFF193B58), Color(0xFF315C78), Color(0xFF171D37)]
-        : isDay
-            ? const [Color(0xFF12324A), Color(0xFF244C65), Color(0xFF171D37)]
-            : isEvening
-                ? const [Color(0xFF392C4C), Color(0xFF1A3450), Color(0xFF090F20)]
-                : const [Color(0xFF080F20), Color(0xFF151B38), Color(0xFF090D19)];
     final period = isMorning ? 'MORNING' : isDay ? 'DAYTIME' : isEvening ? 'EVENING' : 'NIGHT';
 
     final sections = <_ExploreItem>[

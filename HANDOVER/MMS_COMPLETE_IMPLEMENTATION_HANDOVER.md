@@ -2165,3 +2165,47 @@ Where supported by the player engine, source and device: play/pause; seek and bu
 - Support lock-screen playback launch for both music and book narration, subject to Android's lock-screen, notification, microphone and foreground-service restrictions. Do not bypass the device lock, expose private library contents on a locked display, or unlock/navigate the handset on the user's behalf. Keep lock-screen metadata privacy-conscious and respect the user's sensitive-notification settings.
 - If Android does not allow a pre-existing notification action or background voice activation in a particular state/device, provide the nearest compliant fallback (e.g. media notification after the user starts MMS once, lock-screen media controls for an active session, or manual voice action); explain the limitation instead of faking a lock-screen launch.
 - Acceptance test: with the phone locked and MMS not currently playing, invoke the supported lock-screen action / Hey Joy command and verify the selected music or book narration actually begins; verify media metadata, audio focus, notification controls, timer and saved position stay synchronized. Test Android 11+ and target devices separately.
+
+
+---
+
+## 50. Original MMS visualizer worlds and preset library — Vizz FM reference, no proprietary copying (2026-12-02)
+
+**Latest user request:** The user wants a large, polished visualizer library and says they want all presets available in Vizz FM. Treat this as a request for breadth and comparable creative coverage, not permission to copy another product's proprietary presets.
+
+### 50.1 Reference boundary and rights
+- Vizz FM may be studied as a high-level product reference only where its publicly visible behavior can be lawfully observed. Do not extract, scrape, decompile, clone or reproduce proprietary preset files, shader source, code, artwork, animations, names, exact parameter values, UI assets or other protected expression.
+- Do not claim that MMS contains Vizz FM's exact presets or an authorized Vizz FM preset pack unless the user supplies a licence/permission that expressly allows that use.
+- Create an original MMS preset library that covers comparable broad visual genres, moods, energy levels, motion families and customization depth. Use independently authored shaders, procedural geometry, original artwork and independently tuned parameters.
+- Preset names and descriptions must be original. Avoid confusingly similar branding or implying affiliation with Vizz FM.
+- If the user later provides a licensed preset pack, verify its licence, attribution, redistribution and modification rights before integrating it.
+
+### 50.2 MMS visualizer scope
+- Preserve the existing target of **30 genuinely distinct visualizer presets across 10 visualizer worlds** (not 30 renamed copies of one effect). Each world must have its own visual identity, motion grammar, palette controls and meaningful interaction.
+- Candidate original world families: Cosmic / Deep Space; Nebula / Gas Clouds; Black Hole / Gravity; Stellar Jets / Pulsars; Fractal / Geometry; Audio Spectrum / Equalizer; Waveform / Oscilloscope; Particle / Fluid; Nature / Organic; Light / Architecture. Final names and exact preset breakdown must be original and consistent with the approved MMS brand.
+- Provide broad preset coverage across calm, ambient, melodic, energetic, bass-heavy, cinematic, psychedelic, minimal, geometric and high-detail looks. Ensure presets differ in actual rendering behavior, not only hue or labels.
+- The user prioritizes visual quality over APK size. Use high-quality rendering/assets where supported, but apply GPU/memory/thermal-aware quality tiers and graceful fallbacks.
+- All audio-reactive effects must be driven by real audio analysis (FFT/bands, amplitude, beat/onset or other appropriate signal features). Do not label decorative motion as audio-reactive. Keep audio analysis synchronized with the active playback session and handle silence, route changes and interruptions.
+- Include a usable preset browser, preview, favorite/recent list, search/filter by world/mood/energy, and per-preset controls where supported. Controls must change real rendering parameters. Persist user selection and settings.
+- Provide custom preset creation only where the underlying renderer supports saving and restoring actual parameters. Do not show nonfunctional custom-save controls.
+- Support fullscreen and player-integrated visualization; keep lyrics/player controls and global wallpaper/navigation coherent. Pause or reduce expensive rendering when hidden, screen-off or covered by opaque video.
+- Verify accessibility, motion comfort, reduced-motion option, contrast and safe flashing/strobe behavior. Avoid rapid full-screen flashing and provide intensity controls.
+
+### 50.3 Originality and acceptance criteria
+- Produce an asset/source inventory proving each MMS world and preset is independently authored or properly licensed.
+- Confirm all 10 worlds have genuinely distinct rendering logic and all 30 presets have meaningfully distinct parameter/visual results.
+- Verify FFT/audio-driven response using test signals and real music, including bass, vocals, silence and changing playback routes.
+- Verify preview, favorite, selection, persistence, custom save/restore (if exposed), fullscreen, screen-off pause and resource cleanup.
+- Test performance and thermal behavior on supported Android 11+ devices; document unsupported GPU/device fallbacks.
+- No Vizz FM proprietary source, preset data, artwork, exact preset names or protected assets are to be copied. This section specifies an original alternative, not a claim of access to or reproduction of Vizz FM's catalogue.
+- **Status: SPECIFIED only.** No visualizer source, preset count, renderer, shader, FFT behavior, performance or device verification is claimed implemented until supported by repository and test evidence. The no-code-execution instruction remains active.
+
+## 51. Delivery estimate and milestone planning (2026-12-02)
+
+- The estimate is a planning range, not a promised delivery date. It assumes the current MMS repository is still a documentation-first project with only a partial offline-music Flutter slice, and that the complete product scope in this handover remains required.
+- Before a reliable schedule is committed, perform a non-executing repository/source audit, establish the real project scaffold and dependency/provider decisions, and break the requirements into implementation tickets. This audit must not run project code or CI while the user's execution restriction remains active.
+- Indicative schedule for a small experienced team (approximately 3–5 engineers, with design/QA support): **about 6–12 months** for a production-quality first complete release across the specified music, media, books, visualizer, audio DSP, wallpaper, voice assistant, security and device-compatibility scope. A solo developer working part-time could take **12–24+ months**. These ranges can expand if licensed content/voice services, provider approvals, hardware DSP, wake-word restrictions or Android device-specific defects block progress.
+- A narrower first release can be planned sooner by sequencing: (1) real Android/Flutter foundation, navigation and premium UI; (2) offline music and media-session playback; (3) online discovery/provider rights; (4) audio engine, 10-band EQ and supported sound modes; (5) original visualizer worlds/presets; (6) eBook catalogue/download/narration; (7) internal video/All Site Hub; (8) wallpaper automation, Hey Joy and lock-screen launch; (9) security, QA and device verification.
+- Do not promise a specific APK date before the source scaffold, dependencies, licensing, service architecture and acceptance scope are audited. APK/AAB production and device QA are separate milestones after implementation.
+- The user's explicit restriction remains: **do not run code, tests, Flutter/Gradle builds, APK/AAB builds or GitHub Actions/CI until the user explicitly authorizes execution.** Documentation/source edits may proceed within that boundary.
+- **Status: ESTIMATE only.** No build, test, device verification or delivery date is implied.

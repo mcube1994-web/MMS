@@ -30,7 +30,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false, _femaleVoice = true, _voiceLoading = false;
   String _generationStatus = '', _resolvedVoiceName = '';
   int _sleepMinutes = 0;
-  double _fontSize = 18, _volume = .13, _narrationVolume = .9, _narrationSpeed = .92;
+  double _fontSize = 18, _volume = .10, _narrationVolume = .92, _narrationSpeed = .86;
 
   @override
   void initState() {
@@ -373,7 +373,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       backgroundColor: const Color(0xFF252947),
       builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Padding(padding: EdgeInsets.all(16), child: Text('Sleep timer · MMS stays open', style: TextStyle(color: Colors.white))),
-        for (final n in [10, 15, 20, 30, 45, 60, 90, 120])
+        for (final n in [5, 10, 15, 20, 30, 45, 60, 90, 120])
           ListTile(title: Text('$n minutes', style: const TextStyle(color: Colors.white)), onTap: () => Navigator.pop(ctx, n)),
         ListTile(title: const Text('Cancel timer', style: TextStyle(color: Colors.white70)), onTap: () => Navigator.pop(ctx, 0)),
       ])));
@@ -507,10 +507,14 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
             DropdownButton<String>(value: _sound, dropdownColor: const Color(0xFF252947),
               underline: const SizedBox.shrink(), style: const TextStyle(color: Colors.white, fontSize: 11),
               items: const [
-                DropdownMenuItem(value: 'rain', child: Text('Rain')),
-                DropdownMenuItem(value: 'ocean', child: Text('Ocean')),
-                DropdownMenuItem(value: 'wind', child: Text('Wind')),
+                DropdownMenuItem(value: 'rain', child: Text('Soft rain')),
+                DropdownMenuItem(value: 'ocean', child: Text('Ocean waves')),
+                DropdownMenuItem(value: 'wind', child: Text('Gentle wind')),
                 DropdownMenuItem(value: 'melody', child: Text('Soft melody')),
+                DropdownMenuItem(value: 'delta', child: Text('Delta-style drone · 2 Hz')),
+                DropdownMenuItem(value: 'theta', child: Text('Theta-style · 6 Hz')),
+                DropdownMenuItem(value: 'alpha', child: Text('Alpha-style · 10 Hz')),
+                DropdownMenuItem(value: 'ambient', child: Text('Deep ambient bed')),
               ],
               onChanged: (v) async {
                 if (v == null) return; _sound = v; await _loadSound();
@@ -532,7 +536,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           ]),
           Row(children: [
             const Text('Narration speed', style: TextStyle(color: Colors.white70, fontSize: 10)),
-            Expanded(child: Slider(value: _narrationSpeed, min: .75, max: 1.1, divisions: 7,
+            Expanded(child: Slider(value: _narrationSpeed, min: .75, max: 1.0, divisions: 5,
               onChanged: (v) {
                 setState(() => _narrationSpeed = v);
                 if (_speaking) _playback.setSpeed(v);
@@ -541,6 +545,11 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           ]),
           Slider(value: _volume, min: 0, max: .35,
             onChanged: (v) { setState(() => _volume = v); _ambience.setVolume(v); }),
+          const Text(
+            'Slow, clear storyteller playback. Background textures are for relaxation only; binaural-style tones are optional and are not proven to improve memory, brain power or physical recovery. Headphones are needed to perceive stereo beat effects.',
+            style: TextStyle(color: Colors.white54, fontSize: 9, height: 1.4),
+          ),
+          const SizedBox(height: 4),
           const Text('Sleep timer pauses narration and ambience only; MMS stays open. Generated Notevibes audio is saved locally for replay.',
             style: TextStyle(color: Colors.white54, fontSize: 9, height: 1.4)),
         ]))),
@@ -567,16 +576,30 @@ class _AmbientSource extends StreamAudioSource {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       final noise = seed / 0x3fffffff - 1.0; low = low * .94 + noise * .06;
       final t = i / rate, swell = .82 + .18 * math.sin(2 * math.pi * t / 7.5);
-      final tone = mode == 'ocean' ? math.sin(2 * math.pi * .18 * t) * .13 :
-        (mode == 'wind' ? math.sin(2 * math.pi * .09 * t) * .11 :
-        (mode == 'melody'
-          ? math.sin(2 * math.pi * 220 * t) * .035 +
-            math.sin(2 * math.pi * 277.18 * t) * .025 +
-            math.sin(2 * math.pi * 329.63 * t) * .018
-          : 0.0));
-      final noiseLevel = mode == 'rain' ? .10 : (mode == 'melody' ? 0.0 : .065);
-      final l = (noise * noiseLevel + low * (mode == 'melody' ? 0.0 : .12) + tone) * swell;
-      final r = (noise * noiseLevel * .95 + low * (mode == 'melody' ? 0.0 : .115) + tone * .97) * swell;
+      final beatHz = mode == 'delta' ? 2.0 : (mode == 'theta' ? 6.0 : 10.0);
+      final binaural = mode == 'delta' || mode == 'theta' || mode == 'alpha';
+      final leftTone = binaural
+          ? math.sin(2 * math.pi * 180 * t) * .018
+          : (mode == 'ocean'
+              ? math.sin(2 * math.pi * .18 * t) * .13
+              : (mode == 'wind'
+                  ? math.sin(2 * math.pi * .09 * t) * .11
+                  : (mode == 'melody'
+                      ? math.sin(2 * math.pi * 220 * t) * .035 +
+                          math.sin(2 * math.pi * 277.18 * t) * .025 +
+                          math.sin(2 * math.pi * 329.63 * t) * .018
+                      : (mode == 'ambient'
+                          ? math.sin(2 * math.pi * 110 * t) * .025
+                          : 0.0))));
+      final rightTone = binaural
+          ? math.sin(2 * math.pi * (180 + beatHz) * t) * .018
+          : leftTone * .97;
+      final noiseLevel = mode == 'rain' ? .075 :
+          (mode == 'melody' || binaural ? 0.0 :
+          (mode == 'ambient' ? .025 : .045));
+      final bed = low * (mode == 'melody' || binaural ? 0.0 : .10);
+      final l = (noise * noiseLevel + bed + leftTone) * swell;
+      final r = (noise * noiseLevel * .95 + bed * .97 + rightTone) * swell;
       data.setInt16(i * 4, (l * 32767).round().clamp(-32768, 32767).toInt(), Endian.little);
       data.setInt16(i * 4 + 2, (r * 32767).round().clamp(-32768, 32767).toInt(), Endian.little);
     }

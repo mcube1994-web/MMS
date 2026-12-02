@@ -107,8 +107,16 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Generate')),
         ],
       )) ?? false;
-      if (!approved || !mounted) return;
-      if (!quote.sufficient) { _toast('Notevibes credits are insufficient. Top up your account first.'); return; }
+      if (!approved) {
+        if (mounted) setState(() => _generationStatus = '');
+        return;
+      }
+      if (!mounted) return;
+      if (!quote.sufficient) {
+        setState(() => _generationStatus = 'Not enough Notevibes credits');
+        _toast('Notevibes credits are insufficient. Top up your account first.');
+        return;
+      }
       setState(() { _generating = true; _speaking = false; _generationStatus = 'Preparing narrator…'; });
       final rendered = await _notevibes.generate(
         title: widget.book.title, text: widget.text, voice: voice, language: languageCode,

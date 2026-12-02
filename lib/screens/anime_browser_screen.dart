@@ -154,6 +154,16 @@ class _AnimeBrowserScreenState extends State<AnimeBrowserScreen> {
           )).toList(),
         ),
       ),
+      if (_selectedSite == 'All Site Hub')
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+          color: const Color(0xFF3A3150),
+          child: const Text(
+            'Third-party directory · External links may have separate ads, sign-in and content restrictions. MMS does not host or verify linked streams.',
+            style: TextStyle(color: Colors.white70, fontSize: 10, height: 1.35),
+          ),
+        ),
       Expanded(child: _failed
         ? Center(child: Padding(
             padding: const EdgeInsets.all(28),

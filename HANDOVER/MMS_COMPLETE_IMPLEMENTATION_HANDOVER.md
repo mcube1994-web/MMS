@@ -2080,6 +2080,16 @@ Where supported by the player engine, source and device: play/pause; seek and bu
 - The assistant's spoken/wake name is **Hey Joy**. Do not rename it to Cube.
 - The user wants supported commands while the phone is locked: play, pause, next, previous, stop, and “Hey Joy, download Mahabharata for me.”
 - Voice commands must dispatch to real MMS functions and return truthful status. A wake phrase followed by a command in the same utterance must not be swallowed by a generic greeting response.
+
+### Initial source slice (2026-12-02)
+- Updated `lib/features/assistant/hey_joy_button.dart` so the phrase “Hey Joy, [command]” passes the command after the wake phrase to the active command handler instead of returning only a greeting.
+- Added explicit microphone permission request handling for tap-to-talk, including a Settings shortcut for permanently denied/restricted permission.
+- “Download Mahabharata” currently returns an honest not-yet-available response; it does not claim to download or save a book.
+- Added parser unit tests in `test/hey_joy_command_test.dart`. These tests have not been run.
+- This remains a tap-to-talk button only. No always-on wake-word listener, lock-screen foreground microphone service, Android media session/notification controls, or voice settings screen is implemented by this slice.
+- No Flutter analysis, test, Gradle/Flutter build, APK build or device verification has been run after these edits.
+
+**Status: IN PROGRESS / source slice committed / tests and device behavior unverified.**
 - Provide a settings screen for voice behavior, permission state, supported commands, battery impact and lock-screen behavior.
 - Use Android's supported microphone permission and foreground-service model, with a persistent, clearly identified notification while background microphone access is active. Respect microphone privacy indicators, Android 11+ background-start restrictions, device vendor restrictions, Doze and battery policies.
 - Do not promise hidden or uninterrupted always-on listening when Android/device policy prevents it. If background wake listening cannot start, explain the limitation and offer tap-to-talk or supported lock-screen media controls.

@@ -16,6 +16,7 @@ class _AnimeBrowserScreenState extends State<AnimeBrowserScreen> {
   String _selectedSite = 'Crunchyroll';
   static const _sites = <(String, String)>[
     ('Crunchyroll', 'https://www.crunchyroll.com/'),
+    ('All Site Hub', 'https://www.allsitehub.site/'),
     ('Netflix', 'https://www.netflix.com/browse/genre/7424'),
     ('Prime Video', 'https://www.primevideo.com/'),
     ('MANGA Plus', 'https://mangaplus.shueisha.co.jp/'),

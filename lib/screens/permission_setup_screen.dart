@@ -77,7 +77,7 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
     final complete = _step >= _steps.length;
     final current = complete ? null : _steps[_step];
     return Scaffold(
-      backgroundColor: const Color(0xFF10152E),
+      backgroundColor: Colors.transparent,
       body: SafeArea(child: ListView(
         padding: const EdgeInsets.fromLTRB(22, 34, 22, 28),
         children: [

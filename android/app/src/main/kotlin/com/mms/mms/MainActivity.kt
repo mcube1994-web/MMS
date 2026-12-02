@@ -559,6 +559,7 @@ class MainActivity : FlutterActivity() {
             result.error("PERMISSION_PENDING", "This permission request is already active", null)
             return
         }
+        if (requestCode == 7412) notificationPermissionRequested = true
         pendingPermissionResults[requestCode] = result
         ActivityCompat.requestPermissions(this, arrayOf(permission), requestCode)
     }

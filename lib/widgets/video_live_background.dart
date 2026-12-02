@@ -327,7 +327,7 @@ class _DaypartPainter extends CustomPainter {
     // Low-motion aurora ribbons keep the global fallback alive even when
     // no licensed GIF asset has been bundled for the selected scene.
     if (period == ScenicDayPeriod.night ||
-        period == ScenicDayPeriod.dawn ||
+        period == ScenicDayPeriod.midnight ||
         period == ScenicDayPeriod.morning ||
         period == ScenicDayPeriod.evening) {
       final ribbonPaint = Paint()

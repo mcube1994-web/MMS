@@ -123,7 +123,7 @@ class FishAudioTtsService {
           if (piece.isNotEmpty) chunks.add(piece);
           continue;
         }
-        final separator = current.isEmpty ? '' : ' ';
+        final separator = current.isEmpty || current.endsWith('\n\n') ? '' : ' ';
         final candidate = '$current$separator$sentence';
         if (utf8.encode(candidate).length > maxChunkBytes) {
           flush();

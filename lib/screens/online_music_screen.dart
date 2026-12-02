@@ -350,7 +350,11 @@ class _ProviderSection extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(
-            provider.provider == 'Audius' ? 'Independent Artists' : 'Open Audio Library',
+            provider.provider == 'Audius'
+                ? 'Independent Artists'
+                : provider.provider == 'JioSaavn'
+                    ? 'JioSaavn Catalogue · Details Only'
+                    : 'Open Audio Library',
             style: const TextStyle(color: _musicInk, fontWeight: FontWeight.w800, fontSize: 14))),
           if (provider.error != null) const Text('Temporarily unavailable', style: TextStyle(color: _musicMuted, fontSize: 10)),
         ]),
@@ -380,7 +384,12 @@ class _ProviderSection extends StatelessWidget {
             ),
             title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _musicInk, fontSize: 12, fontWeight: FontWeight.w700)),
-            subtitle: Text(track.artist + (track.isPlayable ? ' · Open licence' : ' · Information only'),
+            subtitle: Text(
+              track.artist + (track.isPlayable
+                  ? ' · Open licence'
+                  : provider.provider == 'JioSaavn'
+                      ? ' · Catalogue information only'
+                      : ' · Information only'),
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _musicMuted, fontSize: 10)),
             trailing: track.isPlayable

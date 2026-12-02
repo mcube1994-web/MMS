@@ -30,6 +30,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     _player.getSleepTimerRemaining().then((remaining) {
       if (mounted && remaining != null) _watchSleepTimer(remaining);
     }).catchError((_) {});
+    _player.getCrossfadeDuration().then((duration) {
+      if (mounted) setState(() => _crossfadeSeconds = (duration.inMilliseconds / 1000).round());
+    }).catchError((_) {});
   }
 
   void _watchSleepTimer(Duration duration) {

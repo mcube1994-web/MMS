@@ -42,7 +42,16 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     try {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString('mms.ebooks.currentBookId', widget.book.id);
+      final savedSound = preferences.getString('mms.nightRadio.sound');
+      if (const ['rain', 'ocean', 'wind', 'melody', 'delta', 'theta', 'alpha', 'ambient'].contains(savedSound)) {
+        _sound = savedSound!;
+      }
+      _ambienceOn = preferences.getBool('mms.nightRadio.ambienceOn') ?? true;
+      _volume = preferences.getDouble('mms.nightRadio.ambienceVolume') ?? .10;
+      _narrationVolume = preferences.getDouble('mms.nightRadio.narrationVolume') ?? .92;
+      _narrationSpeed = preferences.getDouble('mms.nightRadio.narrationSpeed') ?? .86;
       await _loadSound();
+      if (mounted) setState(() {});
       _playbackSubscription = _playback.playbackState.listen((state) {
         if (!mounted || state.title != widget.book.title) return;
         if (_speaking != state.isPlaying) setState(() => _speaking = state.isPlaying);
@@ -54,10 +63,20 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       if (connected) await _loadVoices();
     } catch (_) { if (mounted) setState(() => _ready = false); }
   }
+  Future<void> _saveAudioPreferences() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('mms.nightRadio.sound', _sound);
+    await preferences.setBool('mms.nightRadio.ambienceOn', _ambienceOn);
+    await preferences.setDouble('mms.nightRadio.ambienceVolume', _volume);
+    await preferences.setDouble('mms.nightRadio.narrationVolume', _narrationVolume);
+    await preferences.setDouble('mms.nightRadio.narrationSpeed', _narrationSpeed);
+  }
+
   Future<void> _loadSound() async {
     await _ambience.setAudioSource(_AmbientSource(_sound));
     await _ambience.setLoopMode(LoopMode.one);
     await _ambience.setVolume(_volume);
+    await _saveAudioPreferences();
   }
   NotevibesVoice? get _selectedVoice {
     for (final voice in _voices) {
@@ -523,6 +542,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
               }),
             Switch(value: _ambienceOn, onChanged: (v) async {
               setState(() => _ambienceOn = v);
+              unawaited(_saveAudioPreferences());
               if (v && _speaking) await _ambience.play(); else await _ambience.pause();
             }),
           ]),
@@ -531,6 +551,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
             Expanded(child: Slider(value: _narrationVolume, min: 0, max: 1,
               onChanged: (v) {
                 setState(() => _narrationVolume = v);
+                unawaited(_saveAudioPreferences());
                 if (_speaking) _playback.setVolume(v);
               })),
           ]),
@@ -539,12 +560,17 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
             Expanded(child: Slider(value: _narrationSpeed, min: .75, max: 1.0, divisions: 5,
               onChanged: (v) {
                 setState(() => _narrationSpeed = v);
+                unawaited(_saveAudioPreferences());
                 if (_speaking) _playback.setSpeed(v);
               })),
             Text('${_narrationSpeed.toStringAsFixed(2)}×', style: const TextStyle(color: Colors.white70, fontSize: 10)),
           ]),
           Slider(value: _volume, min: 0, max: .35,
-            onChanged: (v) { setState(() => _volume = v); _ambience.setVolume(v); }),
+            onChanged: (v) {
+              setState(() => _volume = v);
+              unawaited(_saveAudioPreferences());
+              _ambience.setVolume(v);
+            }),
           const Text(
             'Slow, clear storyteller playback. Background textures are for relaxation only; binaural-style tones are optional and are not proven to improve memory, brain power or physical recovery. Headphones are needed to perceive stereo beat effects.',
             style: TextStyle(color: Colors.white54, fontSize: 9, height: 1.4),

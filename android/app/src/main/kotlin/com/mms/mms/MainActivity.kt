@@ -604,6 +604,7 @@ class MainActivity : FlutterActivity() {
                 override fun onWaveFormDataCapture(v: Visualizer, waveform: ByteArray, samplingRate: Int) {
                     val samples = FloatArray(waveform.size) { i -> ((waveform[i].toInt() and 0xFF) - 128) / 128f }
                     liveAudioFeatures = analyzer.analyze(samples, (samplingRate / 1000).coerceAtLeast(1))
+                    MmsNotificationWaveContract.update(liveAudioFeatures)
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastPlaybackTickMs >= 250L) {
                         lastPlaybackTickMs = now
@@ -627,6 +628,7 @@ class MainActivity : FlutterActivity() {
         outputVisualizer = null
         analyzer.reset()
         liveAudioFeatures = mapOf("bass" to 0.0, "mid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
+        MmsNotificationWaveContract.update(liveAudioFeatures)
     }
 
     override fun onDestroy() {

@@ -2063,3 +2063,60 @@ Where supported by the player engine, source and device: play/pause; seek and bu
 - Verify site restrictions and rights are respected; no stream extraction, DRM bypass or unauthorized downloads.
 - This is SPECIFIED only; no implementation, benchmark, playback success or device compatibility is claimed until source, test and device evidence exist.
 - The user's “code run korba na” restriction remains active. Do not execute app code, tests, Flutter/Gradle builds, APK/AAB builds or GitHub Actions/CI until explicit permission.
+
+
+---
+
+## 48. One-tap built-in Books catalogue, managed downloads and immersive Night Radio reading (2026-12-02)
+
+**Latest explicit user correction:** The user wants to open the eBook section, find a book already discovered and presented by MMS, and download it with one tap. The user does not want to upload, import or supply book files. MMS must find and organize the available books itself. This section clarifies and strengthens Section 4; it does not remove or replace any earlier book, narration, Vedic Audio, Late Night Radio, bookmark, timer or background-playback requirement.
+
+### 48.1 Zero-upload, zero-manual-import book discovery
+- The eBook gateway opens directly into an in-app, artwork-led catalogue populated by MMS. Do not make the user upload a PDF/EPUB, import a local document, paste text, paste a URL, browse a third-party website manually or search the web themselves to find a book.
+- MMS automatically discovers, indexes and organizes book metadata and permitted reading/narration editions from configured legitimate public-domain, open-access and licensed catalogues, APIs or feeds.
+- Search inside MMS may be offered as an optional convenience, but it is not a prerequisite to populate the catalogue and must not push the user outside MMS.
+- Show real catalogue entries with title, cover, author/translator, language, edition, category, availability and a concise rights-aware status. Do not invent titles, covers, editions, authors, translations, narration availability or download availability.
+- Include requested works such as Bhagavad Gita, Mahabharata, Ramayana, Upanishads, Vedas and Quran when an actually verified, permitted edition/text/audio is available. Respect each work's edition, translation and recording rights separately; public-domain status of an ancient work does not automatically make a modern translation, recording or cover artwork public domain.
+- The catalogue must handle loading, pagination, empty results, network loss, stale metadata, unavailable territories, withdrawn sources and retry without crashing or presenting fake entries.
+
+### 48.2 One-tap in-app download and reading
+- When a selected edition is legally downloadable, show one clear **Download** action inside MMS. One tap starts the actual download managed by MMS; the user must not be redirected to a source website to manually download and then import the file.
+- After completion, the edition appears in the MMS Books/Library collection and can be opened/read/listened to offline, subject to the edition's licence and any permitted expiry/DRM conditions.
+- Where only online reading/listening is authorized, label it accurately as **Read online** or **Listen online**. Do not show a Download button if downloading/offline storage is not permitted.
+- Show real progress, pause/resume/retry/cancel where supported, storage use, completion state and useful recovery if a download is interrupted. Prevent duplicate downloads and corrupted partial files. Verify the downloaded file/manifest before marking it complete.
+- A single tap must not silently purchase content, accept a paid subscription, bypass a paywall, sign into a third-party account, grant broad permissions or accept new legal terms. If a source requires a user decision or payment, disclose that clearly and do not represent it as a free one-tap download.
+- Store source/edition identifiers, licence and rights evidence, permitted territories, attribution obligations, download expiry and playback conditions with the catalogue metadata. Use only authorized APIs/feeds and documented download endpoints.
+- No piracy, scraping, stream extraction, DRM removal, paywall/login bypass, region restriction circumvention or redistribution outside the granted rights. An open-source catalogue/client does not itself grant rights to its books or recordings.
+
+### 48.3 Natural storyteller narration — not generic device TTS
+- The user explicitly rejects a plain robotic/system TTS experience. The target is a natural, expressive narrator that makes listening feel like a real late-night radio story programme.
+- Use a properly licensed expressive narration/voice-generation engine or authorized pre-recorded narration when available. Do not simply expose Android's generic system TTS as the promised Night Radio experience.
+- Narration should support human-like phrasing, varied but appropriate pacing, natural pauses, emphasis, sentence flow and emotion suited to the passage. Preserve the selected edition's wording and meaning. Clearly label any abridgement, adaptation or summary; never silently rewrite scripture or a source edition.
+- Support Bengali, Hindi and English where the selected text and authorized voice are available. Offer voice choices (including male/female where actually supported), narration speed and independent narration/ambience volume controls.
+- Be honest about connectivity and availability: if a premium-quality voice requires online generation, label that mode as online and provide only an actually implemented, rights-cleared offline narration fallback. Do not claim offline AI narration unless the model is bundled/available locally and verified.
+- Save exact progress by book, edition, chapter/section and sentence/word position where the source/narration alignment permits. Preserve the last position across app restarts and network interruptions.
+
+### 48.4 Read/listen in the background with music-wave presentation
+- Narration must continue while the user navigates away from the book screen or returns to MMS Home, using a compliant foreground media-playback service and a shared media-session/notification architecture.
+- Show a persistent Now Listening book player in MMS with book title, chapter/section, progress, play/pause, stop and return-to-book controls. Android lock-screen/notification media controls must reflect the actual narration session.
+- The book experience may include a gentle, rights-cleared background music/ambience bed and a live animated music waveform/visualizer. The waveform must be driven by real audio amplitude/frequency analysis when described as reactive; otherwise identify it as ambient animation rather than falsely claiming audio reactivity.
+- Automatically lower/duck background music under spoken narration so every word remains clear. Provide independent narration and ambience volume, a clear ambience mute/off control, and remember the user's preference. Avoid crossfading two spoken narrations or applying music crossfade to the narration stream.
+- The waveform/visual presentation must remain synchronized with the actual audio session. When the user returns to the app, restore the current narration point and visual state without restarting the book.
+- Screen-off behavior: narration may continue via the foreground media service, but expensive page-turn/book/waveform rendering should pause when the display is off. Resume visual rendering when MMS returns to the foreground.
+
+### 48.5 Late Night Radio remains a distinct book/story destination
+- Late Night Radio remains its own discoverable category/experience within Mind Space, not a replacement name for the entire eBook catalogue.
+- Give it a warm radio-programme identity: intimate narrator delivery, thoughtful pauses, subtle ambience, a polished radio player and an animated audio waveform.
+- The listener can discover and play verified books/stories from the built-in catalogue through this experience, while the book title, edition, language and source identity remain accurate.
+- Ambient choices such as Delta-inspired, Theta-inspired, Alpha-inspired or neutral ambience are presentation/audio-bed labels only. Do not claim medical, neurological, sleep-treatment or brainwave effects without suitable evidence and authorization.
+
+### 48.6 Acceptance criteria and evidence status
+- Fresh eBook entry shows an automatically populated in-app catalogue without requiring user upload/import or an external manual search.
+- Tapping Download on a verified downloadable edition starts a real MMS-managed download; completion produces a readable/listenable offline item. Online-only editions never show a fake Download control.
+- Test download interruption, retry, duplicate prevention, integrity validation, offline reopen, rights/territory restrictions and storage exhaustion.
+- Verify narration sounds like the selected expressive storyteller engine/recording, not merely generic system TTS; test Bengali/Hindi/English only where actually supported.
+- Verify narration continues from the exact saved position on Home/background/lock screen; media notification and player controls stay synchronized.
+- Verify ambience ducking, independent volume/mute, and waveform behavior; never call a decorative waveform reactive.
+- Verify display-off rendering pauses while authorized narration playback continues; verify safe resume, timer, bookmark and exact-position restoration.
+- These requirements are SPECIFIED only. No book source, download, voice engine, background service, waveform, test or device behavior is claimed implemented or verified by this documentation update.
+- The user's no-code-execution instruction remains active. Do not run app code, scripts, tests, Flutter/Gradle builds, APK/AAB builds or GitHub Actions/CI until the user explicitly authorizes execution.

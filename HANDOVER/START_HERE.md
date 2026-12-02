@@ -161,3 +161,13 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Critical Online Music cleanup: `bebc9c4` removed a duplicated malformed aggregator tail (including an orphaned code fragment and stale 90-second filter), retaining the first complete 120-second implementation. Source-only; analyzer/compile not run.
 
 - Online Music exact cutoff: `c1407ed` preserves fractional provider durations and compares against 120,000 ms, so 119.6-second tracks do not round up into the catalogue.
+
+
+## Latest Hey Joy automatic-listening correction (2026-12-02)
+- This supersedes the earlier microphone-button / tap-to-speak activation wording: after the first-launch explanation and real Android microphone permission grant, Hey Joy should start its local wake-word listener automatically whenever MMS opens and the feature remains enabled.
+- No microphone button is required for normal use. The assistant screen should show listening/paused/permission/service status and a clear pause/disable control.
+- User wants low-power “Hey Joy” detection to continue with the screen off. This requires a genuine on-device wake-word engine and Android microphone foreground service started from an allowed foreground state, with the required persistent notification and microphone privacy indicator. Android SpeechRecognizer short sessions are not an always-on detector.
+- After “Hey Joy”, answer exactly “Yes bro.” and accept allowlisted commands such as “play this song / এই গানটা চালু করো”; play only an authorized result with known duration >=120,000 ms. Unknown-duration and shorter tracks are excluded from all collections and queues.
+- Current source still has the microphone button/short SpeechToText sessions and no microphone foreground service or offline wake-word model. Do not claim implementation. A real compatible, licensed on-device wake engine must be selected/integrated; if unavailable, state the limitation and retain an honest manual fallback.
+- Android background/lock-screen behavior, battery drain and wake reliability need real-device testing. The no-code-execution restriction remains active; no tests/build/CI until explicit authorization.
+- Full requirement and acceptance criteria: Section 72 of the canonical master handover.

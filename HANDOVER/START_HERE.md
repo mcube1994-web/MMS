@@ -234,3 +234,12 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Updated lib/audio/mms_playback_bridge.dart so setSleepTimer rejects durations below 15 minutes or above 120 minutes instead of silently clamping to the old 5-minute minimum.
 - Source commit: 31607ad401dfc475bbc71a137b66ac96bab1b261. Source-only; not formatted/analyzed/tested/built/device-verified.
 - Native timer implementation and end-to-end lock-screen behavior remain to be inspected. Full details: master Section 81.
+
+## Latest continuation — native sleep timer contract (2026-12-02)
+- User said: “Next r kotot time lagbe next coding die e ran kor” — asks for the remaining-time estimate and directs us to continue coding, then perform final verification/build.
+- Aligned both Android native layers with the existing Dart/reader 15–120 minute contract:
+  - `android/app/src/main/kotlin/com/mms/mms/MainActivity.kt`: MethodChannel now rejects values below 15 or above 120 minutes.
+  - `android/app/src/main/kotlin/com/mms/mms/MmsPlaybackService.kt`: service scheduler independently enforces the same range; expiry pauses active/standby playback without shutting down MMS or clearing the queue.
+- Source commits: `1e78f31bca9d12deaeb1d6dd92d6b8426664747e`, `19e313d9ac9beb4bdebac006d897532b4f77463b`.
+- Source-only; no formatter/analyzer/tests/build/CI/device verification. Exact position persistence across process destruction and end-to-end lock-screen behavior remain to verify.
+- Full record: master Section 82. Implementation is still incomplete; final run/build remains gated until coding is complete.

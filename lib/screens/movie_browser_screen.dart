@@ -8,21 +8,14 @@ class MovieBrowserScreen extends StatefulWidget {
 }
 
 class _MovieBrowserScreenState extends State<MovieBrowserScreen> {
-  static final Uri _root = Uri.parse('https://www.justwatch.com/');
+  static final Uri _root = Uri.parse('https://archive.org/details/movies');
   late final WebViewController _controller;
   int _progress = 0;
   bool _failed = false;
-  String _selectedSite = 'Discover';
+  String _selectedSite = 'Internet Archive';
   static const _sites = <(String, String)>[
-    ('Discover', 'https://www.justwatch.com/'),
-    ('All Site Hub', 'https://www.allsitehub.site/'),
-    ('Netflix', 'https://www.netflix.com/'),
-    ('Prime Video', 'https://www.primevideo.com/'),
-    ('Disney+', 'https://www.disneyplus.com/'),
-    ('Apple TV', 'https://tv.apple.com/'),
-    ('YouTube Movies', 'https://www.youtube.com/feed/storefront'),
-    ('Plex', 'https://watch.plex.tv/'),
-    ('Tubi', 'https://tubitv.com/'),
+    ('Internet Archive', 'https://archive.org/details/movies'),
+    ('Wikimedia Films', 'https://commons.wikimedia.org/wiki/Category:Films'),
   ];
 
   bool _allowHttps(String value) {
@@ -131,16 +124,15 @@ class _MovieBrowserScreenState extends State<MovieBrowserScreen> {
           )).toList(),
         ),
       ),
-      if (_selectedSite == 'All Site Hub')
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-          color: const Color(0xFF3A3150),
-          child: const Text(
-            'Third-party directory · External links may have separate ads, sign-in and content restrictions. MMS does not host or verify linked streams.',
-            style: TextStyle(color: Colors.white70, fontSize: 10, height: 1.35),
-          ),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+        color: const Color(0xFF263B32),
+        child: const Text(
+          'FREE-TO-USE SOURCES ONLY · Public-domain or openly licensed catalogue pages. No paid streaming app links or subscriptions are included.',
+          style: TextStyle(color: Colors.white70, fontSize: 10, height: 1.35),
         ),
+      ),
       Expanded(child: _failed
         ? Center(child: Padding(
             padding: const EdgeInsets.all(26),

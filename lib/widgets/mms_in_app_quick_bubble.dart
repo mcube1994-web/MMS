@@ -25,6 +25,7 @@ class _MmsInAppQuickBubbleState extends State<MmsInAppQuickBubble> {
   }
 
   static const _actions = <(String, IconData, String)>[
+    ('Voice · Hey Joy', Icons.mic_rounded, 'voice'),
     ('Music', Icons.music_note_rounded, 'music'),
     ('Movies', Icons.movie_rounded, 'movies'),
     ('Anime', Icons.animation_rounded, 'anime'),

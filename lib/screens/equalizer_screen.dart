@@ -174,7 +174,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
               style: const TextStyle(color: _eqInk, fontWeight: FontWeight.w700, fontSize: 12)),
             Text(
               _audioOutput == null ? 'Checking connected speakers and headphones' :
-              '${_audioOutput!.channelMode} · ${_audioOutput!.channels} channel${_audioOutput!.channels == 1 ? '' : 's'}',
+              '${_audioOutput!.channelMode} · ${_audioOutput!.channels} Android-reported channel${_audioOutput!.channels == 1 ? '' : 's'}',
               style: const TextStyle(color: _eqMuted, fontSize: 10),
             ),
           ])),

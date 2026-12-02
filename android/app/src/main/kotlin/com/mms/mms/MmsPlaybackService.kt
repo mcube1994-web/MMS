@@ -1,5 +1,6 @@
 package com.mms.mms
 
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -85,7 +86,13 @@ class MmsPlaybackService : MediaSessionService() {
 
         val primary = createPlayer(handleAudioFocus = true)
         val secondary = createPlayer(handleAudioFocus = false)
-        secondary.setAudioSessionId(primary.audioSessionId)
+        val sharedSessionId = (getSystemService(AUDIO_SERVICE) as AudioManager).generateAudioSessionId()
+        if (sharedSessionId > 0) {
+            primary.setAudioSessionId(sharedSessionId)
+            secondary.setAudioSessionId(sharedSessionId)
+        } else {
+            secondary.setAudioSessionId(primary.audioSessionId)
+        }
         primary.volume = masterVolume
         secondary.volume = 0f
         activePlayer = primary

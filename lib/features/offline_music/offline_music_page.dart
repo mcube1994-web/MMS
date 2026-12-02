@@ -24,7 +24,6 @@ class _OfflineMusicPageState extends State<OfflineMusicPage> {
   String? _error;
   LibraryTab _tab = LibraryTab.tracks;
   SongModel? _current;
-  bool _shuffle = false;
   int _sort = 0;
 
   @override

@@ -2071,3 +2071,48 @@ Where supported by the player engine, source and device: play/pause; seek and bu
 - Verify site restrictions and rights are respected; no stream extraction, DRM bypass or unauthorized downloads.
 - This is SPECIFIED only; no implementation, benchmark, playback success or device compatibility is claimed until source, test and device evidence exist.
 - The user's “code run korba na” restriction remains active. Do not execute app code, tests, Flutter/Gradle builds, APK/AAB builds or GitHub Actions/CI until explicit permission.
+
+## 48. Hey Joy lock-screen assistant, Mahabharata eBook acquisition and transparent anti-theft protection
+
+**User requirements recorded 2026-12-02.** These requirements are SPECIFIED; no implementation or device verification is claimed by this section.
+
+### Hey Joy voice assistant
+- The assistant's spoken/wake name is **Hey Joy**. Do not rename it to Cube.
+- The user wants supported commands while the phone is locked: play, pause, next, previous, stop, and “Hey Joy, download Mahabharata for me.”
+- Voice commands must dispatch to real MMS functions and return truthful status. A wake phrase followed by a command in the same utterance must not be swallowed by a generic greeting response.
+- Provide a settings screen for voice behavior, permission state, supported commands, battery impact and lock-screen behavior.
+- Use Android's supported microphone permission and foreground-service model, with a persistent, clearly identified notification while background microphone access is active. Respect microphone privacy indicators, Android 11+ background-start restrictions, device vendor restrictions, Doze and battery policies.
+- Do not promise hidden or uninterrupted always-on listening when Android/device policy prevents it. If background wake listening cannot start, explain the limitation and offer tap-to-talk or supported lock-screen media controls.
+- Integrate Android media session/notification controls so play, pause, next and previous work from the lock screen when playback is supported. Stop must stop the actual playback/service according to the app's defined behavior.
+- Handle permission denial/permanent denial, service startup failure, process death, reboot policy, audio focus, lifecycle and battery-saving mode without crashing or pretending the wake listener is active.
+- Test command parsing for English and the user's supported app languages. Only claim languages actually implemented and tested.
+
+### Mahabharata eBook command and complete-download workflow
+- The command “Hey Joy, download Mahabharata for me” must initiate an in-app search of lawful, authorized sources without requiring the user to search websites, manually download, upload or copy text.
+- Select only an edition that is demonstrably complete for its stated translation/edition. Do not silently substitute an abridgment, summary, sample, preview, partial transcription or one volume of a multi-volume work while labelling it complete.
+- Record title, author/translator, language, edition, source, rights/license evidence, territory restrictions, attribution requirements and whether offline download, storage, reading and narration are permitted.
+- If multiple materially different complete editions/languages are available and the user's intended choice is unclear, ask one short in-app clarification. Do not invent a preference.
+- Download in the background with visible progress, resumable retries, cancellation, storage checks, integrity/size validation and durable completion state. Save the verified edition into the MMS eBooks library for offline reading and narration only where permitted.
+- Verify the complete expected file/volume set and integrity before marking the book complete. Preserve multi-volume structure and navigation. A partial download must remain visibly partial.
+- Only announce success after download completion, integrity verification and library persistence are all confirmed. If a lawful complete edition cannot be obtained, explain what is available and why; never fabricate completion.
+- Do not bypass DRM, paywalls, logins, access controls or source terms. Open-source software does not itself grant book distribution rights.
+
+### Transparent anti-theft / lost-device protection
+- Provide owner-controlled device enrollment/trust, owner verification for a new installation/device, unauthorized-access alerts, lost mode, app lock, remote sign-out and optional remote data wipe where a secure supported owner service exists.
+- Location reporting, if offered, must be explicitly permissioned, disclosed, limited to an enrolled/owner-authorized device and accompanied by visible system/app notice as required. Provide clear controls to disable it.
+- A visible alarm and owner alert may be offered for a lost device.
+- **Prohibited:** hidden microphone access, covert listening/recording, secret audio uploads, spyware, hidden backdoors, microphone-indicator bypass or recording another person without required consent. Anti-theft must not turn into surveillance.
+- Any recording feature, if separately permitted at all, requires explicit authorization, visible recording state and compliance with local law and platform policy.
+
+### Acceptance criteria
+1. With permissions granted and the OS/device allowing the service, Hey Joy can be activated in its disclosed foreground mode and handles supported lock-screen commands.
+2. Lock-screen media controls operate the real media session and remain synchronized with in-app playback.
+3. The wake phrase plus command in one utterance executes the command rather than returning only a greeting.
+4. Permission denial, background-start restrictions, battery restrictions, service failure and process recreation produce honest recoverable states.
+5. A Mahabharata request searches only lawful sources, distinguishes complete from incomplete editions, and saves a verified complete edition to eBooks for offline use when available.
+6. Incomplete, unauthorized, corrupt or interrupted downloads are never labelled complete.
+7. New-device enrollment and lost mode require owner verification; alerts and remote actions are authenticated.
+8. No hidden microphone, covert recording, indicator bypass or undisclosed location collection exists.
+9. Every feature is tracked separately as SPECIFIED, IMPLEMENTED, TESTED and DEVICE VERIFIED with evidence.
+
+**Status: SPECIFIED / implementation not verified / no APK or device test claimed.**

@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../audio/mms_playback_bridge.dart';
+import '../audio/mms_story_narrator.dart';
 import 'mind_space_online_reader_screen.dart';
 
 const _ink = Color(0xFFF9F7FF);
@@ -101,6 +102,7 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
   late final AnimationController _waveController;
   final MmsPlaybackBridge _playback = MmsPlaybackBridge();
   final AudioPlayer _ambient = AudioPlayer();
+  final MmsStoryNarrator _storyNarrator = MmsStoryNarrator();
   StreamSubscription<MmsPlaybackState>? _playbackSubscription;
   SharedPreferences? _prefs;
   Timer? _timer;
@@ -115,6 +117,9 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
   String _language = 'en-US';
   bool _ambientEnabled = true;
   bool _playing = false;
+  bool _offlineNarrating = false;
+  int _storySegment = 0;
+  int _storySegmentCount = 0;
   bool _bookmark = false;
   bool _ready = false;
   String? _error;
@@ -122,19 +127,19 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
   String get _key => 'mindspace.' + widget.bookTitle;
   String? get _audioUri => widget.narrationAudioByLanguage?[_language];
 
-  List<String> get _availableLanguages =>
-      (widget.narrationAudioByLanguage ?? const <String, String>{})
-          .entries
-          .where((entry) {
-            final uri = Uri.tryParse(entry.value);
-            return const ['en-US', 'bn-BD', 'hi-IN'].contains(entry.key) &&
-                uri != null &&
-                uri.scheme == 'https' &&
-                uri.hasAuthority &&
-                uri.userInfo.isEmpty;
-          })
-          .map((entry) => entry.key)
-          .toList();
+  List<String> get _availableLanguages {
+    final audioLanguages = (widget.narrationAudioByLanguage ?? const <String, String>{})
+        .entries.where((entry) {
+          final uri = Uri.tryParse(entry.value);
+          return MmsStoryNarrator.supportedLanguages.containsKey(entry.key) &&
+              uri != null && uri.scheme == 'https' &&
+              uri.hasAuthority && uri.userInfo.isEmpty;
+        }).map((entry) => entry.key).toList();
+    if (widget.readingText != null && widget.readingText!.trim().isNotEmpty) {
+      return MmsStoryNarrator.supportedLanguages.keys.toList();
+    }
+    return audioLanguages;
+  }
 
   @override
   void initState() {
@@ -185,7 +190,40 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
 
   Future<void> _listen() async {
     final uri = _audioUri;
-    if (!_ready || uri == null || _remaining == 0) return;
+    if (!_ready || _remaining == 0) return;
+
+    if (uri == null && widget.readingText != null && widget.readingText!.trim().isNotEmpty) {
+      try {
+        if (_offlineNarrating && _storyNarrator.isPaused) {
+          setState(() { _playing = true; _error = null; });
+          if (_ambientEnabled) await _ambient.play();
+          await _storyNarrator.resume(onProgress: (current, total) {
+            if (mounted) setState(() { _storySegment = current; _storySegmentCount = total; });
+          });
+        } else {
+          setState(() { _bookmark = false; _error = null; _playing = true; _offlineNarrating = true; });
+          if (_ambientEnabled) await _ambient.play();
+          await _storyNarrator.start(
+            widget.readingText!,
+            language: _language,
+            rate: _rate.clamp(.32, .55).toDouble(),
+            onProgress: (current, total) {
+              if (mounted) setState(() { _storySegment = current; _storySegmentCount = total; });
+            },
+          );
+        }
+        if (mounted) setState(() { _playing = false; _offlineNarrating = false; });
+      } catch (error) {
+        await _ambient.pause();
+        if (mounted) setState(() {
+          _playing = false;
+          _offlineNarrating = false;
+          _error = error.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+      return;
+    }
+    if (uri == null) return;
 
     final parsed = Uri.tryParse(uri);
     if (parsed == null ||
@@ -227,6 +265,14 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
   }
 
   Future<void> _pause({bool expired = false}) async {
+    if (_offlineNarrating) {
+      if (expired) {
+        await _storyNarrator.stop();
+        _offlineNarrating = false;
+      } else {
+        await _storyNarrator.pause();
+      }
+    }
     try {
       if (expired) {
         await _playback.stop();
@@ -377,6 +423,7 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
     _timer?.cancel();
     _playbackSubscription?.cancel();
     _ambient.dispose();
+    _storyNarrator.dispose();
     super.dispose();
   }
 
@@ -391,7 +438,7 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
 
   @override
   Widget build(BuildContext context) {
-    final available = _audioUri != null;
+    final available = _audioUri != null || (widget.readingText != null && widget.readingText!.trim().isNotEmpty);
     final progress = _duration.inMilliseconds <= 0
         ? 0.0
         : (_position.inMilliseconds / _duration.inMilliseconds).clamp(0.0, 1.0);
@@ -527,7 +574,7 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
                         )),
                         SizedBox(height: 7),
                         Text(
-                          'A verified, light and gentle Night Radio recording for this edition has not been configured yet. Mms will not substitute a robotic or garbled voice.',
+                          'A verified narration recording or readable offline text has not been supplied for this edition.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: _muted, fontSize: 11, height: 1.5),
                         ),
@@ -561,8 +608,13 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
                     }),
                     _slider('Narration speed', _rate, (value) async {
                       setState(() => _rate = value);
-                      await _playback.setSpeed(value);
-                    }, min: .75, max: 1.15),
+                      if (!_offlineNarrating) await _playback.setSpeed(value);
+                    }, min: _audioUri == null ? .32 : .75, max: _audioUri == null ? .55 : 1.15),
+                    if (_offlineNarrating && _storySegmentCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text('Story narration · sentence $_storySegment of $_storySegmentCount', style: const TextStyle(color: _muted, fontSize: 11)),
+                      ),
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.all(14),

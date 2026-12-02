@@ -278,11 +278,14 @@ class StreamingAggregatorRepository {
   }
 
   static bool _meetsMinimumDuration(Duration? duration) =>
-      duration != null && duration.inSeconds >= 120;
+      duration != null && duration.inMilliseconds >= 120000;
 
   static Duration? _duration(dynamic value) {
     final seconds = num.tryParse(value?.toString() ?? '');
-    return seconds == null ? null : Duration(seconds: seconds.round());
+    if (seconds == null || !seconds.isFinite || seconds < 0) return null;
+    // Preserve fractional seconds so a 119.6-second track cannot round up
+    // and incorrectly pass the strict 120-second minimum.
+    return Duration(milliseconds: (seconds * 1000).round());
   }
 
   static String? _firstUrl(dynamic value) {

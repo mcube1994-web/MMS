@@ -115,9 +115,12 @@ class MmsPlaybackService : MediaSessionService() {
     private fun attachPlayerListeners(player: ExoPlayer) {
         player.addListener(object : Player.Listener {
             override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
-                if (player === activePlayer && reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
-                    failedPreloadIndex = C.INDEX_UNSET
-                    cancelCrossfadeInternal()
+                if (player === activePlayer) {
+                    if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                        failedPreloadIndex = C.INDEX_UNSET
+                        cancelCrossfadeInternal()
+                    }
+                    if (player.isPlaying && crossfadeDurationMs > 0L) startTicker()
                 }
             }
 
@@ -147,24 +150,35 @@ class MmsPlaybackService : MediaSessionService() {
             }
 
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-                if (player === activePlayer) cancelCrossfadeInternal()
+                if (player === activePlayer) {
+                    failedPreloadIndex = C.INDEX_UNSET
+                    cancelCrossfadeInternal()
+                    if (player.isPlaying && crossfadeDurationMs > 0L) startTicker()
+                }
             }
 
             override fun onRepeatModeChanged(repeatMode: Int) {
-                if (player === activePlayer) cancelCrossfadeInternal()
+                if (player === activePlayer) {
+                    failedPreloadIndex = C.INDEX_UNSET
+                    cancelCrossfadeInternal()
+                    if (repeatMode == Player.REPEAT_MODE_ONE) stopTicker()
+                    else if (player.isPlaying && crossfadeDurationMs > 0L) startTicker()
+                }
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 if (player === standbyPlayer && preloading) {
                     failedPreloadIndex = preloadingIndex
                     cancelCrossfadeInternal()
+                    stopTicker()
                 }
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (player === activePlayer && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                if (player === activePlayer) {
                     failedPreloadIndex = C.INDEX_UNSET
-                    cancelCrossfadeInternal()
+                    if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) cancelCrossfadeInternal()
+                    if (player.isPlaying && crossfadeDurationMs > 0L) startTicker()
                 }
             }
         })
@@ -177,17 +191,30 @@ class MmsPlaybackService : MediaSessionService() {
         val active = activePlayer ?: return
         val standby = standbyPlayer ?: return
         if (crossfadeDurationMs <= 0L || active.repeatMode == Player.REPEAT_MODE_ONE ||
-            !active.isPlaying || active.duration <= 0L || active.mediaItemCount < 2) {
-            if (!active.isPlaying && preloading && !crossfading) {
+            active.duration <= 0L || active.mediaItemCount < 2) {
+            stopTicker()
+            return
+        }
+        if (!active.isPlaying) {
+            if (preloading && !crossfading) {
                 // If the current item ended while the next source was preparing,
                 // leave it paused until the standby player is ready.
                 if (standby.playbackState == Player.STATE_READY) beginCrossfade(active, standby)
+            } else if (!preloading && !crossfading) {
+                stopTicker()
             }
             return
         }
 
         val nextIndex = active.nextMediaItemIndex
-        if (nextIndex == C.INDEX_UNSET || nextIndex == active.currentMediaItemIndex || nextIndex == failedPreloadIndex) return
+        if (nextIndex == C.INDEX_UNSET || nextIndex == active.currentMediaItemIndex) {
+            stopTicker()
+            return
+        }
+        if (nextIndex == failedPreloadIndex) {
+            stopTicker()
+            return
+        }
         val remaining = (active.duration - active.currentPosition).coerceAtLeast(0L)
 
         if (!preloading && remaining <= crossfadeDurationMs + 12_000L) {
@@ -220,6 +247,7 @@ class MmsPlaybackService : MediaSessionService() {
             active.pauseAtEndOfMediaItems = false
             preloading = false
             preloadingIndex = C.INDEX_UNSET
+            stopTicker()
         }
     }
 
@@ -304,6 +332,7 @@ class MmsPlaybackService : MediaSessionService() {
         failedPreloadIndex = C.INDEX_UNSET
         cancelCrossfadeInternal()
         if (crossfadeDurationMs > 0L && activePlayer?.isPlaying == true) startTicker()
+        else stopTicker()
     }
 
     private fun startTicker() {

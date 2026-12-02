@@ -21,6 +21,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   final _downloads = MmsDownloadsBridge();
   List<ProviderSearchResult> _results = const [];
   bool _loading = false;
+  bool _flacOnly = false;
   int _searchGeneration = 0;
   String? _error;
   static const _playlistStorageKey = 'mms.library.playlists.v1';
@@ -49,7 +50,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       _error = null;
     });
     try {
-      final result = await _repository.search(q);
+      final result = await _repository.search(q, flacOnly: _flacOnly);
       // A slower older request must never replace the newest query's results.
       if (!mounted || generation != _searchGeneration) return;
       final hasTracks = result.any((provider) => provider.tracks.isNotEmpty);
@@ -186,7 +187,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       backgroundColor: Colors.transparent,
       foregroundColor: _musicInk,
       elevation: 0,
-      title: const Text('ONLINE MUSIC', style: TextStyle(
+      title: Text(_flacOnly ? 'FLAC DOWNLOADER' : 'ONLINE MUSIC', style: const TextStyle(
         fontSize: 13, letterSpacing: 1.3, fontWeight: FontWeight.w800)),
     ),
     body: SafeArea(child: ListView(
@@ -226,6 +227,27 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
                 icon: const Icon(Icons.search_rounded),
               ),
             ]),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 6, children: [
+              FilterChip(
+                selected: _flacOnly,
+                label: const Text('Lossless FLAC only'),
+                avatar: const Icon(Icons.high_quality_rounded, size: 16),
+                onSelected: (value) {
+                  setState(() => _flacOnly = value);
+                  if (_query.text.trim().isNotEmpty) _search();
+                },
+                selectedColor: const Color(0xFF3B5687),
+                labelStyle: const TextStyle(color: _musicInk, fontSize: 11),
+                checkmarkColor: Colors.white,
+              ),
+            ]),
+            Text(
+              _flacOnly
+                ? 'Searches Internet Archive for FLAC files with explicit reuse rights. Only licensed/public-domain items can be downloaded.'
+                : 'Search music across available providers. YouTube Music is not used as a download source.',
+              style: const TextStyle(color: _musicMuted, fontSize: 10, height: 1.4),
+            ),
           ]),
         ),
         const SizedBox(height: 14),

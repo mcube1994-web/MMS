@@ -1289,7 +1289,15 @@ class _Featured extends StatelessWidget {
         child: SizedBox(
           height: 225,
           child: Stack(fit: StackFit.expand, children: [
-            Image.asset('assets/mms_mood_art.webp', fit: BoxFit.cover),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF2E477A), Color(0xFF5D4A91), Color(0xFF111B3A)],
+                ),
+              ),
+            ),
             const DecoratedBox(
                 decoration: BoxDecoration(
                     gradient: LinearGradient(

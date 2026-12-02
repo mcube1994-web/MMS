@@ -225,3 +225,8 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Fixed an eBook catalogue search compile defect in lib/screens/mms_ebook_library_screen.dart: changed the invalid _query.text access (String getter) to _search.text (TextEditingController), preserving genre fallback.
 - Source commit: 3d49b345989cb98f758da60c505c7d8db3d20977. Source-only; not formatted/analyzed/tested/built/device-verified.
 - Full exchange, exact implementation and final APK stage gate: master Section 79. Full MMS coding and final Debug APK are still pending.
+
+## Latest source progress — Night Radio timer range (2026-12-02)
+- Updated lib/screens/mms_ebook_reader_screen.dart to offer only 15–120 minute sleep timers (15, 20, 30, 45, 60, 90, 120) and apply/restore the shared playback timer only when at least 15 minutes remain.
+- Source commit: d45d4ce49feff29f5172f7b0935ad5b334e13de3. Source-only; not formatted/analyzed/tested/built/device-verified.
+- Full details: master Section 80. Final implementation and Debug APK remain pending.

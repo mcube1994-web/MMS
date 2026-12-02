@@ -22,6 +22,8 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
   bool _listening = false;
   String _heard = '';
   String _message = 'Tap the microphone and say a command.';
+  List<stt.LocaleName> _locales = const [];
+  String? _localeId;
 
   @override
   void initState() {
@@ -42,8 +44,17 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
           });
         },
       );
+      final locales = available ? await _speech.locales() : <stt.LocaleName>[];
+      final preferred = locales.where((locale) =>
+        locale.localeId.toLowerCase().startsWith('bn')).toList();
+      final english = locales.where((locale) =>
+        locale.localeId.toLowerCase().startsWith('en')).toList();
       if (mounted) setState(() {
         _available = available;
+        _locales = locales;
+        _localeId = preferred.isNotEmpty ? preferred.first.localeId :
+          (english.isNotEmpty ? english.first.localeId :
+            (locales.isNotEmpty ? locales.first.localeId : null));
         _message = available
           ? 'Hey Joy is ready. Voice uses the speech service configured on this device.'
           : 'Speech recognition is unavailable on this device.';
@@ -71,6 +82,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
     await _speech.listen(
       listenFor: const Duration(seconds: 12),
       pauseFor: const Duration(seconds: 3),
+      localeId: _localeId,
       onResult: (result) {
         if (!mounted) return;
         setState(() => _heard = result.recognizedWords);
@@ -87,12 +99,12 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
     final command = raw.trim().toLowerCase();
     if (command.isEmpty) return;
     setState(() => _message = 'Command: $raw');
-    if (command == 'pause' || command.contains('pause music') || command.contains('stop music')) {
+    if (command == 'pause' || command.contains('pause music') || command.contains('stop music') || command.contains('থামাও') || command.contains('বন্ধ কর')) {
       await _player.pause();
       _feedback('Playback paused.');
       return;
     }
-    if (command == 'resume' || command.contains('continue music') || command.contains('play music')) {
+    if (command == 'resume' || command.contains('continue music') || command.contains('play music') || command.contains('গান চালাও')) {
       if (command == 'play music' || command == 'open music') {
         _open(const MmsOnlineMusicScreen());
       } else {
@@ -101,29 +113,31 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
       }
       return;
     }
-    if (command.contains('next song') || command == 'next') {
+    if (command.contains('next song') || command == 'next' || command.contains('পরের গান') || command.contains('পরবর্তী গান')) {
       await _player.next();
       _feedback('Skipped to the next track.');
       return;
     }
-    if (command.contains('previous song') || command == 'previous') {
+    if (command.contains('previous song') || command == 'previous' || command.contains('আগের গান')) {
       await _player.previous();
       _feedback('Returned to the previous track.');
       return;
     }
-    if (command.startsWith('play ')) {
-      final query = raw.trim().substring(5).trim();
+    if (command.startsWith('play ') || command.startsWith('গান চালাও ')) {
+      final query = command.startsWith('play ')
+        ? raw.trim().substring(5).trim()
+        : raw.trim().substring('গান চালাও '.length).trim();
       if (query.isNotEmpty) {
         _open(MmsOnlineMusicScreen(initialQuery: query, autoPlayFirst: true));
         _feedback('Searching for $query and starting the first authorized playable result.');
         return;
       }
     }
-    if (command.contains('open movie') || command.contains('movies')) {
+    if (command.contains('open movie') || command.contains('movies') || command.contains('মুভি খোলো')) {
       _open(const MovieBrowserScreen()); return;
     }
-    if (command.contains('anime')) { _open(const AnimeBrowserScreen()); return; }
-    if (command.contains('visualizer')) { _open(const VisualizerPrototypeScreen()); return; }
+    if (command.contains('anime') || command.contains('অ্যানিমে')) { _open(const AnimeBrowserScreen()); return; }
+    if (command.contains('visualizer') || command.contains('ভিজুয়ালাইজার')) { _open(const VisualizerPrototypeScreen()); return; }
     if (command.contains('equalizer')) { _open(const MmsEqualizerScreen()); return; }
     if (command.contains('sound environment') || command.contains('surround')) {
       _open(const MmsSoundEnvironmentScreen()); return;
@@ -195,6 +209,23 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
             Text(_listening ? 'LISTENING · TAP TO STOP' : 'TAP TO SPEAK',
               style: const TextStyle(color: Color(0xFF9FEAFF), fontSize: 10,
                 letterSpacing: 1.4, fontWeight: FontWeight.w900)),
+            if (_locales.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _localeId,
+                dropdownColor: const Color(0xFF252D60),
+                decoration: const InputDecoration(
+                  labelText: 'Speech language',
+                  labelStyle: TextStyle(color: Color(0xFFDCE0FF), fontSize: 11),
+                ),
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                items: _locales.map((locale) => DropdownMenuItem(
+                  value: locale.localeId,
+                  child: Text(locale.name),
+                )).toList(),
+                onChanged: _listening ? null : (value) => setState(() => _localeId = value),
+              ),
+            ],
             if (_heard.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text('“$_heard”', textAlign: TextAlign.center,

@@ -23,19 +23,10 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
   String? _error;
   final Set<String> _downloading = {};
   bool _resumeAttempted = false;
+  int _searchGeneration = 0;
 
   static const _genres = ['Mystery', 'Adventure', 'Classics', 'Mythology', 'Poetry'];
-  String get _query {
-    final typed = _search.text.trim();
-    if (typed.isNotEmpty) return typed;
-    return switch (_genre) {
-      'Mystery' => _language == 'en' ? 'Sherlock Holmes' : (_language == 'bn' ? 'রহস্য OR গোয়েন্দা OR উপন্যাস' : 'रहस्य OR जासूसी OR कहानी'),
-      'Adventure' => _language == 'en' ? 'adventure stories' : (_language == 'bn' ? 'অভিযান গল্প' : 'साहसिक कथा'),
-      'Classics' => _language == 'en' ? 'classic literature' : (_language == 'bn' ? 'উপন্যাস সাহিত্য' : 'क्लासिक साहित्य'),
-      'Mythology' => _language == 'en' ? 'Mahabharata Ramayana' : (_language == 'bn' ? 'মহাভারত OR রামায়ণ OR পুরাণ' : 'महाभारत OR रामायण OR पुराण'),
-      _ => _language == 'en' ? 'poetry' : (_language == 'bn' ? 'কবিতা' : 'कविता'),
-    };
-  }
+  String get _query => _search.text.trim().isNotEmpty ? _search.text.trim() : _queryFor(_language, _genre);
 
   @override
   void initState() {
@@ -73,15 +64,32 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
   }
 
   Future<void> _searchBooks() async {
-    setState(() { _loading = true; _error = null; });
+    final generation = ++_searchGeneration;
+    final language = _language;
+    final query = _query.text.trim().isEmpty ? _queryFor(language, _genre) : _query.text.trim();
+    setState(() { _loading = true; _error = null; _tab = 'Browse'; });
     try {
-      final results = await _repository.search(query: _query, language: _language);
-      if (mounted) setState(() => _books = results);
+      final results = await _repository.search(query: query, language: language);
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() => _books = results);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _loading = false);
+      }
     }
+  }
+
+  String _queryFor(String language, String genre) {
+    return switch (genre) {
+      'Mystery' => language == 'en' ? 'Sherlock Holmes' : (language == 'bn' ? 'রহস্য OR গোয়েন্দা OR উপন্যাস' : 'रहस्य OR जासूसी OR कहानी'),
+      'Adventure' => language == 'en' ? 'adventure stories' : (language == 'bn' ? 'অভিযান গল্প' : 'साहसिक कथा'),
+      'Classics' => language == 'en' ? 'classic literature' : (language == 'bn' ? 'উপন্যাস সাহিত্য' : 'क्लासिक साहित्य'),
+      'Mythology' => language == 'en' ? 'Mahabharata Ramayana' : (language == 'bn' ? 'মহাভারত OR রামায়ণ OR পুরাণ' : 'महाभारत OR रामायण OR पुराण'),
+      _ => language == 'en' ? 'poetry' : (language == 'bn' ? 'কবিতা' : 'कविता'),
+    };
   }
 
   Future<void> _openBook(MmsEbook book) async {
@@ -117,6 +125,7 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
 
   @override
   void dispose() {
+    _searchGeneration++;
     _search.dispose();
     _repository.dispose();
     super.dispose();

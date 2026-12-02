@@ -2381,3 +2381,10 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 
 ### Verification budget
 - Build/test attempts used: **0 of 6**.
+
+
+### 58.1. Background playback integration
+- Moved generated narration cache to the app-support directory and added a narrowly scoped native URI allowlist for files under the app-private mms_narration folder.
+- Routed generated MP3 playback through the existing Media3 playback service and MediaSession rather than a foreground-only Flutter player. This reuses MMS lock-screen/media notification controls and keeps narration on the native playback service while the app is backgrounded.
+- Sleep timer pauses the Media3 narration and ambience; it does not close MMS.
+- No device/lock-screen runtime verification has been performed.

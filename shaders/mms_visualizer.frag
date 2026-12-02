@@ -14,6 +14,23 @@ out vec4 fragColor;
 #define PI 3.14159265359
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float fbm(vec2 p){
+ float value=0.0, amplitude=0.5;
+ for(int i=0;i<5;i++){
+  value+=amplitude*noise(p);
+  p=p*2.03+vec2(17.1,9.2);
+  amplitude*=0.48;
+ }
+ return value;
+}
+float starLayer(vec2 p,float density){
+ vec2 cell=floor(p*density);
+ vec2 local=fract(p*density)-.5;
+ float seed=hash(cell);
+ float radius=mix(.018,.11,hash(cell+7.3));
+ float star=1.0-smoothstep(radius*.25,radius,length(local));
+ return star*pow(seed,18.0);
+}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.0),f.x),f.y);}
 void main(){
  vec2 uv=FlutterFragCoord().xy/uSize;
@@ -26,29 +43,80 @@ void main(){
  vec3 c=vec3(.008,.012,.035);
  float n=noise(p*8.+t*.2);
  if(uWorld<.5){ // Galaxy Universe
-   float arms=5.+floor(m*4.); float s=sin(a*arms+log(r+.025)*(5.+b*4.)-t);
-   float stars=pow(hash(floor(uv*vec2(420,760))),22.);
-   c=mix(c,vec3(.34,.18,.92),pow(max(0.,.5+.5*s*sin(r*26.-t*2.)),4.));
-   c+=vec3(.35,.75,1.)*stars*(.5+h);
+   float arms=4.0+floor(m*3.0);
+   float spiral=a*arms+log(r+.035)*(5.5+b*3.5)-t*.34;
+   float dustLane=fbm(vec2(a*2.6+log(r+.04)*3.0,t*.025+r*5.0));
+   float nebula=fbm(p*3.1+vec2(t*.035,-t*.02));
+   float armCloud=pow(max(0.0,.5+.5*sin(spiral+nebula*3.0)),5.0);
+   float core=exp(-r*9.0);
+   float stars=starLayer(uv+vec2(t*.0007,0.0),vec2(410.0,740.0).x);
+   float fineStars=starLayer(uv.yx+vec2(0.13,-t*.0004),610.0);
+   c=vec3(.003,.006,.025);
+   c+=mix(vec3(.08,.015,.23),vec3(.26,.09,.58),nebula)*armCloud*(.55+dustLane*.55);
+   c+=vec3(.05,.32,.72)*pow(max(0.0,1.0-abs(dustLane-.52)*2.0),5.0)*armCloud;
+   c+=vec3(1.0,.48,.2)*core*(.45+b*.8);
+   c+=vec3(.25,.62,1.0)*(stars+fineStars*.65)*(.55+h);
+   c+=vec3(.8,.55,1.0)*exp(-abs(r-.31-sin(a*5.0+t*.12)*.018)*55.0)*.12;
  }else if(uWorld<1.5){ // Cosmic Collision
-   float d1=length(p-vec2(sin(t)*.18,0)),d2=length(p+vec2(sin(t)*.18,0));
-   float wave=sin(d1*42.-t*4.)+sin(d2*42.-t*4.);
-   c+=vec3(.15,.55,1.)*exp(-abs(wave)*2.)*(.4+b);
-   c+=vec3(1.,.18,.48)*exp(-d1*7.)*.5;
+   vec2 c1=vec2(sin(t*.72)*.22,cos(t*.4)*.055);
+   vec2 c2=-c1;
+   float d1=length(p-c1),d2=length(p-c2);
+   float shock1=abs(d1-(.18+.035*sin(t*1.7)));
+   float shock2=abs(d2-(.18+.035*sin(t*1.7+1.2)));
+   float collision=exp(-abs(length(p)-(.12+.05*sin(t*1.3)))*45.0);
+   float wave=sin(d1*46.0-t*3.8)+sin(d2*46.0-t*3.8);
+   float lens=pow(max(0.0,1.0-abs(d1-d2)*2.2),5.0)*exp(-r*1.4);
+   c=vec3(.004,.006,.025);
+   c+=vec3(.1,.45,1.0)*exp(-shock1*28.0)*(.45+b);
+   c+=vec3(1.0,.08,.36)*exp(-shock2*28.0)*(.45+m);
+   c+=vec3(.4,.72,1.0)*exp(-abs(wave)*2.5)*(.18+h*.55);
+   c+=vec3(.95,.32,.68)*collision*(.3+b);
+   c+=vec3(.16,.3,.9)*lens*.6;
+   c+=vec3(1.0,.68,.35)*exp(-r*18.0)*(.12+b*.3);
  }else if(uWorld<2.5){ // Space Journey
-   vec2 q=p/(abs(p.y)+.18); float stars=pow(hash(floor((q+vec2(t*2.,t))*18.)),18.);
-   c=mix(c,vec3(.04,.18,.42),.3+ .2*sin(t+q.x));
-   c+=vec3(.7,.85,1.)*stars*(.5+h);
+   float horizon=max(.025,abs(p.y)+.12);
+   vec2 q=vec2(p.x/horizon,p.y/horizon);
+   float tunnelR=length(q);
+   float streak=pow(max(0.0,sin(atan(q.y,q.x)*18.0+log(tunnelR+.05)*8.0-t*2.0)),18.0);
+   float grid=pow(max(0.0,sin(tunnelR*8.0-t*2.5)),9.0);
+   float star=starLayer(fract(q*.12+vec2(-t*.45,t*.13)),28.0);
+   float warp=fbm(q*.17+vec2(-t*.1,t*.06));
+   c=vec3(.002,.006,.02);
+   c+=vec3(.025,.12,.34)*exp(-abs(p.y+.05)*3.0);
+   c+=vec3(.1,.52,.95)*grid*(.18+h*.55);
+   c+=vec3(.6,.28,1.0)*streak*exp(-tunnelR*.18)*(.2+m*.5);
+   c+=vec3(.6,.82,1.0)*star*(.5+h);
+   c+=vec3(.12,.3,.62)*warp*.22;
+   c+=vec3(.2,.65,1.0)*exp(-abs(p.y)*35.0)*(.12+b*.2);
  }else if(uWorld<3.5){ // Ocean World
-   float wave=sin(p.x*9.+t*1.4+sin(p.y*8.-t))*0.5+sin(p.x*17.-t*1.8)*.25;
-   float crest=smoothstep(.05,.22,wave-p.y*2.);
-   c=mix(vec3(.005,.025,.10),vec3(.02,.55,.72),crest);
-   c+=vec3(.15,.75,1.)*pow(max(0.,1.-abs(wave-p.y*2.)*8.),5.)*(.4+b);
+   float swell=sin(p.x*5.0+t*.65+sin(p.y*3.0-t*.4))*.12;
+   float wave=sin(p.x*10.0+t*1.15+sin(p.y*7.0-t))*.045+
+              sin(p.x*19.0-t*1.55)*.018+swell;
+   float surface=p.y-wave;
+   float crest=smoothstep(-.018,.035,surface);
+   float foam=pow(max(0.0,1.0-abs(surface)*22.0),5.0);
+   float caustic=pow(max(0.0,sin(p.x*16.0+sin(p.y*11.0+t)*2.0)*sin(p.y*21.0-t*1.3)),7.0);
+   float deep=fbm(p*3.5+vec2(t*.025,-t*.04));
+   c=mix(vec3(.001,.012,.055),vec3(.006,.16,.32),smoothstep(-.5,.65,p.y+deep*.25));
+   c=mix(c,vec3(.015,.34,.48),crest*.62);
+   c+=vec3(.18,.72,.95)*foam*(.25+b*.65);
+   c+=vec3(.12,.58,.9)*caustic*(.2+m*.5);
+   c+=vec3(.02,.18,.34)*fbm(p*13.0+vec2(t*.05))*0.25;
+   c+=vec3(.55,.82,1.0)*exp(-abs(surface-.025)*90.0)*.16;
  }else if(uWorld<4.5){ // Storm & Fire
-   float fire=noise(vec2(p.x*5.,p.y*8.-t*2.))*(.6+.4*sin(p.x*12.+t));
-   float bolt=pow(max(0.,sin(p.x*24.+sin(p.y*12.+t)*3.)),35.);
-   c=mix(vec3(.015,.01,.045),vec3(1.,.18,.025),smoothstep(.15,.8,fire-p.y*.6));
-   c+=vec3(.55,.8,1.)*bolt*(.5+h);
+   float turbulence=fbm(vec2(p.x*4.5+t*.05,p.y*6.0-t*1.7));
+   float tongues=fbm(vec2(p.x*8.0+sin(p.y*3.0+t),p.y*10.0-t*2.4));
+   float fire=smoothstep(.12,.82,tongues-p.y*.55);
+   float ember=pow(max(0.0,sin(p.x*32.0+fbm(p*9.0-t)*5.0+t*2.0)),16.0);
+   float lightning=pow(max(0.0,sin(p.x*19.0+sin(p.y*8.0+t*2.0)*3.5+
+       sin(p.y*21.0-t)*.8)),38.0);
+   float cloud=fbm(p*4.0+vec2(0.0,-t*.35));
+   c=mix(vec3(.002,.004,.02),vec3(.11,.025,.06),cloud*.75);
+   c=mix(c,vec3(.95,.12,.012),fire*(.65+b*.35));
+   c+=vec3(1.0,.48,.08)*pow(fire,2.0)*(.4+b*.6);
+   c+=vec3(1.0,.78,.36)*ember*(.25+h*.6);
+   c+=vec3(.52,.78,1.0)*lightning*(.45+h*.55);
+   c+=vec3(.12,.18,.35)*turbulence*.2;
  }else if(uWorld<5.5){ // Swargaloka
    float rays=pow(max(0.,cos(a*12.+t*.2)),12.)*exp(-r*1.3);
    c=mix(vec3(.025,.012,.09),vec3(.85,.55,.18),rays*(.7+b));

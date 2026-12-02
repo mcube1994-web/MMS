@@ -64,7 +64,11 @@ class NotevibesTtsService {
     if (dryRun) 'dryRun': true,
   };
 
-  static const _style = 'Warm, immersive late-night radio audiobook narrator. Natural storytelling rhythm, gentle emotional expression, clear diction, unhurried pacing, soft pauses between sentences. Keep the original words unchanged.';
+  String _styleFor(String voice) {
+    final language = voice.startsWith('bn') ? 'Bangladeshi Bengali'
+        : (voice.startsWith('hi') ? 'natural Hindi' : 'natural English');
+    return 'Warm late-night radio narrator; $language storytelling, gentle emotion, clear diction, slow unhurried pacing, soft sentence pauses. Preserve every original word.';
+  }
 
   Future<NotevibesQuote> estimate({
     required String title, required String text, required String voice,
@@ -72,7 +76,7 @@ class NotevibesTtsService {
     final token = await _token();
     final response = await _client.post(_base.resolve('create'),
       headers: _headers(token),
-      body: jsonEncode(_body(title: title, text: text, voice: voice, style: _style, dryRun: true)),
+      body: jsonEncode(_body(title: title, text: text, voice: voice, style: _styleFor(voice), dryRun: true)),
     ).timeout(const Duration(seconds: 30));
     final json = _decode(response);
     if (response.statusCode != 200) throw HttpException(json['error']?.toString() ?? 'Could not estimate Notevibes narration cost.');
@@ -88,7 +92,7 @@ class NotevibesTtsService {
     void Function(String status)? onStatus,
   }) async {
     final token = await _token();
-    final requestBody = _body(title: title, text: text, voice: voice, style: _style);
+    final requestBody = _body(title: title, text: text, voice: voice, style: _styleFor(voice));
     final key = 'mms-${DateTime.now().microsecondsSinceEpoch}-${text.hashCode.abs()}';
     final created = await _client.post(_base.resolve('create'),
       headers: {..._headers(token), 'Idempotency-Key': key},

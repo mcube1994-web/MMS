@@ -29,3 +29,12 @@ The user previously prohibited running code/project scripts/tests/builds/CI. Thi
 
 ### Status
 This file records scope only; it does not prove any included feature is implemented, tested or device verified.
+
+
+## Latest delivery instruction — 2026-12-02
+- Complete the integrated MMS source-code implementation for all agreed non-eBook features.
+- eBook remains excluded unless the user explicitly re-enables it.
+- An APK is **not required** for this delivery.
+- After coding is complete and the user authorizes verification, the total build/test budget is at most **six attempts**. Record every attempt; never exceed six.
+- No Flutter analysis, tests, Gradle builds, APK/AAB builds or CI have been authorized yet. Current verification-attempt count: **0 of 6**.
+- Source edits and commits may continue. Never claim build/test/device verification without evidence.

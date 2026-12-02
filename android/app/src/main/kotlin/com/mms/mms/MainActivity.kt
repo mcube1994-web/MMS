@@ -23,7 +23,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
-import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
@@ -278,73 +277,6 @@ class MainActivity : FlutterActivity() {
                     stopOutputVisualizer()
                 }
             })
-
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/quick_bubble")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "getStatus" -> {
-                        val prefs = getSharedPreferences(MmsQuickBubbleService.PREFS, MODE_PRIVATE)
-                        result.success(mapOf(
-                            "enabled" to prefs.getBoolean("enabled", false),
-                            "packageName" to (prefs.getString(MmsQuickBubbleService.KEY_PACKAGE, "") ?: "")
-                        ))
-                    }
-                    "hasPermission" -> result.success(
-                        Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)
-                    )
-                    "requestPermission" -> {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)) {
-                            result.success(true)
-                        } else {
-                            val intent = Intent(
-                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                Uri.parse("package:$packageName")
-                            )
-                            startActivity(intent)
-                            result.success(false)
-                        }
-                    }
-                    "listLaunchableApps" -> {
-                        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                        val apps = packageManager.queryIntentActivities(launcher, 0)
-                            .filter { it.activityInfo.packageName != packageName }
-                            .distinctBy { it.activityInfo.packageName }
-                            .map { info ->
-                                mapOf(
-                                    "packageName" to info.activityInfo.packageName,
-                                    "label" to info.loadLabel(packageManager).toString()
-                                )
-                            }
-                            .sortedBy { (it["label"] as String).lowercase() }
-                        result.success(apps)
-                    }
-                    "start" -> {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
-                            result.error("OVERLAY_PERMISSION", "Allow display over other apps first", null)
-                        } else {
-                            val favorite = call.argument<String>("packageName")
-                            if (favorite.isNullOrBlank() || packageManager.getLaunchIntentForPackage(favorite) == null) {
-                                result.error("INVALID_APP", "Choose an installed app with a launcher icon", null)
-                            } else {
-                                getSharedPreferences(MmsQuickBubbleService.PREFS, MODE_PRIVATE)
-                                    .edit()
-                                    .putString(MmsQuickBubbleService.KEY_PACKAGE, favorite)
-                                    .putBoolean("enabled", true)
-                                    .apply()
-                                startService(Intent(this, MmsQuickBubbleService::class.java))
-                                result.success(true)
-                            }
-                        }
-                    }
-                    "stop" -> {
-                        getSharedPreferences(MmsQuickBubbleService.PREFS, MODE_PRIVATE)
-                            .edit().putBoolean("enabled", false).apply()
-                        stopService(Intent(this, MmsQuickBubbleService::class.java))
-                        result.success(true)
-                    }
-                    else -> result.notImplemented()
-                }
-            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/downloads")
             .setMethodCallHandler { call, result ->

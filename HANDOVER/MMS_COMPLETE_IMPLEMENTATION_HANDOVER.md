@@ -2202,3 +2202,34 @@ Where supported by the player engine, source and device: play/pause; seek and bu
 - Test Android 11, 12, 13, 14, 15 and 16 permission behavior on real/emulated devices where available.
 - **Status: SPECIFIED only.** This requirement has been documented; no source implementation, tests, APK build or device verification is claimed here. The user's restriction against running code/builds/tests remains in force until explicitly authorized.
 
+
+
+## 53. Notification-shade mini waveform visualizer — song- and bass-reactive (2026-12-02)
+
+**Latest user requirement:** The Android notification bar / notification shade should show a simple **waveform visualizer only**. It is not a full visualizer world, spectrum analyzer panel or elaborate animation. The wave should visibly move/react according to the currently playing song and its bass.
+
+### Appearance and behavior
+- Show a compact, clean wave line/band in the MMS playback notification / notification shade, integrated with the current song information and media controls where Android permits.
+- Keep the visual strictly to a wave: no large particle effects, galaxies, rings, 3D scenes, EQ bars or unrelated decorative animation.
+- The wave motion must be driven by actual audio signal analysis from the active playback path (or a supported provider audio-analysis feed), not random animation or a timer pretending to react to music.
+- Bass energy must visibly influence the wave's amplitude/weight/intensity; the overall song signal must influence the wave's changing shape and movement. Color should adapt to the current song/audio character and measured bass response, using the MMS palette (midnight blue, violet, purple, electric blue and premium gold) while keeping text and controls readable.
+- Update smoothly at a restrained notification-friendly rate. Avoid high-frequency redraws, excessive battery use, notification spam or repeatedly rebuilding the entire notification for every audio frame.
+- Keep playback metadata, artwork, Play/Pause/Next/Previous actions and notification state synchronized with the same active media session.
+- When playback pauses or stops, the wave should settle/freeze or disappear in a clear inactive state; it must not continue pretending that audio is playing.
+- If the current provider does not expose an analyzable audio signal or Android restricts notification custom content, show a truthful static/inactive fallback rather than fake reactivity.
+
+### Android platform constraints
+- Use the supported Android media-session / MediaStyle notification path for playback controls and metadata.
+- Android 13+ system media controls are substantially system-rendered and may not permit an arbitrary custom animated waveform inside the system media-control surface. Investigate a compliant companion MMS notification/custom content area where permitted; do not promise that the waveform can be embedded in every OEM lock-screen/system media card.
+- Do not replace or break standard lock-screen media controls to force the visualizer into an unsupported surface. Keep the notification wave in the notification shade where supported, and document OEM/API-level differences.
+- The notification visualizer is a compact presentation of the same live playback analysis; it is separate from the full-screen visualizer feature.
+
+### Acceptance criteria
+- During actual music playback, a visible wave changes in response to the song signal and bass energy.
+- Tracks with different bass levels produce measurably different wave behavior; silence/paused playback does not animate as if music were playing.
+- Wave colors remain within the MMS palette and respond to actual song/audio characteristics according to a documented mapping.
+- Notification controls and song metadata remain functional and synchronized.
+- CPU/battery impact and update cadence are measured; no notification rebuild per audio frame.
+- Test Android 11–12 notification behavior and Android 13–16 system media-control restrictions, including at least the target handset/OEM when available.
+- **Status: SPECIFIED only.** This documentation records the requirement; no notification waveform source implementation, audio-analysis integration, tests, APK build or device verification is claimed. The user's no-code-execution restriction remains active until explicitly authorized.
+

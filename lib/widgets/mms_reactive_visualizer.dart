@@ -1,0 +1,160 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+
+import '../audio/mms_playback_bridge.dart';
+
+const _mmsVisualizerWorlds = <String>[
+  'Galaxy Universe', 'Cosmic Collision', 'Space Journey', 'Ocean World',
+  'Storm & Fire', 'Swargaloka', 'Nature World', 'Neon Dimension',
+  'Liquid Dreams', 'NeuroFocus', 'Aurora Borealis', 'Nebula Drift',
+  'Quantum Tunnel', 'Crystal Cave', 'Electric Storm', 'Solar Flare',
+  'Lunar Eclipse', 'Deep Sea', 'Coral Reef', 'Waterfall', 'Desert Dunes',
+  'Volcanic Core', 'Forest Canopy', 'Sakura Garden', 'Sacred Geometry',
+  'Mandala', 'Prism Portal', 'Holographic City', 'Cyberpunk Streets',
+  'Fractal Bloom',
+];
+
+/// Native-resolution fragment-shader visualizer shared by Now Playing.
+class MmsReactiveVisualizer extends StatefulWidget {
+  const MmsReactiveVisualizer({super.key, this.world = 0, this.intensity = .82});
+  final int world;
+  final double intensity;
+
+  @override
+  State<MmsReactiveVisualizer> createState() => _MmsReactiveVisualizerState();
+}
+
+class _MmsReactiveVisualizerState extends State<MmsReactiveVisualizer>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final AnimationController _clock;
+  StreamSubscription<MmsPlaybackState>? _subscription;
+  ui.FragmentProgram? _program;
+  double _bass = 0, _mid = 0, _treble = 0, _energy = 0;
+  bool _foreground = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _clock = AnimationController(
+      vsync: this, duration: const Duration(seconds: 24),
+    )..repeat();
+    _subscription = MmsPlaybackBridge().playbackState.listen((state) {
+      if (!mounted) return;
+      setState(() {
+        _bass = state.isPlaying ? state.bass.clamp(0.0, 1.0) : 0;
+        _mid = state.isPlaying ? state.mid.clamp(0.0, 1.0) : 0;
+        _treble = state.isPlaying ? state.treble.clamp(0.0, 1.0) : 0;
+        _energy = state.isPlaying ? state.energy.clamp(0.0, 1.0) : 0;
+      });
+    });
+    ui.FragmentProgram.fromAsset('shaders/mms_visualizer.frag').then((program) {
+      if (mounted) setState(() => _program = program);
+    }).catchError((_) {
+      if (mounted) setState(() => _program = null);
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) {
+      _clock.repeat();
+    } else {
+      _clock.stop();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MmsReactiveVisualizer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.world != widget.world || oldWidget.intensity != widget.intensity) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _subscription?.cancel();
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _clock,
+        builder: (context, _) {
+          final program = _program;
+          if (program == null) {
+            return const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [Color(0xFF25235D), Color(0xFF080B20), Color(0xFF030611)],
+                ),
+              ),
+              child: Center(
+                child: Icon(Icons.graphic_eq_rounded, color: Color(0x668FEAFF), size: 54),
+              ),
+            );
+          }
+          return CustomPaint(
+            painter: _MmsVisualizerPainter(
+              program: program,
+              time: _clock.value * 24,
+              bass: _bass * widget.intensity,
+              mid: _mid * widget.intensity,
+              treble: _treble * widget.intensity,
+              energy: _energy * widget.intensity,
+              world: widget.world.clamp(0, _mmsVisualizerWorlds.length - 1),
+            ),
+            child: const SizedBox.expand(),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MmsVisualizerPainter extends CustomPainter {
+  const _MmsVisualizerPainter({
+    required this.program, required this.time, required this.bass,
+    required this.mid, required this.treble, required this.energy,
+    required this.world,
+  });
+
+  final ui.FragmentProgram program;
+  final double time, bass, mid, treble, energy;
+  final int world;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final shader = program.fragmentShader();
+    shader
+      ..setFloat(0, size.width)
+      ..setFloat(1, size.height)
+      ..setFloat(2, time)
+      ..setFloat(3, bass)
+      ..setFloat(4, mid)
+      ..setFloat(5, treble)
+      ..setFloat(6, energy)
+      ..setFloat(7, world.toDouble())
+      ..setFloat(8, .5)
+      ..setFloat(9, .5)
+      ..setFloat(10, 0)
+      ..setFloat(11, 1)
+      ..setFloat(12, 0);
+    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+    shader.dispose();
+  }
+
+  @override
+  bool shouldRepaint(covariant _MmsVisualizerPainter old) =>
+      old.time != time || old.bass != bass || old.mid != mid ||
+      old.treble != treble || old.energy != energy || old.world != world;
+}

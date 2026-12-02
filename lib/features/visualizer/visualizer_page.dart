@@ -38,7 +38,7 @@ class _VisualizerPageState extends State<VisualizerPage> with SingleTickerProvid
   }
   @override void dispose(){_sub?.cancel();_control.invokeMethod<void>('detach').catchError((_ ){});_motion.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Scaffold(
-    backgroundColor:const Color(0xFF050A16),
+    backgroundColor:Colors.transparent,
     appBar:AppBar(backgroundColor:Colors.transparent,title:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text('MMS VISUAL WORLDS',style:TextStyle(fontSize:15,letterSpacing:1.5,fontWeight:FontWeight.w800)),
       Text('REAL-TIME AUDIO REACTIVE',style:TextStyle(fontSize:9,letterSpacing:1.8,color:Color(0xFFE7CB93))),

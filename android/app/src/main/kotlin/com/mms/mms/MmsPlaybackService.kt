@@ -1,5 +1,6 @@
 package com.mms.mms
 
+import android.content.Context
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -49,11 +50,13 @@ class MmsPlaybackService : MediaSessionService() {
     private var fadeStartMs = 0L
     private var fadeLengthMs = 0L
     private var fadeProgress = 0f
+    private var failedPreloadIndex = C.INDEX_UNSET
+    private var tickerStarted = false
 
     private val ticker = object : Runnable {
         override fun run() {
             updateCrossfade()
-            handler.postDelayed(this, 200L)
+            if (tickerStarted) handler.postDelayed(this, 200L)
         }
     }
 
@@ -86,7 +89,7 @@ class MmsPlaybackService : MediaSessionService() {
 
         val primary = createPlayer(handleAudioFocus = true)
         val secondary = createPlayer(handleAudioFocus = false)
-        val sharedSessionId = (getSystemService(AUDIO_SERVICE) as AudioManager).generateAudioSessionId()
+        val sharedSessionId = (getSystemService(Context.AUDIO_SERVICE) as AudioManager).generateAudioSessionId()
         if (sharedSessionId > 0) {
             primary.setAudioSessionId(sharedSessionId)
             secondary.setAudioSessionId(sharedSessionId)
@@ -101,7 +104,6 @@ class MmsPlaybackService : MediaSessionService() {
         attachPlayerListeners(primary)
         attachPlayerListeners(secondary)
         mediaSession = MediaSession.Builder(this, primary).build()
-        handler.post(ticker)
     }
 
     private fun createPlayer(handleAudioFocus: Boolean): ExoPlayer =
@@ -114,6 +116,7 @@ class MmsPlaybackService : MediaSessionService() {
         player.addListener(object : Player.Listener {
             override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
                 if (player === activePlayer && reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                    failedPreloadIndex = C.INDEX_UNSET
                     cancelCrossfadeInternal()
                 }
             }
@@ -132,9 +135,15 @@ class MmsPlaybackService : MediaSessionService() {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (player === activePlayer && !playWhenReady &&
                     reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
-                    crossfading) {
+                    (crossfading || preloading)) {
                     cancelCrossfadeInternal()
                 }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (player !== activePlayer) return
+                if (isPlaying && crossfadeDurationMs > 0L) startTicker()
+                else if (!isPlaying && !preloading && !crossfading) stopTicker()
             }
 
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
@@ -146,11 +155,15 @@ class MmsPlaybackService : MediaSessionService() {
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                if (player === standbyPlayer && preloading) cancelCrossfadeInternal()
+                if (player === standbyPlayer && preloading) {
+                    failedPreloadIndex = preloadingIndex
+                    cancelCrossfadeInternal()
+                }
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (player === activePlayer && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                    failedPreloadIndex = C.INDEX_UNSET
                     cancelCrossfadeInternal()
                 }
             }
@@ -174,7 +187,7 @@ class MmsPlaybackService : MediaSessionService() {
         }
 
         val nextIndex = active.nextMediaItemIndex
-        if (nextIndex == C.INDEX_UNSET || nextIndex == active.currentMediaItemIndex) return
+        if (nextIndex == C.INDEX_UNSET || nextIndex == active.currentMediaItemIndex || nextIndex == failedPreloadIndex) return
         val remaining = (active.duration - active.currentPosition).coerceAtLeast(0L)
 
         if (!preloading && remaining <= crossfadeDurationMs + 12_000L) {
@@ -203,6 +216,7 @@ class MmsPlaybackService : MediaSessionService() {
             preloading = true
             preloadingIndex = nextIndex
         }.onFailure {
+            failedPreloadIndex = nextIndex
             active.pauseAtEndOfMediaItems = false
             preloading = false
             preloadingIndex = C.INDEX_UNSET
@@ -252,6 +266,7 @@ class MmsPlaybackService : MediaSessionService() {
         preloadingIndex = C.INDEX_UNSET
         crossfading = false
         fadeProgress = 0f
+        if (activePlayer?.isPlaying != true) stopTicker()
     }
 
     private fun cancelCrossfadeInternal() {
@@ -273,6 +288,7 @@ class MmsPlaybackService : MediaSessionService() {
         preloadingIndex = C.INDEX_UNSET
         crossfading = false
         fadeProgress = 0f
+        if (active?.isPlaying != true) stopTicker()
     }
 
     private fun setMasterVolumeInternal(volume: Float) {
@@ -285,7 +301,21 @@ class MmsPlaybackService : MediaSessionService() {
 
     private fun setCrossfadeDurationInternal(durationMs: Long) {
         crossfadeDurationMs = durationMs.coerceIn(0L, 12_000L)
+        failedPreloadIndex = C.INDEX_UNSET
         cancelCrossfadeInternal()
+        if (crossfadeDurationMs > 0L && activePlayer?.isPlaying == true) startTicker()
+    }
+
+    private fun startTicker() {
+        if (tickerStarted) return
+        tickerStarted = true
+        handler.post(ticker)
+    }
+
+    private fun stopTicker() {
+        if (!tickerStarted) return
+        tickerStarted = false
+        handler.removeCallbacks(ticker)
     }
 
     private fun scheduleSleepTimerInternal(minutes: Int): Long? {
@@ -316,7 +346,7 @@ class MmsPlaybackService : MediaSessionService() {
         (sleepTimerDeadlineMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
 
     override fun onDestroy() {
-        handler.removeCallbacks(ticker)
+        stopTicker()
         handler.removeCallbacks(fadeTicker)
         mediaSession?.release()
         mediaSession = null

@@ -12,6 +12,7 @@ import '../audio/mms_playback_bridge.dart';
 import '../audio/mms_equalizer_bridge.dart';
 import '../audio/mms_downloads_bridge.dart';
 import '../widgets/video_live_background.dart';
+import '../widgets/mms_in_app_quick_bubble.dart';
 import '../background/scenic_gif_manifest.dart';
 import '../background/scenic_city_location.dart';
 import '../background/scenic_scene_selector.dart';
@@ -55,6 +56,41 @@ class _HomeScreenState extends State<HomeScreen> {
         MaterialPageRoute<void>(builder: (_) => const VisualizerPrototypeScreen()));
   }
 
+  void _openQuickDestination(String destination) {
+    switch (destination) {
+      case 'music':
+        Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => const MmsOnlineMusicScreen()));
+        break;
+      case 'movies':
+        Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => const MovieBrowserScreen()));
+        break;
+      case 'anime':
+        Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => const AnimeBrowserScreen()));
+        break;
+      case 'visualizer':
+        openVisualizer();
+        break;
+      case 'equalizer':
+        Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => const MmsEqualizerScreen()));
+        break;
+      case 'sound':
+        Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => const SoundEnvironmentScreen()));
+        break;
+      case 'mind':
+        Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => const MindSpaceScreen()));
+        break;
+      case 'library':
+        setState(() { libraryInitialTab = 1; tab = 2; });
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         extendBody: true,
@@ -71,6 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _LibraryScreen(initialTab: libraryInitialTab),
             ]),
           ),
+          MmsInAppQuickBubble(onOpen: _openQuickDestination),
         ]),
         bottomNavigationBar: _Dock(
           selected: tab,

@@ -66,7 +66,7 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
   Future<void> _searchBooks() async {
     final generation = ++_searchGeneration;
     final language = _language;
-    final query = _query.text.trim().isEmpty ? _queryFor(language, _genre) : _query.text.trim();
+    final query = _search.text.trim().isEmpty ? _queryFor(language, _genre) : _search.text.trim();
     setState(() { _loading = true; _error = null; _tab = 'Browse'; });
     try {
       final results = await _repository.search(query: query, language: language);

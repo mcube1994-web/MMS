@@ -201,7 +201,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     if (cached != null) {
       if (mounted) setState(() =>
           _generationStatus = 'Playing saved narration · no extra credits');
-      await _playNarration(cached);
+      await _playNarration([cached]);
       return;
     }
 
@@ -234,14 +234,20 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       _generationStatus = 'Sending approved text to Notevibes…';
     });
     try {
-      final rendered = await _notevibes.generate(
+      final rendered = await _notevibes.generateBook(
         title: widget.book.title,
         text: widget.text,
         voice: voice,
+        onPartProgress: (part, total) {
+          if (mounted) {
+            setState(() => _generationStatus =
+                'Preparing narration part $part of $total…');
+          }
+        },
         onEstimatedCredits: (credits) {
           if (mounted) {
             setState(() => _generationStatus =
-                'Provider estimate: $credits credits · creating narration…');
+                'Provider estimate so far: $credits credits · generating…');
           }
         },
         onStatus: (status) {
@@ -252,13 +258,16 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           }
         },
       );
+      final actualCredits = rendered.fold<int>(
+        0, (total, part) => total + part.credits,
+      );
       if (mounted) {
         setState(() {
           _generating = false;
-          _generationStatus = 'Narration ready · ${rendered.credits} credits used';
+          _generationStatus = 'Narration ready · ' + actualCredits.toString() + ' credits used';
         });
       }
-      await _playNarration(rendered.file);
+      await _playNarration(rendered.map((part) => part.file).toList());
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -270,12 +279,17 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       _toast('Notevibes narration failed: $e');
     }
   }
-  Future<void> _playNarration(File file) async {
-    await _playback.play(file.uri.toString(),
+  Future<void> _playNarration(List<File> files) async {
+    if (files.isEmpty) {
+      throw StateError('No narration audio parts are ready to play.');
+    }
+    final tracks = files.map((file) => MmsTrack(
+      uri: file.uri.toString(),
       title: widget.book.title,
       artist: 'Night Radio · $_language',
       album: 'MMS eBook',
-    );
+    )).toList();
+    await _playback.setQueue(tracks);
     await _playback.setVolume(_narrationVolume);
     await _playback.setSpeed(_narrationSpeed);
     if (_ambienceOn) await _ambience.play();

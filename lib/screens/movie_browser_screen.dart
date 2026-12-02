@@ -46,7 +46,8 @@ class _MovieBrowserScreenState extends State<MovieBrowserScreen> {
     setState(() { _loading = true; _error = null; });
     try {
       final term = _search.text.trim().replaceAll(RegExp(r'[^a-zA-Z0-9 ]'), ' ').trim();
-      final q = term.isEmpty ? 'mediatype:movies' : 'mediatype:movies AND "' + term + '"';
+      final base = _category == 'Classic' ? 'mediatype:movies AND year:[1900 TO 1969]' : 'mediatype:movies';
+      final q = term.isEmpty ? base : base + ' AND "' + term + '"';
       final uri = Uri.https('archive.org', '/advancedsearch.php', {
         'q': q,
         'fl[]': ['identifier', 'title', 'year', 'description', 'creator'],

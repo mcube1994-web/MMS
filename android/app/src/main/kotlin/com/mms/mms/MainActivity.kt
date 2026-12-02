@@ -323,8 +323,27 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, libraryChannelName)
             .setMethodCallHandler { call, result ->
-                if (call.method == "scanLocalAudio") scanLocalAudio(result)
-                else result.notImplemented()
+                when (call.method) {
+                    "scanLocalAudio" -> scanLocalAudio(result)
+                    "getArtworkBytes" -> {
+                        try {
+                            val uri = validatedArtworkUri(call.argument<String>("uri"))
+                                ?: throw IllegalArgumentException("An artwork URI is required")
+                            if (!uri.scheme.equals("content", ignoreCase = true)) {
+                                throw IllegalArgumentException("Only local MediaStore artwork can be read here")
+                            }
+                            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: throw IllegalStateException("Album artwork is unavailable")
+                            if (bytes.isEmpty() || bytes.size > 8 * 1024 * 1024) {
+                                throw IllegalStateException("Album artwork is empty or too large")
+                            }
+                            result.success(bytes)
+                        } catch (error: Exception) {
+                            result.error("ARTWORK_READ_FAILED", error.message ?: "Could not load album artwork", null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
             }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, playbackChannelName)

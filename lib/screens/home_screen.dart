@@ -20,6 +20,7 @@ import 'visualizer_prototype_screen.dart';
 import 'mind_space_screen.dart';
 import 'quick_bubble_settings_screen.dart';
 import 'voice_assistant_screen.dart';
+import 'permission_setup_screen.dart';
 import 'playlist_detail_screen.dart';
 
 const ink = Color(0xFFF9F8FF);
@@ -229,6 +230,13 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 22),
           _Featured(onPlay: openPlayer),
           const SizedBox(height: 18),
+          _ExploreLink(
+              icon: Icons.security_rounded,
+              title: 'Permissions',
+              subtitle: 'Review location, media, microphone and notification access',
+              onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+                builder: (_) => MmsPermissionSetupScreen(
+                  onComplete: () => Navigator.pop(context))))),
           _ExploreLink(
               icon: Icons.mic_rounded,
               title: 'Hey Joy · Voice Assistant',

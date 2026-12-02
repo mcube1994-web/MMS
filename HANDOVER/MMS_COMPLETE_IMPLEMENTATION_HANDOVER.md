@@ -2941,3 +2941,19 @@ This section records the latest actual user/assistant exchange in a conversation
 ### Remaining work / next action
 - Continue source implementation from the complete canonical specification. Prioritize concrete compile/runtime defects and incomplete feature paths, while retaining honest blockers for external API credentials, licensed GIF assets, genuine offline Hey Joy wake-word engine and provider-authorized internal video playback.
 - Final app implementation remains INCOMPLETE. Final verification, six additional runs (if needed) and Debug APK remain PENDING.
+
+## 80. Night Radio sleep timer range aligned to 15–120 minutes — 2026-12-02
+
+**User context:** “Ja echha full banao then aph d bug” — continue complete implementation, then final verification and final Debug APK only.
+
+### Source review and change
+- Continued source-only implementation on migration/mms-native-app-port after the eBook search fix.
+- Compared lib/screens/mms_ebook_reader_screen.dart with the lock-screen listening timer requirement in the canonical master (Section 49): selectable timer must be 15–120 minutes and must pause listening only, not shut down MMS.
+- Found the reader's timer picker still offered 5- and 10-minute options, and the bridge handoff/restoration accepted timers from 5 minutes upward.
+- Updated the selectable values to 15, 20, 30, 45, 60, 90 and 120 minutes; the saved/restored bridge timer is now forwarded only when at least 15 minutes remain; setting a timer under 15 minutes cancels the bridge timer rather than installing an out-of-spec duration.
+- Source commit: d45d4ce49feff29f5172f7b0935ad5b334e13de3.
+- Status: SOURCE IMPLEMENTED / COMMITTED. No formatter, analyzer, tests, build, CI or device verification performed.
+
+### Remaining qualification
+- This change aligns the reader UI and its bridge calls with the specified range; end-to-end background/lock-screen timer behavior still requires final integration testing and real-device verification.
+- Final MMS implementation and Debug APK remain pending. Do not run final verification until source implementation is complete.

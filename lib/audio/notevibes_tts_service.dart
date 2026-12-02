@@ -64,6 +64,23 @@ class NotevibesTtsService {
     if (dryRun) 'dryRun': true,
   };
 
+  int _stableHash(String value) {
+    var hash = 0x811c9dc5;
+    for (final unit in value.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+    }
+    return hash;
+  }
+
+  Future<File?> cachedNarration({required String title, required String text, required String voice}) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final folder = Directory('${directory.path}/mms_narration');
+    final safeTitle = title.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    final safeVoice = voice.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    final file = File('${folder.path}/${safeTitle}_${safeVoice}_${_stableHash('$voice|$text')}.mp3');
+    return await file.exists() ? file : null;
+  }
+
   String _styleFor(String voice) {
     final language = voice.startsWith('bn') ? 'Bangladeshi Bengali'
         : (voice.startsWith('hi') ? 'natural Hindi' : 'natural English');
@@ -131,7 +148,8 @@ class NotevibesTtsService {
     final folder = Directory('${directory.path}/mms_narration');
     await folder.create(recursive: true);
     final safe = title.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-    final file = File('${folder.path}/${safe}_${jobId}.mp3');
+    final safeVoice = voice.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    final file = File('${folder.path}/${safe}_${safeVoice}_${_stableHash('$voice|$text')}.mp3');
     await file.writeAsBytes(audio.bodyBytes, flush: true);
     final credits = result is Map && result['credits'] is Map
         ? (((result['credits'] as Map)['total'] as num?)?.toInt() ?? 0) : 0;

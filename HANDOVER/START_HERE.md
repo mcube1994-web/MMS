@@ -187,3 +187,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Do not equate source edits with tests, builds or device verification. Never invent commits or APK links. Keep the canonical master as the single source of truth; do not create competing handover files.
 - Continue the full agreed app implementation. Final Debug APK only after the completion and final verification gate in Section 73.
 - Full protocol: Section 74 of the canonical master handover.
+
+
+## Conversation journal requirement — read before continuing any MMS work
+- The user explicitly says the handover must preserve the conversation “একদম একুরেট ... ডিটেইলসে” because when they open another ChatGPT chat, the previous chat context can be lost and they have to explain everything again.
+- Treat the canonical master as BOTH the technical specification and a detailed dated conversation journal. For every MMS chat/session, append the actual user wording (original language/script where visible), assistant explanation/commitment, interpretation, decisions, corrections/superseded instructions, exact changed paths, commit SHA, honest implementation/verification status, blockers and next actions.
+- Do not write only a short summary. Preserve the conversational sequence and level of detail. Do not fabricate verbatim historical messages that are no longer visible; clearly label any reconstructed summary.
+- Update this START_HERE pointer in the same session to identify the newest master conversation-log section. Keep the full journal in the master; do not create a competing handover.
+- Latest detailed conversation journal: Section 75 of `HANDOVER/MMS_COMPLETE_IMPLEMENTATION_HANDOVER.md` (2026-12-02). It records Hey Joy automatic listening, final Debug APK only after completion, two-hour Live Wallpaper, whole-app coding, and the user's request for a detailed handover journal.

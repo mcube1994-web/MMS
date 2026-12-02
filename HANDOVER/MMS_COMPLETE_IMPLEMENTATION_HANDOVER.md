@@ -2479,6 +2479,7 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Added separate narration-volume and narration-speed controls. Ambient volume remains independent.
 - Added paragraph/sentence-aware book splitting below the provider's single-job byte ceiling. Each part is independently cached and generated only when its cache is missing; completed parts are queued through the native Media3 session so a long book plays continuously and can continue under the lock screen.
 - Disabled music crossfade whenever the current or next Media3 item is tagged as MMS eBook narration, preventing overlapping spoken segments at chapter/part boundaries.
+- Persisted the active downloaded book ID and routed the Home/Explore Night Radio entry points and the Now Listening mini-player back to the Notevibes-powered eBook library/reader. The mini-player resume route opens the last saved book directly when its local download still exists.
 - Filtered cloned/catalogue voice entries by the exact selected locale where the provider supplies locale metadata.
 - Tightened API-key whitespace validation and retained encrypted API-key storage, app-private MP3 cache, HTTPS storage-host validation and idempotent job creation.
 

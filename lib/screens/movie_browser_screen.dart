@@ -7,18 +7,27 @@ import 'package:video_player/video_player.dart';
 const _ink = Color(0xFFF8F7FF);
 const _muted = Color(0xFFD4D8F2);
 const _accent = Color(0xFF9FEAFF);
+// Supply an app-owned key at build time with --dart-define=TMDB_API_KEY=...
+const _tmdbApiKey = String.fromEnvironment('TMDB_API_KEY');
 
 class _Movie {
-  const _Movie({required this.id, required this.title, this.year, this.description = '', this.creator = ''});
+  const _Movie({required this.id, required this.title, this.year, this.description = '', this.creator = '', this.posterUrl, this.fromTmdb = false});
   final String id, title, description, creator;
-  final String? year;
-  String get poster => 'https://archive.org/services/img/$id';
+  final String? year, posterUrl;
+  final bool fromTmdb;
+  String get poster => posterUrl ?? 'https://archive.org/services/img/$id';
   factory _Movie.fromJson(Map<String, dynamic> row) => _Movie(
     id: (row['identifier'] ?? '').toString(),
     title: (row['title'] ?? row['identifier'] ?? 'Untitled').toString().replaceAll(RegExp(r'\s+'), ' ').trim(),
     year: row['year']?.toString(),
     description: (row['description'] ?? '').toString(),
     creator: (row['creator'] ?? '').toString(),
+  );
+  factory _Movie.fromTmdb(Map<String, dynamic> row) => _Movie(
+    id: (row['id'] ?? '').toString(), title: (row['title'] ?? 'Untitled').toString(),
+    year: (row['release_date'] ?? '').toString().split('-').first,
+    description: (row['overview'] ?? '').toString(),
+    posterUrl: row['poster_path'] == null ? null : 'https://image.tmdb.org/t/p/w500' + row['poster_path'].toString(), fromTmdb: true,
   );
 }
 
@@ -45,21 +54,36 @@ class _MovieBrowserScreenState extends State<MovieBrowserScreen> {
     final generation = ++_generation;
     setState(() { _loading = true; _error = null; });
     try {
-      final term = _search.text.trim().replaceAll(RegExp(r'[^a-zA-Z0-9 ]'), ' ').trim();
-      final base = _category == 'Classic' ? 'mediatype:movies AND year:[1900 TO 1969]' : 'mediatype:movies';
-      final q = term.isEmpty ? base : base + ' AND "' + term + '"';
-      final uri = Uri.https('archive.org', '/advancedsearch.php', {
-        'q': q,
-        'fl[]': ['identifier', 'title', 'year', 'description', 'creator'],
-        'sort[]': _category == 'Recently added' ? 'publicdate desc' : 'downloads desc',
-        'rows': '36', 'page': '1', 'output': 'json',
-      });
-      final response = await http.get(uri).timeout(const Duration(seconds: 20));
-      if (response.statusCode != 200) throw Exception('Catalogue HTTP ' + response.statusCode.toString());
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final docs = (data['response']?['docs'] as List? ?? [])
-        .whereType<Map>().map((e) => _Movie.fromJson(Map<String, dynamic>.from(e)))
-        .where((e) => e.id.isNotEmpty).toList();
+      final term = _search.text.trim();
+      List<_Movie> docs;
+      if (_tmdbApiKey.isNotEmpty && _category != 'Classic' && _category != 'Recently added') {
+        final endpoint = term.isNotEmpty ? '/search/movie' : switch (_category) {
+          'Trending' => '/trending/movie/day', 'Top rated' => '/movie/top_rated',
+          'Upcoming' => '/movie/upcoming', 'Now playing' => '/movie/now_playing',
+          _ => '/movie/popular',
+        };
+        final params = <String, String>{'api_key': _tmdbApiKey, 'page': '1'};
+        if (term.isNotEmpty) params['query'] = term;
+        final response = await http.get(Uri.https('api.themoviedb.org', '/3' + endpoint, params)).timeout(const Duration(seconds: 20));
+        if (response.statusCode != 200) throw Exception('TMDB catalogue HTTP ' + response.statusCode.toString());
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        docs = (data['results'] as List? ?? []).whereType<Map>()
+          .map((e) => _Movie.fromTmdb(Map<String, dynamic>.from(e))).where((e) => e.id.isNotEmpty).toList();
+      } else {
+        final safeTerm = term.replaceAll(RegExp(r'[^a-zA-Z0-9 ]'), ' ').trim();
+        final base = _category == 'Classic' ? 'mediatype:movies AND year:[1900 TO 1969]' : 'mediatype:movies';
+        final q = safeTerm.isEmpty ? base : base + ' AND "' + safeTerm + '"';
+        final uri = Uri.https('archive.org', '/advancedsearch.php', {
+          'q': q, 'fl[]': ['identifier', 'title', 'year', 'description', 'creator'],
+          'sort[]': _category == 'Recently added' ? 'publicdate desc' : 'downloads desc',
+          'rows': '36', 'page': '1', 'output': 'json',
+        });
+        final response = await http.get(uri).timeout(const Duration(seconds: 20));
+        if (response.statusCode != 200) throw Exception('Catalogue HTTP ' + response.statusCode.toString());
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        docs = (data['response']?['docs'] as List? ?? []).whereType<Map>()
+          .map((e) => _Movie.fromJson(Map<String, dynamic>.from(e))).where((e) => e.id.isNotEmpty).toList();
+      }
       if (!mounted || generation != _generation) return;
       setState(() { _movies = docs; _loading = false; });
     } catch (e) {
@@ -97,7 +121,7 @@ class _MovieBrowserScreenState extends State<MovieBrowserScreen> {
         )),
         SliverToBoxAdapter(child: SizedBox(height: 46, child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16), scrollDirection: Axis.horizontal,
-          children: ['Popular', 'Classic', 'Recently added'].map((label) => Padding(
+          children: ['Trending', 'Popular', 'Top rated', 'Upcoming', 'Now playing', 'Classic', 'Recently added'].map((label) => Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
               label: Text(label), selected: _category == label,
@@ -200,6 +224,14 @@ class _MovieDetailsState extends State<_MovieDetails> {
 
   Future<void> _metadata() async {
     try {
+      if (widget.movie.fromTmdb) {
+        final response = await http.get(Uri.https('api.themoviedb.org', '/3/movie/' + widget.movie.id, {'api_key': _tmdbApiKey})).timeout(const Duration(seconds: 20));
+        if (response.statusCode != 200) throw Exception('Movie details HTTP ' + response.statusCode.toString());
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        if (!mounted) return;
+        setState(() { _description = (data['overview'] ?? widget.movie.description).toString(); _rights = 'Catalogue metadata by TMDB; streaming provider not configured.'; _loading = false; });
+        return;
+      }
       final response = await http.get(Uri.https('archive.org', '/metadata/' + widget.movie.id)).timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) throw Exception('Movie metadata unavailable');
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -243,7 +275,7 @@ class _MovieDetailsState extends State<_MovieDetails> {
       if (!_loading && _streamUrl != null)
         FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => _MmsVideoPlayer(title: widget.movie.title, url: _streamUrl!))), icon: const Icon(Icons.play_arrow), label: const Text('Play inside MMS')),
       if (!_loading && _streamUrl == null)
-        const Text('No compatible video file with a clearly listed open licence was found. MMS will not launch another app or play an unverified stream.', style: TextStyle(color: _muted, fontSize: 11, height: 1.5)),
+        Text(widget.movie.fromTmdb ? 'Movie discovery and details are available. A licensed in-app playback provider has not been configured for this title.' : 'No compatible video file with a clearly listed open licence was found. MMS will not launch another app or play an unverified stream.', style: const TextStyle(color: _muted, fontSize: 11, height: 1.5)),
       if (_rights != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Rights: ' + _rights!, style: const TextStyle(color: _muted, fontSize: 9))),
     ]),
   );

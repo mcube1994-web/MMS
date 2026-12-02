@@ -308,6 +308,7 @@ class _DaypartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     const palettes = <List<Color>>[
+      [Color(0xFF4B527E), Color(0xFFFFB77C), Color(0xFF315A78)],
       [Color(0xFFFFC28C), Color(0xFF9DC9E8), Color(0xFF245C83)],
       [Color(0xFF65B9E9), Color(0xFFB7E1ED), Color(0xFF17658A)],
       [Color(0xFF263F69), Color(0xFF477D9A), Color(0xFF092B49)],
@@ -326,6 +327,7 @@ class _DaypartPainter extends CustomPainter {
     // Low-motion aurora ribbons keep the global fallback alive even when
     // no licensed GIF asset has been bundled for the selected scene.
     if (period == ScenicDayPeriod.night ||
+        period == ScenicDayPeriod.dawn ||
         period == ScenicDayPeriod.morning ||
         period == ScenicDayPeriod.evening) {
       final ribbonPaint = Paint()

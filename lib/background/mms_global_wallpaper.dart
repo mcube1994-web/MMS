@@ -17,9 +17,8 @@ class MmsGlobalWallpaper extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: mmsWallpaperRefresh,
     builder: (context, revision, _) => VideoLiveBackground(
-      key: ValueKey<int>(revision),
       gifCatalog: scenicGifCatalogFromManifest(scenicGifManifest),
-      weatherLoader: _loadSelectedScenicWeather,
+      weatherLoader: () => _loadSelectedScenicWeather(),
     ),
   );
 }

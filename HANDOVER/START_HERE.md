@@ -212,3 +212,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - This change is committed but not formatted/analyzed/tested/built/device-verified. No code execution was run.
 - Confirmed open work: Hey Joy still lacks a genuine offline wake-word engine + microphone foreground service; the scenic GIF manifest remains empty (although the widget already precaches and crossfades a present asset); other incomplete scope remains in the canonical master.
 - Continue source implementation. Final Debug APK only after all coding and final verification. Full exchange and evidence: Section 77 of the master.
+
+
+## Latest source progress — eBook storage hardening (2026-12-02)
+- Continued coding after the user's “Next” instruction. `lib/audio/mms_ebook_repository.dart` now validates Gutenberg final redirect host/scheme, limits downloaded book text to 10 MiB, and verifies saved files remain within MMS's private eBook directory before listing/reading.
+- Source commit: `505bf7f59b498d7a1e1b5da2fbe7f7dea192771a` (source only; not formatted/analyzed/tested/built/device-verified).
+- eBook acceptance criteria still have open work; Hey Joy offline wake service, licensed wallpaper GIF catalogue and All Site Hub full internal player are still blockers. See master Section 78 and earlier detailed sections.

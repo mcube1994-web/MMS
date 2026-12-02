@@ -35,6 +35,8 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
     if (initial.isNotEmpty) {
       _query.text = initial;
       WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _search(); });
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _loadDiscovery(); });
     }
   }
 
@@ -45,6 +47,25 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
     _query.dispose();
     _repository.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadDiscovery() async {
+    final generation = ++_searchGeneration;
+    setState(() { _loading = true; _error = null; });
+    try {
+      final result = await _repository.discover();
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() {
+        _results = result;
+        _loading = false;
+        _error = result.any((section) => section.tracks.isNotEmpty)
+            ? null
+            : 'Discover music is temporarily unavailable. Search for a song or artist instead.';
+      });
+    } catch (_) {
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() { _loading = false; _error = 'Discover music is temporarily unavailable. Search instead.'; });
+    }
   }
 
   Future<void> _search() async {

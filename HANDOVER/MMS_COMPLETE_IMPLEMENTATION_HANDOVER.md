@@ -2447,3 +2447,16 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 
 ### Verification budget
 - Build/test attempts used: **0 of 6**.
+
+
+### 59.1. Crossfade and narration hardening
+- Verified the Media3 Player APIs used by the source against the current AndroidX reference: next-media-item index, shuffle-order get/set, pause-at-end-of-media-items and MediaSession.setPlayer are documented APIs. The MediaSession replacement player must use the same application looper; both ExoPlayers are created on the service main looper.
+- The dual-player transition now preserves the active shuffle order and queue index, handles repeat/shuffle changes, cancels on manual pause/seek, waits rather than starting during transient focus loss, and switches immediately (without a silent fade-in) if the next source only becomes ready after the current item has ended.
+- Crossfade polling starts only while useful, stops when there is no next item or a standby preload fails, and resumes when the queue or repeat/shuffle state changes. The selected duration is persisted in app preferences and restored in Now Playing.
+- Added a bounded 12-item local artwork byte cache for Now Playing.
+- The eBook reader blocks accidental route exit while a paid narration job is being generated; the Notevibes key form now checks the nvb_ prefix and explains that both Read and Write API permissions are needed.
+- The Notevibes voice query now ranks warm bedtime-story voices for audiobook narration, calm energy and slow tempo; if no matching library voice exists, the API catalog is used with Sadachbia (male) or Aoede (female) preferred.
+
+### 59.2. Verification status
+- Source-level review only. The current dual-player crossfade implementation is still unverified on an actual Android build and handset. In particular, validate MediaSession controller continuity, focus transitions, Bluetooth/headset controls, shared audio-session effects, notification artwork, and queue/seek behavior before release.
+- No tests or builds were run. Verification budget remains **0 of 6**.

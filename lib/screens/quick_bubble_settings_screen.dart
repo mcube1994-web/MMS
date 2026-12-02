@@ -82,6 +82,7 @@ class _QuickBubbleSettingsScreenState extends State<QuickBubbleSettingsScreen> {
             color: _bubbleMuted, letterSpacing: 1.3, fontSize: 10, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           ...const [
+            ('Hey Joy · Voice Assistant', Icons.mic_rounded),
             ('Online Music', Icons.music_note_rounded),
             ('Movies', Icons.movie_rounded),
             ('Anime', Icons.animation_rounded),

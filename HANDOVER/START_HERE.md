@@ -63,3 +63,12 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - First source slice added six procedural audio-reactive worlds and Android playback-session FFT capture on `feature/todays-debug-apk`.
 - This is not the complete 30-scene requirement and is not yet tested or device verified. See Section 24 of the canonical master for exact status and remaining work.
 - The no-code-execution restriction remains active; no tests/builds/CI should be run without explicit authorization.
+
+## Latest Hey Joy, eBook and lost-device requirements (2026-12-02)
+- Assistant name is **Hey Joy**. User requires supported lock-screen commands (play, pause, next, previous, stop) with real media-session dispatch, plus “Hey Joy, download Mahabharata for me.”
+- Background wake listening must use Android's disclosed microphone permission, visible foreground-service notification and privacy indicators; respect Android/device restrictions and never promise hidden/uninterrupted listening when prohibited. Include voice settings and honest fallback states.
+- Mahabharata must be found through lawful sources, checked as a genuinely complete edition (not an abridgment/sample/partial volume), downloaded with visible resumable progress and integrity checks, and saved to eBooks for offline use only where rights permit. Never claim completion before verification.
+- Anti-theft must be transparent and owner-controlled: trusted-device enrollment, owner verification, access alerts, Lost Mode, app lock, remote sign-out and optional secure wipe. Location reporting must be disclosed and permissioned. No covert listening, secret recording, hidden microphone, indicator bypass or spyware.
+- Full requirements and acceptance criteria are in Section 48 of the canonical master. Status is SPECIFIED; implementation/device verification is not established.
+- Wallpaper collection must remain photorealistic/cinematic live-action only. Add multiple distinct offline-ready scenes per time/weather theme, rotate daily without repeating the previous day's selected scene, and retain supplied GIFs as fallbacks. Candidate footage links discussed in chat have NOT been downloaded or integrated; do not claim otherwise.
+- The user's release preference is one Debug APK followed by one Final APK, avoiding experimental/repeated builds. The no-execution restriction remains active until explicit authorization to run code/tests/build/CI.

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../online_music/online_music_page.dart';
 import '../offline_music/offline_music_page.dart';
+import '../weather/live_weather_backdrop.dart';
+import '../assistant/hey_joy_button.dart';
+import '../equalizer/equalizer_page.dart';
 
 class ExplorePage extends StatelessWidget {
   const ExplorePage({super.key});
@@ -25,18 +28,14 @@ class ExplorePage extends StatelessWidget {
       _ExploreItem('Offline Music', 'Play music stored on this device', Icons.library_music_rounded, const Color(0xFFD7B6FF), const OfflineMusicPage()),
       _ExploreItem('E-books', 'Read and continue your books', Icons.menu_book_rounded, const Color(0xFFE7CB93)),
       _ExploreItem('Visualization', 'Explore audio-reactive visual worlds', Icons.blur_circular_rounded, const Color(0xFF8BC8FF)),
-      _ExploreItem('EQ', 'Sound controls and listening modes', Icons.equalizer_rounded, const Color(0xFFB8A5FF)),
+      _ExploreItem('EQ', 'Real audio equalizer controls', Icons.equalizer_rounded, const Color(0xFFB8A5FF), const EqualizerPage()),
       _ExploreItem('Offline Movies', 'Watch videos stored on your device', Icons.movie_creation_outlined, const Color(0xFFE7B88C)),
       _ExploreItem('Online Movies', 'Explore online movie sources', Icons.live_tv_rounded, const Color(0xFF8BD9C2)),
     ];
 
     return Scaffold(
       backgroundColor: const Color(0xFF080F1D),
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
-        ),
-        child: SafeArea(child: Column(children: [
+      body: LiveWeatherBackdrop(child: SafeArea(child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(21, 17, 20, 17),
             child: Row(children: [
@@ -89,8 +88,8 @@ class ExplorePage extends StatelessWidget {
               _BottomItem(icon: Icons.bookmark_border_rounded, label: 'Library'),
             ]),
           ),
-        ])),
-      ),
+        ]))),
+      floatingActionButton: const HeyJoyButton(),
     );
   }
 }

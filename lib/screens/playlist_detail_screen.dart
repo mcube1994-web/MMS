@@ -50,6 +50,7 @@ class _MmsPlaylistDetailScreenState extends State<MmsPlaylistDetailScreen> {
         title: row['title'] as String? ?? 'Unknown track',
         artist: row['artist'] as String? ?? 'Unknown artist',
         album: row['album'] as String? ?? 'Unknown album',
+        artworkUri: row['artworkUri'] as String?,
         duration: Duration(milliseconds: (row['durationMs'] as num?)?.toInt() ?? 0),
       )).where((track) => track.uri.isNotEmpty).toList();
       if (!mounted) return;
@@ -80,6 +81,7 @@ class _MmsPlaylistDetailScreenState extends State<MmsPlaylistDetailScreen> {
         'title': track.title,
         'artist': track.artist,
         'album': track.album,
+        'artworkUri': track.artworkUri,
         'durationMs': track.duration.inMilliseconds,
       }).toList();
       await prefs.setString(_playlistKey, jsonEncode(data));

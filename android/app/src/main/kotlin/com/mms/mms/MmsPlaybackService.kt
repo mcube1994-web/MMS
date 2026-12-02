@@ -8,12 +8,17 @@ import androidx.media3.session.MediaSessionService
 
 @OptIn(UnstableApi::class)
 class MmsPlaybackService : MediaSessionService() {
-    companion object { @Volatile var currentAudioSessionId: Int = 0 }
+    companion object {
+        @Volatile var currentAudioSessionId: Int = 0
+        @Volatile var notificationProvider: MmsMediaNotificationProvider? = null
+    }
     private var mediaSession: MediaSession? = null
 
     override fun onCreate() {
         super.onCreate()
-        setMediaNotificationProvider(MmsMediaNotificationProvider(this))
+        val provider = MmsMediaNotificationProvider(this)
+        notificationProvider = provider
+        setMediaNotificationProvider(provider)
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             .setHandleAudioBecomingNoisy(true)
@@ -32,6 +37,7 @@ class MmsPlaybackService : MediaSessionService() {
         }
         mediaSession = null
         currentAudioSessionId = 0
+        notificationProvider = null
         super.onDestroy()
     }
 }

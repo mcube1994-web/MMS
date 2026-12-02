@@ -202,6 +202,9 @@ void main(){
    float flare=pow(max(0.,cos(a*6.+t*.4)),14.)*exp(-r*1.4);
    c=mix(vec3(.025,.008,.015),vec3(1.,.2,.025),corona*(.7+b));
    c+=vec3(1.,.72,.2)*flare*(.5+h);
+   float solarProminence=pow(max(0.0,cos(a*11.0+t*.22)),24.0)*exp(-abs(r-.22)*16.0);
+   c+=vec3(1.0,.36,.04)*solarProminence*(.3+b*.6);
+   c+=vec3(1.0,.8,.42)*exp(-abs(r-.29)*35.0)*.14;
  }else if(uWorld<16.5){ // Lunar Eclipse
    float disc=length(p-vec2(.05,.02));
    float rim=exp(-abs(disc-.2)*90.);

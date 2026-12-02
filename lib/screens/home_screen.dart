@@ -12,12 +12,8 @@ import 'movie_browser_screen.dart';
 import '../audio/mms_playback_bridge.dart';
 import '../audio/mms_equalizer_bridge.dart';
 import '../audio/mms_downloads_bridge.dart';
-import '../widgets/video_live_background.dart';
 import '../widgets/mms_in_app_quick_bubble.dart';
-import '../background/scenic_gif_manifest.dart';
 import '../background/scenic_city_location.dart';
-import '../background/scenic_scene_selector.dart';
-import '../background/scenic_weather_provider.dart';
 import 'visualizer_prototype_screen.dart';
 import 'mind_space_screen.dart';
 import 'quick_bubble_settings_screen.dart';
@@ -100,11 +96,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         extendBody: true,
-        backgroundColor: const Color(0xFF8E9BE0),
+        backgroundColor: Colors.transparent,
         body: Stack(children: [
-          Positioned.fill(
-            child: _Backdrop(key: ValueKey(scenicWeatherRevision)),
-          ),
           SafeArea(
             bottom: false,
             child: IndexedStack(index: tab, children: [
@@ -1799,37 +1792,6 @@ class _Dot extends StatelessWidget {
             color: active ? pink : Colors.white.withOpacity(.58),
             borderRadius: BorderRadius.circular(5)),
       );
-}
-
-class _Backdrop extends StatelessWidget {
-  const _Backdrop({super.key});
-  @override
-  Widget build(BuildContext context) => VideoLiveBackground(
-        gifCatalog: scenicGifCatalogFromManifest(scenicGifManifest),
-        weatherLoader: _loadSelectedScenicWeather,
-      );
-}
-
-Future<ScenicWeatherSnapshot?> _loadSelectedScenicWeather() async {
-  final locationStore = ScenicCityLocationStore();
-  final ScenicCityLocation? location;
-  try {
-    location = await locationStore.read();
-  } finally {
-    locationStore.dispose();
-  }
-  if (location == null) return null;
-  final preferences = await SharedPreferences.getInstance();
-  final provider = ScenicWeatherProvider(preferences: preferences);
-  try {
-    final entry = await provider.refresh(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
-    return entry?.snapshot;
-  } finally {
-    provider.dispose();
-  }
 }
 
 class _MmsGatewayCard extends StatelessWidget {

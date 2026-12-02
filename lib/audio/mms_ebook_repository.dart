@@ -91,7 +91,7 @@ class MmsEbookRepository {
     final response = await _client.get(uri, headers: const {
       'Accept': 'application/json', 'User-Agent': 'MMS-Ebook-Reader/1.0',
     }).timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) throw HttpException('The \${language.toUpperCase()} book catalogue is temporarily unavailable.');
+    if (response.statusCode != 200) throw HttpException('The ${language.toUpperCase()} book catalogue is temporarily unavailable.');
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     final queryMap = decoded is Map ? decoded['query'] : null;
     final rows = queryMap is Map ? queryMap['search'] : null;
@@ -103,7 +103,7 @@ class MmsEbookRepository {
           .replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll('&quot;', '"')
           .replaceAll('&amp;', '&').trim();
       return MmsEbook(
-        id: 'wikisource-$language-\${pageId ?? title.hashCode}', title: title,
+        id: 'wikisource-$language-${pageId ?? title.hashCode}', title: title,
         author: 'Wikisource contributors', language: language, source: 'Wikisource',
         description: snippet, pageId: pageId,
       );
@@ -132,7 +132,7 @@ class MmsEbookRepository {
       };
       final extractUri = Uri.https(host, '/w/api.php', {
         'action': 'query', 'prop': 'extracts', 'explaintext': '1',
-        'exsectionformat': 'plain', 'pageids': '\${book.pageId}',
+        'exsectionformat': 'plain', 'pageids': '${book.pageId}',
         'format': 'json', 'formatversion': '2', 'origin': '*',
       });
       final response = await _client.get(extractUri).timeout(const Duration(seconds: 30));
@@ -147,10 +147,10 @@ class MmsEbookRepository {
     text = text.trim();
     if (text.length < 80) throw const FormatException('This catalogue entry has no readable full-text edition.');
     final directory = await getApplicationDocumentsDirectory();
-    final ebooks = Directory('\${directory.path}/mms_ebooks');
+    final ebooks = Directory('${directory.path}/mms_ebooks');
     await ebooks.create(recursive: true);
     final safeName = book.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-    final file = File('\${ebooks.path}/$safeName.txt');
+    final file = File('${ebooks.path}/$safeName.txt');
     await file.writeAsString(text, flush: true);
     final saved = book.copyWith(localPath: file.path);
     final prefs = await SharedPreferences.getInstance();

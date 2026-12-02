@@ -76,39 +76,40 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
 
   Future<void> _speak() async {
-    _sleep?.cancel();
     final languageCode = _language.startsWith('bn') ? 'bn' : (_language.startsWith('hi') ? 'hi' : 'en');
-    var voice = await _notevibes.savedVoiceId(languageCode, female: _femaleVoice);
-    if (voice != null) {
-      final cached = await _notevibes.cachedNarration(title: widget.book.title, text: widget.text, voice: voice);
+    final savedVoice = await _notevibes.savedVoiceId(languageCode, female: _femaleVoice);
+    if (savedVoice != null) {
+      final cached = await _notevibes.cachedNarration(title: widget.book.title, text: widget.text, voice: savedVoice);
       if (cached != null) {
         if (mounted) setState(() => _generationStatus = 'Playing saved narration · no extra credits');
         await _playNarration(cached);
         return;
       }
     }
-    if (!_ready) { await _connectNotevibes(); if (!_ready) return; }
+    if (!_ready) { await _connectNotevibes(); if (!_ready || !mounted) return; }
     setState(() { _generating = true; _generationStatus = 'Finding a natural $languageCode narrator…'; });
     try {
-      voice ??= await _notevibes.resolveVoice(languageCode, female: _femaleVoice);
-      if (mounted) setState(() => _resolvedVoiceName = voice!);
-      setState(() => _generationStatus = 'Checking narration cost…');
-      final quote = await _notevibes.estimate(title: widget.book.title, text: widget.text, voice: voice);
+      final voice = savedVoice ?? await _notevibes.resolveVoice(languageCode, female: _femaleVoice);
+      if (!mounted) return;
+      setState(() { _resolvedVoiceName = voice; _generationStatus = 'Checking narration cost…'; });
+      final quote = await _notevibes.estimate(
+        title: widget.book.title, text: widget.text, voice: voice, language: languageCode,
+      );
       if (!mounted) return;
       setState(() => _generating = false);
       final approved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
         title: const Text('Generate Night Radio narration?'),
-        content: Text('Estimated cost: ${quote.estimatedCredits} credits\nAvailable balance: ${quote.currentBalance} credits\n\nVoice: ${_femaleVoice ? 'Aoede' : 'Sadachbia'}\nStyle: warm, expressive, slow bedtime storyteller.'),
+        content: Text('Estimated cost: ${quote.estimatedCredits} credits\\nAvailable balance: ${quote.currentBalance} credits\\n\\nVoice: ${_resolvedVoiceName.isEmpty ? voice : _resolvedVoiceName}\\nStyle: warm, expressive, slow bedtime storyteller.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Generate')),
         ],
       )) ?? false;
-      if (!approved) return;
+      if (!approved || !mounted) return;
       if (!quote.sufficient) { _toast('Notevibes credits are insufficient. Top up your account first.'); return; }
       setState(() { _generating = true; _speaking = false; _generationStatus = 'Preparing narrator…'; });
       final rendered = await _notevibes.generate(
-        title: widget.book.title, text: widget.text, voice: voice,
+        title: widget.book.title, text: widget.text, voice: voice, language: languageCode,
         onStatus: (status) { if (mounted) setState(() => _generationStatus = status == 'queued' ? 'Waiting in voice queue…' : 'Creating natural narration…'); },
       );
       if (mounted) setState(() { _generating = false; _generationStatus = 'Playing · ${rendered.credits} credits'; });
@@ -221,10 +222,10 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           Row(children: [
             const Text('Narrator voice', style: TextStyle(color: Colors.white70, fontSize: 11)),
             const Spacer(),
-            ChoiceChip(label: const Text('Male DJ'), selected: !_femaleVoice,
+            ChoiceChip(label: const Text('Male narrator'), selected: !_femaleVoice,
               onSelected: (_) => setState(() { _femaleVoice = false; _resolvedVoiceName = ''; })),
             const SizedBox(width: 6),
-            ChoiceChip(label: const Text('Female DJ'), selected: _femaleVoice,
+            ChoiceChip(label: const Text('Female narrator'), selected: _femaleVoice,
               onSelected: (_) => setState(() { _femaleVoice = true; _resolvedVoiceName = ''; })),
           ]),
           if (_resolvedVoiceName.isNotEmpty)

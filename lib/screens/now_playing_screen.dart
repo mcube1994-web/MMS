@@ -22,6 +22,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   late final Stream<MmsPlaybackState> _playbackState = _player.playbackState;
   Timer? _sleepCountdown;
   Duration? _sleepRemaining;
+  int _crossfadeSeconds = 5;
 
   @override
   void initState() {
@@ -123,6 +124,40 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     );
   }
 
+  Future<void> _showPlayerOptions() async {
+    var seconds = _crossfadeSeconds;
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Playback transitions'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(seconds == 0 ? 'Off' : '$seconds-second crossfade',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Slider(
+              value: seconds.toDouble(), min: 0, max: 12, divisions: 12,
+              onChanged: (value) => setDialogState(() => seconds = value.round()),
+            ),
+            const Text('MMS starts the next track underneath the current one, then smoothly blends between them. Set to Off for normal track changes.',
+              style: TextStyle(fontSize: 11, height: 1.45)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, seconds), child: const Text('Apply')),
+          ],
+        ),
+      ),
+    );
+    if (selected == null) return;
+    try {
+      await _player.setCrossfadeDuration(Duration(seconds: selected));
+      if (mounted) setState(() => _crossfadeSeconds = selected);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not change crossfade: $error')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final player = _player;
@@ -165,9 +200,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                       ]),
                     ),
                     IconButton(
-                        onPressed: () => ScaffoldMessenger.of(context)
-                            .showSnackBar(const SnackBar(
-                                content: Text('Player options'))),
+                        tooltip: 'Playback transitions',
+                        onPressed: _showPlayerOptions,
                         icon: const Icon(Icons.more_vert_rounded, color: _npInk)),
                   ]),
                 ),

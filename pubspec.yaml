@@ -14,6 +14,7 @@ dependencies:
   just_audio: ^0.10.6
   http: ^1.2.2
   shared_preferences: ^2.5.3
+  speech_to_text: ^7.0.0
   webview_flutter: ^4.8.0
 
 dev_dependencies:

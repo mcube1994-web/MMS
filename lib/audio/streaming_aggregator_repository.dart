@@ -62,10 +62,9 @@ class ProviderSearchResult {
 }
 
 /// StreamingAggregatorRepository federates discovery across independent
-/// catalogs. JioSaavn mirrors are metadata discovery only: they are unofficial
-/// endpoints and do not grant rights to redistribute or play protected audio.
-/// Audius and Internet Archive items are playable only when the response
-/// provides a valid stream/file and the item's rights metadata permits it.
+/// catalogs. Audius and Internet Archive items are playable only when the
+/// response provides a valid stream/file and the item's rights metadata permits it.
+/// Tracks shorter than 90 seconds, and tracks without a known duration, are excluded.
 class StreamingAggregatorRepository {
   StreamingAggregatorRepository({
     http.Client? client,
@@ -74,71 +73,6 @@ class StreamingAggregatorRepository {
 
   final http.Client _client;
   final String audiusAppName;
-
-  static const _saavnMirrors = <String>[
-    'https://saavn.dev/api/search/songs',
-    'https://saavn.sumit.co/api/search/songs',
-    'https://jiosaavn-api-2-harsh-patel.vercel.app/api/search/songs',
-    'https://jiosaavn-api-privatecvc2.vercel.app/search/songs',
-  ];
-
-  Future<List<ProviderSearchResult>> search(String query,
-      {int limit = 20, bool flacOnly = false}) async {
-    final q = query.trim();
-    if (q.isEmpty) return const [];
-    final safeLimit = limit.clamp(1, 50).toInt();
-    final futures = flacOnly
-        ? <Future<ProviderSearchResult>>[
-            _searchArchive(q, safeLimit, flacOnly: true),
-          ]
-        : <Future<ProviderSearchResult>>[
-            _searchAudius(q, safeLimit),
-            _searchArchive(q, safeLimit),
-          ];
-    return Future.wait(futures);
-  }
-
-  Future<ProviderSearchResult> _searchSaavn(String query, int limit) async {
-    Object? lastError;
-    for (final base in _saavnMirrors) {
-      try {
-        final uri = Uri.parse(base).replace(queryParameters: {
-          'query': query,
-          'limit': '$limit',
-          'page': '1',
-        });
-        final json = await _getJson(uri);
-        final rows = _findList(json, const [
-          ['data', 'results'], ['results'], ['data', 'songs'], ['songs'],
-        ]);
-        final tracks = rows.map((row) {
-          final image = _firstUrl(row['image']);
-          final id = _string(row['id']) ?? _string(row['songId']) ?? '';
-          return AggregatedTrack(
-            id: id,
-            title: _string(row['name']) ?? _string(row['title']) ?? 'Unknown track',
-            artist: _string(row['primaryArtists']) ??
-                _string(row['subtitle']) ?? _string(row['artist']) ?? 'Unknown artist',
-            album: _string(row['album']) ?? '',
-            provider: 'JioSaavn',
-            artworkUrl: image,
-            duration: _duration(row['duration']),
-            permalink: _string(row['url']) ?? _string(row['perma_url']),
-            // Deliberately no unofficial downloadUrl playback mapping.
-            streamUrl: null,
-          );
-        }).where((t) => t.title != 'Unknown track').toList();
-        return ProviderSearchResult(provider: 'JioSaavn', tracks: tracks);
-      } catch (error) {
-        lastError = error;
-      }
-    }
-    return ProviderSearchResult(
-      provider: 'JioSaavn',
-      tracks: const [],
-      error: 'All JioSaavn search mirrors failed: $lastError',
-    );
-  }
 
   Future<List<ProviderSearchResult>> discover({int limit = 16}) async {
     final safeLimit = limit.clamp(1, 30).toInt();
@@ -172,7 +106,7 @@ class StreamingAggregatorRepository {
               : null,
           license: license,
         );
-      }).where((track) => track.title != 'Unknown track').toList();
+      }).where((track) => track.title != 'Unknown track' && _meetsMinimumDuration(track.duration)).toList();
       return [ProviderSearchResult(provider: 'Audius', tracks: tracks)];
     } catch (_) {
       // Discovery is optional; keep the search experience usable when it is down.
@@ -213,7 +147,7 @@ class StreamingAggregatorRepository {
                   {'app_name': audiusAppName}).toString(),
           license: _string(row['license']),
         );
-      }).where((t) => t.title != 'Unknown track').toList();
+      }).where((t) => t.title != 'Unknown track' && _meetsMinimumDuration(t.duration)).toList();
       return ProviderSearchResult(provider: 'Audius', tracks: tracks);
     } catch (error) {
       return ProviderSearchResult(
@@ -258,6 +192,8 @@ class StreamingAggregatorRepository {
         // searchable. Require explicit rights/license metadata before playback.
         final allowed = _archiveLicenseAllowsPlayback(license);
         final filename = _string(audio.first['name']);
+        final duration = _duration(audio.first['length']);
+        if (!_meetsMinimumDuration(duration)) continue;
         tracks.add(AggregatedTrack(
           id: id,
           title: _string(row['title']) ?? id,
@@ -265,6 +201,7 @@ class StreamingAggregatorRepository {
           provider: 'Internet Archive',
           permalink: 'https://archive.org/details/$id',
           license: license,
+          duration: duration,
           streamUrl: allowed && filename != null
               ? 'https://archive.org/download/$id/${Uri.encodeComponent(filename)}'
               : null,
@@ -305,6 +242,9 @@ class StreamingAggregatorRepository {
     if (value is num) return value.toString();
     return null;
   }
+
+  static bool _meetsMinimumDuration(Duration? duration) =>
+      duration != null && duration.inSeconds >= 90;
 
   static Duration? _duration(dynamic value) {
     final seconds = num.tryParse(value?.toString() ?? '');

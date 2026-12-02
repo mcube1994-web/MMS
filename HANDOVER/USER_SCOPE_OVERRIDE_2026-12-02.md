@@ -1,0 +1,31 @@
+# MMS scope override — 2026-12-02
+
+## User's latest scope decision
+The user explicitly requested: **“E books bade complete everything”** — complete every MMS requirement except eBooks.
+
+### Excluded from this completion target
+- Built-in eBook catalogue and acquisition/downloads.
+- eBook reader, book narration and per-book bookmarks/page animation.
+- Late Night Radio features that depend on eBook/story catalogue content.
+- The “Hey Joy, download Mahabharata” workflow.
+
+Do not spend implementation time on the excluded eBook work unless the user later re-enables it. Keep the existing eBook gateway visible only if the user wants it, but it must be clearly labelled unavailable/not in this delivery scope. Do not imply eBooks are complete.
+
+### Included completion target
+Everything else in the canonical MMS handover remains in scope, including:
+- Home/Explore navigation and all non-eBook destinations.
+- Global real animated GIF wallpaper with weather/location/time matching and lifecycle safety.
+- Online and offline music, authorized full-length playback where available, crossfade, library functions and playback continuity.
+- Offline movies and lawful online All Site Hub browsing/playback with genuine capability-aware modes.
+- 30 genuinely distinct visualizer worlds with real audio reactivity.
+- Real audio processing/EQ and route-aware sound behavior.
+- Hey Joy voice controls and lock-screen/media integration, excluding its eBook download command.
+- Assistive Touch: an invisible edge touch zone; tapping it reveals a small white floating assistive bubble; tapping the bubble opens a selectable app-shortcut panel. The overlay must be opt-in, require Android “display over other apps” permission, be user-controlled, dismissible, movable/configurable where supported, and must not intercept ordinary screen touches outside its narrow edge zone. Do not use an AccessibilityService to observe or control unrelated UI; a disclosed overlay is sufficient for the requested shortcut behavior. Launch only apps selected by the device owner.
+- Transparent anti-theft/lost-device features, security/privacy, performance and all remaining non-eBook requirements in the canonical handover.
+- Final integration, analysis, tests, Android compatibility, one Debug APK then one Final APK, only after explicit authorization to execute builds/tests/CI.
+
+### Execution restriction
+The user previously prohibited running code/project scripts/tests/builds/CI. This restriction remains active until the user explicitly authorizes execution. Source edits and commits are allowed. Never claim tests/build/device verification without evidence.
+
+### Status
+This file records scope only; it does not prove any included feature is implemented, tested or device verified.

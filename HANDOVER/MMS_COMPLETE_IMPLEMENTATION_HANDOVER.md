@@ -1,5 +1,5 @@
 # MMS — Complete UI, UX, Engineering & QA Handover
-**Repository:** mmms1994-web/The-MMS-Android  
+**Repository:** https://github.com/mcube1994-web/MMS  
 **Created:** 2026-12-01  
 **Purpose:** Persistent, detailed implementation handover for continuation in another chat.  
 **Status:** Requirements captured. Implementation is NOT confirmed by this document.
@@ -12,11 +12,11 @@
 5. No fake buttons, decorative-only controls, placeholder content presented as functional, or success claims without verification.
 6. Do not reduce visual fidelity or remove animations/assets just to reduce APK size.
 7. Track each item as NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, or DEVICE VERIFIED. Change status only with evidence.
-8. Run relevant tests and builds after changes; report exact results.
+8. Run relevant tests and builds after changes; report exact results, **unless the user explicitly prohibits execution**. Active instruction dated 2026-12-02: do not run application code, scripts that execute the app/project, tests, Android builds, or GitHub Actions/CI unless the user later explicitly authorizes it. Reading files and making requested documentation edits are not code execution.
 9. Never commit API keys, signing keys, tokens or private user data.
 10. Document third-party provider licensing, API limits, region restrictions, caching and fallback behavior.
 
-## 1. Opening screen — four main glass gateways; no 3D mms
+## 1. Opening screen — four main glass gateways; no 3D rotating cube/object
 
 **Latest user correction (2026-12-02):** The first screen after permissions must feel like the opening of a personal dream project, not a generic settings dashboard. The four main choices sit around the center of the screen, in four distinct positions/corners of a central composition.
 
@@ -616,7 +616,7 @@ When this file is opened in a new conversation:
 Do not claim completion without repository and test evidence.
 
 
-## 20. Automatic location detection failure
+## 20A. Additional automatic location-detection failure notes
 
 **User report (2026-12-01):** MMS cannot automatically detect the phone's current location. A red Flutter framework assertion screenshot was also supplied in this conversation, but it is not yet proven that the assertion is caused by the location flow.
 
@@ -1273,7 +1273,7 @@ See also: https://docs.flutter.dev/testing/errors
 - Run flutter analyze, targeted widget tests, full flutter test and Android debug build after root-cause correction.
 - Acceptance: the same sequence no longer crashes; route push/pop, app background/resume, overlay open/close and playback event updates leave no stale dependents; report root cause, exact files, tests and build result.
 
-**GitHub bug record:** [Issue #16 — Fix Flutter framework assertion: _dependents.isEmpty at framework.dart:6286](https://github.com/mmms1994-web/The-MMS-Android/issues/16)
+**Historical source-repository issue reference (not verified as an issue in the current MMS repository):** [Issue #16 — Fix Flutter framework assertion: _dependents.isEmpty at framework.dart:6286](https://github.com/mmms1994-web/The-MMS-Android/issues/16)
 
 **Status: CRASH CONFIRMED BY SCREENSHOT / ROOT CAUSE NOT YET IDENTIFIED.**
 
@@ -1281,7 +1281,7 @@ See also: https://docs.flutter.dev/testing/errors
 
 This section is a binding workflow requirement for every future assistant, developer, agent or new chat working on MMS.
 
-1. This file, HANDOVER/THE_CUBE_COMPLETE_IMPLEMENTATION_HANDOVER.md, is the **one canonical, complete product specification**. Do not create a competing "new master", "latest handover", "handover v2", summary-only spec or another partial source of truth.
+1. This file, HANDOVER/MMS_COMPLETE_IMPLEMENTATION_HANDOVER.md, is the **one canonical, complete product specification**. Do not create a competing "new master", "latest handover", "handover v2", summary-only spec or another partial source of truth.
 2. HANDOVER/START_HERE.md is only a short entry pointer. It must always direct the next chat to this complete file and must never replace, summarize away or contradict the requirements here.
 3. Before asking the user any MMS-related question, read this entire canonical file from beginning to end, including all sections and acceptance criteria. Also inspect the current GitHub issues/implementation records when they are relevant.
 4. Never ask the user to repeat a requirement already recorded here. If a detail is genuinely missing or contradictory, first inspect all existing sections and the actual code. Ask only the single essential unresolved question.
@@ -1345,7 +1345,7 @@ This section is a binding workflow requirement for every future assistant, devel
 - No false claim that an external directory entry guarantees a playable movie/anime stream.
 - Relevant widget/integration tests and real-device verification are recorded.
 
-**GitHub issue:** [#17 — Fix Anime/Movies browser: broken site logos, empty cards and third-party directory UI](https://github.com/mmms1994-web/The-MMS-Android/issues/17)
+**Historical source-repository issue reference (not verified as an issue in the current MMS repository):** [#17 — Fix Anime/Movies browser: broken site logos, empty cards and third-party directory UI](https://github.com/mmms1994-web/The-MMS-Android/issues/17)
 
 **Status: SCREENSHOT-BACKED DEFECT / ROOT CAUSE OF REMOTE IMAGE FAILURES NOT YET DETERMINED.**
 
@@ -1386,7 +1386,7 @@ This section is a binding workflow requirement for every future assistant, devel
 - Region restrictions and unavailable content are handled honestly.
 - No unauthorized stream resolution, DRM/paywall bypass or fake availability.
 
-**GitHub issue:** [Free Movies, Anime and Music experience](https://github.com/mmms1994-web/The-MMS-Android/issues/undefined)
+**Historical note:** The earlier handover mentioned a Free Movies, Anime and Music issue, but its issue number was recorded as undefined. There is no valid issue URL to carry forward; the full requirement remains documented in this handover.
 
 **Status: USER PRIORITY RECORDED / implementation not yet verified.**
 
@@ -1754,7 +1754,7 @@ Required workflow for every meaningful new requirement:
 ### 43.3 New-chat continuity protocol
 
 At the beginning of every new MMS chat:
-- Open and read START_HERE.md, then fetch and read the latest complete THE_CUBE_COMPLETE_IMPLEMENTATION_HANDOVER.md from the default branch.
+- Open and read START_HERE.md, then fetch and read the latest complete MMS_COMPLETE_IMPLEMENTATION_HANDOVER.md from the default branch.
 - Read all sections, including the latest numbered sections and corrections. Do not assume the short START_HERE summary replaces the master.
 - Treat the canonical handover as the user's persistent product memory and single source of truth. Do not ask the user to re-explain MMS, repeat feature requirements or restate the no-fake rule.
 - Before proposing work, compare the request against existing requirements and identify the exact affected section(s).
@@ -1763,3 +1763,149 @@ At the beginning of every new MMS chat:
 - Continue from the actual repository state and current tests, not from assumptions in an old conversation.
 
 **Permanent acceptance rule:** A new chat must be able to understand the MMS project, its complete requirements, the zero-fake rule and the automatic handover-maintenance rule by reading START_HERE.md and the canonical handover alone. The user must not have to teach these rules again.
+
+
+---
+
+## 44. Complete legacy app requirements carried forward — preserve the whole brief across chats
+
+**User's explicit instruction (2026-12-02):** Every requirement already explained about this app must remain in the handover in its full meaning and practical detail, so the user does not have to explain the same app again in a new chat. This section carries forward earlier app-specific requirements and distinctions that were discussed before the latest MMS corrections. Sections 1–43 remain authoritative and are not replaced by this section. Where a later MMS requirement changes an older Cube-era idea, the latest MMS requirement wins and the older idea is retained only as history.
+
+### 44.1 Product identity and the old Cube project boundary
+
+- The new app/project is **MMS**. MMS is the name to use in the app display name, Home identity, menus, user-facing copy, documentation and new project architecture.
+- “Cube”, “The Cube” and “V Cube” belong to the earlier app/project context. Do not accidentally ship Cube branding, the old tagline, old app title, old package/channel identifiers or Cube-named UI in the new MMS app. Do not name the new app “V Cube”.
+- The earlier Cube Android repository is a reference for useful existing ideas and source code only. Keep that old repository unchanged. Do not blindly copy a broken screen, dead control, generic UI, old brand identity or fragile build setup into MMS.
+- MMS must be a genuinely audited new app in the MMS repository, not merely the old Cube APK renamed, not a package-name-only rename, and not a superficial copy with old faults intact.
+- Reuse a component only after checking its behavior, dependencies, licensing, Android compatibility, lifecycle, permissions, UI quality and test coverage. Preserve useful working functionality, but rebuild or replace components that fail the MMS requirements.
+- Never claim that source migration, a working APK, successful tests or device verification happened merely because a handover or plan was written.
+
+### 44.2 Whole-app destinations and navigation
+
+- MMS combines online music, offline music, books/eBooks, Vedic/audio stories, movies, shows, anime, manga, library/downloaded content, visualizers, equalizer/sound settings and voice control in one coherent Android app.
+- The first/Home screen's four primary gateways remain exactly: **Online Song, Offline Song, eBook and Movie**. These are the central four-card composition described in Sections 1 and 41. Do not add extra primary tiles that weaken that composition.
+- Other areas must remain discoverable through a working side-slide navigation/menu and the appropriate library/player entry points. The earlier requested destinations include Visualizer, Anime, Manga, Vedic Audio, Mind Space/books/audio stories, Movies & Shows, Library, Downloads, Lyrics, Equalizer, Sound Environment, Voice Control and Settings.
+- The user asked for a side-sliding menu rather than crowding the Home screen with every feature. The menu must be a real navigation surface; every visible entry must open a real destination.
+- There must be no 3D rotating cube/object as the primary navigation model. The old rotating-object idea is not a replacement for clear navigation and is superseded by the four-gateway Home design.
+- Music, movie and anime browsing destinations should remain separate and understandable. Do not make the Movie gateway unexpectedly open an anime-only page or make the Anime/Manga destination indistinguishable from Movies.
+
+### 44.3 Visual identity and quality direction
+
+- The user's preferred appearance is a premium, glossy, futuristic, photorealistic glass interface—not a generic dashboard, flat template or low-effort mock-up.
+- The visual language includes deep midnight blue, electric blue, violet/purple and carefully controlled gold highlights; frosted translucent glass; visible backdrop blur; polished reflections; luminous edges; layered depth; refined gradients; and premium motion.
+- The background visual reference previously described by the user is a beach-side homestay/window scene: glass with raindrops, a view of the sea and seagulls. Retain this as a visual direction where the reference asset is available. Do not claim the exact supplied reference has been implemented if the image itself is not present in the current repository.
+- The player and visualizer should feel cinematic and immersive, with high-quality artwork and real scene detail. The supplied reference imagery should guide composition, color, lighting, materials and hierarchy; unrelated stock visuals are not an acceptable substitute when the user's reference is available.
+- Do not sacrifice the visual experience simply to shrink the APK. The user explicitly prefers a high-quality app over aggressive size optimization.
+
+### 44.4 Music language and country selection
+
+- The music discovery experience previously called for a prominent language-selection experience, with **Bangla, Hindi and English** easy to select.
+- The user also asked for the ability to select music from **all world languages**, rather than limiting the language selector permanently to only those three. Provide a comprehensive language picker/filter where the metadata/catalogue supports it; do not claim that every language has a playable catalogue if no verified source exists.
+- Include country/region selection and persist the user's chosen country/region so the app can use it for discovery, provider availability and regional catalogue filtering. Make the current selection visible and allow the user to change it.
+- Language and country preferences must affect real catalogue filtering/discovery when supported, not merely change a decorative label.
+- Keep the app's UI language, a track's language, narration language and the user's country/region as distinct concepts; changing one must not silently overwrite the others.
+
+### 44.5 Online and offline music behavior carried forward
+
+- Offline music must scan the music/media already stored on the phone using the appropriate Android media permission and show a real local library. Local playback must work without internet.
+- Support useful library organization such as tracks, albums, artists, playlists and recently played where the phone's metadata supports it. Do not invent missing metadata or cover art.
+- Online music should use legitimate open-source or otherwise authorized integrations. The user previously expressed interest in open-source music-streaming backends and GitHub examples; inspect and verify any proposed repository, its licence, maintenance, API terms, source availability and playback rights before reuse. Do not treat an open-source client or scraper as proof that a service authorizes streaming.
+- Online Music remains browse-first as specified in Sections 3, 26 and 27: actual artwork and available tracks/albums/artists/mixes/categories before search, with one-tap playback only when a real permitted playback route exists.
+- Online and offline music use the same authoritative player, queue, notification/media session, lyrics and visualizer experience. Do not create separate competing players.
+- Resolve the next track ahead of time where the provider permits it, but never evade provider controls or cache audio contrary to licence/API rules.
+
+### 44.6 Vedic audio and in-app book/audio library
+
+- The user specifically asked for a built-in **Vedic Audio** destination/library, not a Wikipedia page or a list of external encyclopedia links.
+- The in-app discovery experience should include Vedas, Upanishads, Bhagavad Gita, Mahabharata, Ramayana and other requested spiritual/literary works, including the Quran where a real permitted edition/audio is available. Preserve the individual book, language, edition, translation and narrator information.
+- Discover audio/text editions from legitimate public-domain, openly licensed, creator-authorized or otherwise permitted sources. Verify the rights and source metadata for each item. Do not assume that a religious or classical work makes every modern translation, recording or edition free of copyright.
+- The user expects the library/catalogue to be presented inside MMS. Do not force the user to open Wikipedia, search an outside website, copy URLs, download files manually, upload a PDF/EPUB or import content by hand. Any permitted download is initiated and managed from within MMS, as specified in Sections 4 and 41.
+- Keep the Vedic Audio entry discoverable from the app navigation while the four central Home gateways remain unchanged. The book/story listening and Late Night Radio behavior in Sections 4 and 42 applies to this library where the required content and voice are genuinely available.
+
+### 44.7 Movies, Anime, Manga and in-app browser boundaries
+
+- The user asked for a Movie area and a separate Anime area (with Manga as a distinct discoverable category/experience), rather than making Crunchyroll the only anime destination.
+- The earlier brief included in-app browsing destinations for Movies and Anime. Keep the destinations inside their appropriate MMS sections when they are user-approved and technically safe; do not turn them into unrestricted general-purpose browsing.
+- The user asked for site navigation to be protected/restricted so a movie/anime page does not freely open unrelated websites. Implement a transparent, maintainable allowlist of approved destinations and safe navigation rules where a WebView is used. Explain that a WebView allowlist can restrict navigation but cannot honestly guarantee that a URL is impossible to copy or that a third-party site cannot change its own behavior.
+- The All Site Hub movie destination mentioned in Section 41.8 is user-supplied third-party content. Treat it as an external destination, not MMS-owned catalogue data or a guaranteed playable stream. Preserve third-party sign-in, advertising, region, safety and playback rules.
+- Existing old-source observations recorded a WebView at allsitehub.site for the Anime browser and m1.multimovies.courses for the Movie browser. These are observations of the older source, not blanket approval, safety certification or a permanent hard-coded requirement for MMS. Re-verify any domain before carrying it into MMS.
+- Never scrape protected pages, resolve hidden streams, defeat DRM, bypass paywalls/authentication or redistribute unauthorized content. Do not show a Play/Download control simply because a third-party directory card exists.
+- The user expects working logos, artwork, layouts and browser controls. Broken remote artwork, raw alt text, blank cards and dead links must be handled honestly with a designed unavailable state, not fake catalogue content.
+
+### 44.8 Player, lyrics and media notification carry-forward
+
+- Use one integrated music player for online and offline audio, with the full-screen visualizer behind the same bottom glass dock described in Sections 25 and 41.
+- Keep the small circular/compact album artwork at the bottom-right area of the player design as previously requested, with the visualizer above/behind it; retain the unified dock controls for current title/artist, Previous, Play/Pause, Next, Equalizer and Lyrics.
+- Lyrics should be fetched automatically from permitted sources using current track metadata. Only show synchronized lyrics when reliable timing exists; otherwise show ordinary lyrics and label the state honestly. A missing lyric result is not a reason to invent text.
+- Android lock-screen and notification controls must reflect the actual active track, artwork and playback state. The notification must show MMS as the app/media source and must connect to the same playback service/session.
+- The user previously asked for a moving waveform in the music notification. The exact behavior was not finalized in the available project requirements: whether it should be a decorative continuous animation or truly audio-reactive/beat-reactive was not settled. Do not label it audio-reactive unless real audio analysis drives it, and do not invent a final visual behavior; retain this as an unresolved design decision until the user specifies it.
+- Stop remains a true stop, not pause. Screen lock must not kill supported audio playback, but screen-off visual rendering must pause as required by the GIF and animated-book rules.
+
+### 44.9 Visualizer scope and earlier count correction
+
+- The earliest visualizer request included twelve distinct visualizer UI worlds. The later expanded MMS specification asks for **thirty genuinely distinct, photorealistic/high-quality visualizer experiences**; the thirty-world requirement supersedes the earlier twelve-world count.
+- The requested scene direction includes cosmic/space environments such as galaxies, colliding black holes, neutron-star jets, starflight and other distinct worlds, alongside ocean, aurora, butterfly garden, enchanted forest and firefly meadow concepts. These must not all be the same spiral shader with different colors.
+- Real-time audio analysis must drive frequency-specific effects where supported. Bass, mids and treble should affect different visual properties. If audio analysis is unavailable, continue honest ambient animation and show that audio reactivity is unavailable rather than faking it.
+- vizz.fm is a visual-quality/experience reference only, not a code, artwork, product-brand or Equalizer reference. Build original MMS scenes and assets.
+
+### 44.10 Equalizer and sound quality constraints
+
+- The user's earlier audio brief called for a real 10-band equalizer, Auto EQ, bass control and cinematic/theatre-style listening modes. Sections 5, 23, 29 and 30 define the current engineering, DSP and licensing behavior and remain authoritative.
+- The user wants an immersive sound experience resembling a theatre, cinema or IMAX-style listening experience. Use authentic supported/licensed Dolby/IMAX/DTS functionality only when the real device/content/output path supports it. Otherwise present MMS-owned sound modes under their own names, such as Cinema Immersive, Grand Cinema, Large Hall, Live Concert or Studio.
+- Do not make a Dolby Atmos, IMAX Enhanced, DTS:X or other certification claim from a generic EQ/reverb effect. All sliders and sound modes must affect the real playback DSP and be measured for clipping, headroom, phase and route compatibility.
+- Phone speakers, wired headphones, USB and Bluetooth routes must be detected and tested. Preserve true stereo only where the device actually provides it; use a safe mono downmix for mono output. Treat IEM as a high-quality listening preference, not as a device class that Android can always auto-detect.
+
+### 44.11 Voice and multilingual control
+
+- MMS voice control should understand natural supported commands in English, Bangla and Hindi, including play, pause, stop, next, previous, open Online Music, open books and open Movies, and must dispatch to real MMS screens/player services.
+- The wake phrase is **“MMS”**. Prefer on-device wake-word and deterministic command handling for supported offline actions. A background listening state is allowed only when the user opts in and the Android foreground-service, microphone notification, privacy, battery and current platform-policy requirements are genuinely met.
+- Gemini and OpenAI are both required for the online conversational AI option through a secure backend. Never store provider API keys in the APK, Dart/Kotlin source, Git repository or client-side configuration.
+- Offline deterministic controls and online conversational AI are distinct capabilities. Do not call the whole assistant fully offline if only the fixed local command parser works offline.
+- Use natural speech output where the supported Android/authorized voice is actually available. Bengali, Hindi and English voice availability varies by installed engine/device; do not promise unavailable voices. Give text feedback if speech output cannot initialize.
+- AI may operate only allowlisted existing MMS features through validated structured actions. It must not invent content, generate arbitrary app code or control unrelated phone functions.
+
+### 44.12 Device, performance and package-size preferences
+
+- The user's target Android phone has **8 GB RAM**. Design and test for that class of device while also handling lower-memory Android devices gracefully.
+- Preserve high-resolution artwork, cinematic visual scenes, real animated GIF frames, polished glass effects and audio quality. Do not remove visual assets or downscale everything to a low-quality appearance just to achieve a small APK.
+- The user previously described approximately 200–300 MB as an acceptable app-size range, later discussed 300–400 MB as an illustrative tolerance for combining multiple experiences, and also mentioned a rough 70–93 MB possibility in a separate design discussion. These were conversational estimates, not verified build outputs or a final strict size limit.
+- The user explicitly rejected reducing the app to approximately 25 MB if that means losing the intended quality. The correct priority is quality and functionality first, then sensible engineering optimization without visible or audible degradation.
+- Measure actual APK/AAB download size, installed size, peak memory, battery use, data use, render frame rate and loading time. Do not state a measured value without a real build/device measurement.
+
+### 44.13 Historical source defects that MMS must not inherit
+
+The following findings describe the previously inspected Cube-era source and its build pipeline. They are not assertions that the same source files exist in MMS. MMS must independently audit and avoid carrying these problems forward:
+
+1. The old Home screen was a generic dashboard rather than the four central MMS glass gateways.
+2. The old Online Music screen was search-first rather than a populated browse-first discovery experience.
+3. The old scenic GIF manifest was empty at the time of inspection, so a truly populated global animated-GIF library was not demonstrated.
+4. The old time-period model did not meet the later six-period MMS requirement; MMS needs morning, noon, afternoon, evening, night and midnight.
+5. The old Movie browser used a hard-coded third-party site destination. MMS must use explicit, verified and user-approved destinations with safe navigation boundaries.
+6. The old Equalizer used Android hardware effect capabilities and could map/display a limited number of device bands; there was no evidence in that inspection of a genuine independent software DSP providing all ten bands on every device. MMS must not claim a full 10-band DSP unless all ten bands genuinely affect audio.
+7. The old Android CI workflow regenerated the Android scaffold and then restored only selected native Kotlin files. That approach could lose custom Gradle, manifest, service or permission configuration and must not be repeated without a verified preservation strategy.
+8. A previous Cube-era Android CI run was recorded as failed, but the detailed job logs were unavailable in that inspection. The exact cause was not established; do not invent a failure reason.
+9. No MMS APK, successful MMS build, source migration or device verification was established by the handover edits described here. The repository and artifact state must be read from GitHub before making a new status claim.
+10. Do not assume that a feature is fixed because a matching screen, control or documentation section exists. Re-test the real implementation when the user authorizes execution.
+
+### 44.14 Active execution restriction from the user
+
+**User's direct instruction on 2026-12-02: “code run korba na” — do not run code.**
+
+Until the user explicitly changes this instruction:
+- Do not run the app, scripts that execute the app/project, Flutter/Dart/Kotlin build tasks, unit/integration/widget tests, Gradle commands, APK/AAB builds, GitHub Actions workflows or CI.
+- Do not trigger a test/build workflow indirectly through a commit or repository automation.
+- Reading repository files, reviewing code as text, editing handover documentation and making explicitly requested GitHub documentation commits are allowed; those actions are not permission to execute the application or build.
+- Do not tell the user a build/test passed or that the app works. Record such states as NOT RUN / NOT VERIFIED.
+- A later explicit user instruction is required before execution resumes. A request to inspect, review or update documentation is not permission to run code.
+
+**Acceptance:** A new chat must see this restriction before taking any action that could execute project code. The user must not have to repeat it.
+
+### 44.15 MMS baseline and continuation checkpoint
+
+- The MMS repository's canonical handover location is HANDOVER/MMS_COMPLETE_IMPLEMENTATION_HANDOVER.md. START_HERE.md points to this exact file.
+- The earlier copied handover contained stale repository identity and stale canonical filename references. Those pointers must be corrected before another chat relies on them.
+- At the last verified project-state note carried into this handover, the MMS repository had its README and handover documentation, but no verified migrated Android application source or MMS APK. Re-fetch the current repository tree before relying on that baseline, because repository contents can change.
+- The old Cube repository is a reference only and remains separate. No old repository should be modified as a side effect of MMS work.
+- The next chat must read this full master handover from the actual MMS repository before changing source, must compare the current tree with all requirements in Sections 1–44, and must not ask the user to repeat any requirement already recorded here.
+
+**Permanent continuity rule:** This handover plus START_HERE must be sufficient for a new chat to understand MMS's purpose, appearance, navigation, music, books/Vedic audio, movies, anime/manga, player, lyrics, visualizers, sound processing, AI voice, permissions, pricing, privacy, technical constraints, old-source defects and current execution restriction. If a future user instruction adds or changes any detail, update the relevant full-detail section automatically and verify the documentation commit.

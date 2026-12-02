@@ -26,7 +26,7 @@ class NotevibesTtsService {
   final http.Client _client;
   static const _secure = FlutterSecureStorage();
   static const _keyName = 'mms.notevibes.api_key';
-  static final _base = Uri.https('notevibes.com', '/api/tts');
+  static final _base = Uri.https('notevibes.com', '/api/tts/');
 
   Future<bool> hasApiKey() async => (await _secure.read(key: _keyName))?.isNotEmpty == true;
   Future<void> saveApiKey(String value) async {
@@ -52,7 +52,7 @@ class NotevibesTtsService {
     final locale = switch (language) {
       'bn' => 'bn-IN', 'hi' => 'hi-IN', _ => 'en-US',
     };
-    return '$locale-Chirp3-HD-\${female ? 'Aoede' : 'Sadachbia'}';
+    return '$locale-Chirp3-HD-${female ? 'Aoede' : 'Sadachbia'}';
   }
 
   Map<String, dynamic> _body({
@@ -70,7 +70,7 @@ class NotevibesTtsService {
     required String title, required String text, required String voice,
   }) async {
     final token = await _token();
-    final response = await _client.post(_base.resolve('/create'),
+    final response = await _client.post(_base.resolve('create'),
       headers: _headers(token),
       body: jsonEncode(_body(title: title, text: text, voice: voice, style: _style, dryRun: true)),
     ).timeout(const Duration(seconds: 30));
@@ -89,7 +89,7 @@ class NotevibesTtsService {
   }) async {
     final token = await _token();
     final requestBody = _body(title: title, text: text, voice: voice, style: _style);
-    final key = 'mms-\${DateTime.now().microsecondsSinceEpoch}-\${text.hashCode.abs()}';
+    final key = 'mms-${DateTime.now().microsecondsSinceEpoch}-${text.hashCode.abs()}';
     final created = await _client.post(_base.resolve('/create'),
       headers: {..._headers(token), 'Idempotency-Key': key},
       body: jsonEncode(requestBody),
@@ -108,7 +108,7 @@ class NotevibesTtsService {
       if (status == 'completed') { completed = true; break; }
       if (status == 'failed') throw HttpException(job['error']?.toString() ?? 'Notevibes narration failed.');
       await Future.delayed(const Duration(seconds: 3));
-      final poll = await _client.get(_base.resolve('/jobs/$jobId'), headers: _headers(token))
+      final poll = await _client.get(_base.resolve('jobs/$jobId'), headers: _headers(token))
           .timeout(const Duration(seconds: 30));
       job = _decode(poll);
       if (poll.statusCode != 200) throw HttpException(job['error']?.toString() ?? 'Could not check narration progress.');
@@ -124,10 +124,10 @@ class NotevibesTtsService {
     final audio = await _client.get(uri).timeout(const Duration(minutes: 3));
     if (audio.statusCode != 200 || audio.bodyBytes.isEmpty) throw HttpException('Could not download the generated narration.');
     final directory = await getApplicationDocumentsDirectory();
-    final folder = Directory('\${directory.path}/mms_narration');
+    final folder = Directory('${directory.path}/mms_narration');
     await folder.create(recursive: true);
     final safe = title.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-    final file = File('\${folder.path}/\${safe}_\${jobId}.mp3');
+    final file = File('${folder.path}/${safe}_${jobId}.mp3');
     await file.writeAsBytes(audio.bodyBytes, flush: true);
     final credits = result is Map && result['credits'] is Map
         ? (((result['credits'] as Map)['total'] as num?)?.toInt() ?? 0) : 0;

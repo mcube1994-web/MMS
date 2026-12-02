@@ -57,7 +57,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     final key = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('Connect Notevibes'),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Paste your Notevibes API key. API generation requires a Notevibes subscription with API access (currently Pro). The key is stored in Android encrypted storage on this device.'),
+        const Text('Paste your Notevibes API key. API generation requires an active Notevibes subscription (API access is listed on Pro) and a key with both Read and Write permissions. The key is stored in Android encrypted storage on this device.'),
         const SizedBox(height: 12),
         TextField(controller: controller, obscureText: true, decoration: const InputDecoration(labelText: 'API key', hintText: 'nvb_…')),
         const SizedBox(height: 8),

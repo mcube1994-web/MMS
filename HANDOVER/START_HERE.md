@@ -171,3 +171,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Current source still has the microphone button/short SpeechToText sessions and no microphone foreground service or offline wake-word model. Do not claim implementation. A real compatible, licensed on-device wake engine must be selected/integrated; if unavailable, state the limitation and retain an honest manual fallback.
 - Android background/lock-screen behavior, battery drain and wake reliability need real-device testing. The no-code-execution restriction remains active; no tests/build/CI until explicit authorization.
 - Full requirement and acceptance criteria: Section 72 of the canonical master handover.
+
+
+## Final Debug APK delivery instruction (2026-12-02)
+- User explicitly does not want an interim/partial APK. Complete all agreed MMS implementation and integration first; then perform the final debug/test/build pass; only then deliver the final Debug APK.
+- Continue source-only implementation until the completion gate is reached. The new request authorizes the eventual final verification/build phase after implementation, not a premature build or interim APK.
+- Before APK delivery, report real analyzer/test/build results, APK size and exact verified artifact link. Never fabricate success or an artifact.
+- Full stage-gate and current status: Section 73 of the canonical master handover.

@@ -106,11 +106,25 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     Icons.graphic_eq_rounded, color: Color(0xFF9FEAFF), size: 112,
   ));
 
+  Future<Uint8List?> _loadLocalArtwork(String uri) {
+    final existing = _localArtworkCache.remove(uri);
+    if (existing != null) {
+      _localArtworkCache[uri] = existing;
+      return existing;
+    }
+    final future = _library.loadArtwork(uri);
+    _localArtworkCache[uri] = future;
+    while (_localArtworkCache.length > 12) {
+      _localArtworkCache.remove(_localArtworkCache.keys.first);
+    }
+    return future;
+  }
+
   Widget _artwork(String? raw) {
     final uri = Uri.tryParse(raw ?? '');
     if (uri == null) return _fallbackArtwork();
     if (uri.scheme == 'content' && uri.authority == 'media') {
-      final future = _localArtworkCache.putIfAbsent(raw!, () => _library.loadArtwork(raw));
+      final future = _loadLocalArtwork(raw!);
       return FutureBuilder<Uint8List?>(
         future: future,
         builder: (context, snapshot) => snapshot.hasData

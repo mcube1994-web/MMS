@@ -1,0 +1,185 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class MmsEbook {
+  const MmsEbook({
+    required this.id, required this.title, required this.author,
+    required this.language, required this.source, this.description = '',
+    this.downloadUrl, this.pageId, this.coverUrl, this.localPath,
+  });
+  final String id, title, author, language, source, description;
+  final String? downloadUrl, coverUrl, localPath;
+  final int? pageId;
+  bool get isDownloaded => localPath != null;
+  Map<String, dynamic> toJson() => {
+    'id': id, 'title': title, 'author': author, 'language': language,
+    'source': source, 'description': description, 'downloadUrl': downloadUrl,
+    'pageId': pageId, 'coverUrl': coverUrl, 'localPath': localPath,
+  };
+  factory MmsEbook.fromJson(Map<String, dynamic> json) => MmsEbook(
+    id: json['id'] as String? ?? '',
+    title: json['title'] as String? ?? 'Untitled book',
+    author: json['author'] as String? ?? 'Unknown author',
+    language: json['language'] as String? ?? 'en',
+    source: json['source'] as String? ?? 'Unknown source',
+    description: json['description'] as String? ?? '',
+    downloadUrl: json['downloadUrl'] as String?,
+    pageId: (json['pageId'] as num?)?.toInt(),
+    coverUrl: json['coverUrl'] as String?,
+    localPath: json['localPath'] as String?,
+  );
+  MmsEbook copyWith({String? localPath}) => MmsEbook(
+    id: id, title: title, author: author, language: language, source: source,
+    description: description, downloadUrl: downloadUrl, pageId: pageId,
+    coverUrl: coverUrl, localPath: localPath ?? this.localPath,
+  );
+}
+
+/// Read-only catalogue search; downloads are saved inside MMS app storage.
+class MmsEbookRepository {
+  MmsEbookRepository({http.Client? client}) : _client = client ?? http.Client();
+  final http.Client _client;
+  static const _storageKey = 'mms.ebooks.downloads.v1';
+
+  Future<List<MmsEbook>> search({required String query, required String language}) =>
+      language == 'en' ? _searchGutenberg(query) : _searchWikisource(query, language);
+
+  Future<List<MmsEbook>> _searchGutenberg(String query) async {
+    final uri = Uri.https('gutendex.com', '/books/', {
+      'languages': 'en', if (query.trim().isNotEmpty) 'search': query.trim(), 'page': '1',
+    });
+    final response = await _client.get(uri, headers: const {
+      'Accept': 'application/json', 'User-Agent': 'MMS-Ebook-Reader/1.0',
+    }).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) throw HttpException('The English book catalogue is temporarily unavailable.');
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (decoded is! Map || decoded['results'] is! List) return const [];
+    return (decoded['results'] as List).whereType<Map>().map((row) {
+      final formats = row['formats'] is Map ? Map<String, dynamic>.from(row['formats'] as Map) : <String, dynamic>{};
+      final textUrl = formats['text/plain; charset=utf-8'] ??
+          formats['text/plain; charset=us-ascii'] ?? formats['text/plain'];
+      final authors = row['authors'] is List ? row['authors'] as List : const [];
+      final author = authors.whereType<Map>().map((a) => a['name']).whereType<String>().join(', ');
+      final id = (row['id'] as num?)?.toInt() ?? 0;
+      return MmsEbook(
+        id: 'gutenberg-$id', title: row['title'] as String? ?? 'Untitled',
+        author: author.isEmpty ? 'Unknown author' : author, language: 'en',
+        source: 'Project Gutenberg',
+        description: row['subjects'] is List
+            ? (row['subjects'] as List).whereType<String>().take(3).join(' · ')
+            : 'Public-domain catalogue entry',
+        downloadUrl: textUrl is String ? textUrl : null,
+        coverUrl: formats['image/jpeg'] as String?,
+      );
+    }).where((book) => book.downloadUrl != null).toList();
+  }
+
+  Future<List<MmsEbook>> _searchWikisource(String query, String language) async {
+    final host = switch (language) {
+      'bn' => 'bn.wikisource.org', 'hi' => 'hi.wikisource.org', _ => 'en.wikisource.org',
+    };
+    final uri = Uri.https(host, '/w/api.php', {
+      'action': 'query', 'list': 'search',
+      'srsearch': query.trim().isEmpty ? 'index: বই OR पुस्तक' : query.trim(),
+      'srnamespace': '0', 'srlimit': '30', 'format': 'json',
+      'formatversion': '2', 'origin': '*',
+    });
+    final response = await _client.get(uri, headers: const {
+      'Accept': 'application/json', 'User-Agent': 'MMS-Ebook-Reader/1.0',
+    }).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) throw HttpException('The \${language.toUpperCase()} book catalogue is temporarily unavailable.');
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    final queryMap = decoded is Map ? decoded['query'] : null;
+    final rows = queryMap is Map ? queryMap['search'] : null;
+    if (rows is! List) return const [];
+    return rows.whereType<Map>().map((row) {
+      final title = row['title'] as String? ?? 'Untitled';
+      final pageId = (row['pageid'] as num?)?.toInt();
+      final snippet = (row['snippet'] as String? ?? '')
+          .replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll('&quot;', '"')
+          .replaceAll('&amp;', '&').trim();
+      return MmsEbook(
+        id: 'wikisource-$language-\${pageId ?? title.hashCode}', title: title,
+        author: 'Wikisource contributors', language: language, source: 'Wikisource',
+        description: snippet, pageId: pageId,
+      );
+    }).where((book) => book.pageId != null).toList();
+  }
+
+  Future<MmsEbook> download(MmsEbook book) async {
+    final uri = book.downloadUrl == null ? null : Uri.tryParse(book.downloadUrl!);
+    if (book.source == 'Project Gutenberg') {
+      if (uri == null || uri.scheme != 'https' ||
+          (uri.host != 'www.gutenberg.org' && uri.host != 'aleph.gutenberg.org')) {
+        throw const FormatException('This is not a verified Gutenberg text download.');
+      }
+    } else if (book.source != 'Wikisource' || book.pageId == null) {
+      throw const FormatException('This book has no supported in-app download.');
+    }
+
+    String text;
+    if (book.source == 'Project Gutenberg') {
+      final response = await _client.get(uri!).timeout(const Duration(seconds: 45));
+      if (response.statusCode != 200) throw HttpException('Book download failed.');
+      text = utf8.decode(response.bodyBytes, allowMalformed: true).replaceFirst(RegExp(r'^\uFEFF'), '');
+    } else {
+      final host = switch (book.language) {
+        'bn' => 'bn.wikisource.org', 'hi' => 'hi.wikisource.org', _ => 'en.wikisource.org',
+      };
+      final extractUri = Uri.https(host, '/w/api.php', {
+        'action': 'query', 'prop': 'extracts', 'explaintext': '1',
+        'exsectionformat': 'plain', 'pageids': '\${book.pageId}',
+        'format': 'json', 'formatversion': '2', 'origin': '*',
+      });
+      final response = await _client.get(extractUri).timeout(const Duration(seconds: 30));
+      if (response.statusCode != 200) throw HttpException('Book download failed.');
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      final pages = decoded is Map && decoded['query'] is Map ? (decoded['query'] as Map)['pages'] : null;
+      if (pages is! List || pages.isEmpty || pages.first is! Map) {
+        throw const FormatException('No readable text was supplied for this book.');
+      }
+      text = (pages.first as Map)['extract'] as String? ?? '';
+    }
+    text = text.trim();
+    if (text.length < 80) throw const FormatException('This catalogue entry has no readable full-text edition.');
+    final directory = await getApplicationDocumentsDirectory();
+    final ebooks = Directory('\${directory.path}/mms_ebooks');
+    await ebooks.create(recursive: true);
+    final safeName = book.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    final file = File('\${ebooks.path}/$safeName.txt');
+    await file.writeAsString(text, flush: true);
+    final saved = book.copyWith(localPath: file.path);
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey);
+    final rows = raw == null ? <dynamic>[] : (jsonDecode(raw) as List<dynamic>);
+    rows.removeWhere((row) => row is Map && row['id'] == saved.id);
+    rows.insert(0, saved.toJson());
+    await prefs.setString(_storageKey, jsonEncode(rows));
+    return saved;
+  }
+
+  Future<List<MmsEbook>> downloads() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey);
+    if (raw == null) return const [];
+    final rows = jsonDecode(raw);
+    if (rows is! List) return const [];
+    final books = <MmsEbook>[];
+    for (final row in rows.whereType<Map>()) {
+      final book = MmsEbook.fromJson(Map<String, dynamic>.from(row));
+      if (book.localPath != null && await File(book.localPath!).exists()) books.add(book);
+    }
+    return books;
+  }
+
+  Future<String> readText(MmsEbook book) async {
+    if (book.localPath == null) throw StateError('Download this book before reading.');
+    return File(book.localPath!).readAsString();
+  }
+
+  void dispose() => _client.close();
+}

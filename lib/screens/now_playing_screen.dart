@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../audio/mms_playback_bridge.dart';
 import 'equalizer_screen.dart';
 import 'visualizer_prototype_screen.dart';
+import '../widgets/mms_reactive_visualizer.dart';
 
 const _npInk = Color(0xFFF9F8FF);
 const _npMuted = Color(0xFFDCE0FF);
@@ -179,8 +180,18 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   Widget build(BuildContext context) {
     final player = _player;
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: const Color(0xFF050713),
       body: Stack(children: [
+        const Positioned.fill(child: MmsReactiveVisualizer()),
+        const Positioned.fill(child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [Color(0x33030818), Color(0x11030818), Color(0xCC030611)],
+              stops: [0, .48, 1],
+            ),
+          ),
+        )),
         SafeArea(
           child: StreamBuilder<MmsPlaybackState>(
             stream: _playbackState,
@@ -226,37 +237,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(26, 8, 26, 20),
                     child: Column(children: [
-                      AspectRatio(
-                        aspectRatio: .98,
-                        child: Container(
-                          decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(30),
-                              boxShadow: [
-                                BoxShadow(
-                                    color: const Color(0xFF474EAA)
-                                        .withOpacity(.3),
-                                    blurRadius: 28,
-                                    offset: const Offset(0, 14))
-                              ]),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(30),
-                            child: Container(
-                              decoration: const BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [Color(0xFF343B78), Color(0xFF171C3C), Color(0xFF442B67)],
-                                ),
-                              ),
-                              child: const Center(child: Icon(
-                                Icons.graphic_eq_rounded,
-                                color: Color(0xFF9FEAFF),
-                                size: 112,
-                              )),
-                            ),
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: 34),
                       const SizedBox(height: 26),
                       Row(children: [
                         Expanded(
@@ -395,7 +376,26 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                               const VisualizerPrototypeScreen())),
                                   icon: const Icon(Icons.graphic_eq_rounded),
                                   color: _npInk),
-                              IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MmsEqualizerScreen())), icon: const Icon(Icons.tune_rounded), color: _npInk),
+                              IconButton(
+                                tooltip: 'Open equalizer',
+                                onPressed: () => showModalBottomSheet<void>(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  backgroundColor: const Color(0xFF10152E),
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                                  ),
+                                  builder: (sheetContext) => SizedBox(
+                                    height: MediaQuery.of(sheetContext).size.height * .88,
+                                    child: const ClipRRect(
+                                      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                                      child: MmsEqualizerScreen(),
+                                    ),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.tune_rounded),
+                                color: _npInk,
+                              ),
                             ]),
                       ),
                     ]),

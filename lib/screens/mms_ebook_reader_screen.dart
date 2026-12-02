@@ -205,7 +205,9 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     _sleep?.cancel(); _playbackSubscription?.cancel(); _ambience.dispose(); _notevibes.dispose(); super.dispose();
   }
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_generating,
+    child: Scaffold(
     backgroundColor: const Color(0xFF11152B),
     appBar: AppBar(backgroundColor: Colors.transparent, foregroundColor: Colors.white,
       title: Text(widget.book.title, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -300,8 +302,8 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
             style: TextStyle(color: Colors.white54, fontSize: 9, height: 1.4)),
         ]))),
     ]),
-  );
-}
+  ));
+}}
 
 class _AmbientSource extends StreamAudioSource {
   _AmbientSource(this.mode) : bytes = _make(mode);

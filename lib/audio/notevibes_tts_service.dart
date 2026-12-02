@@ -261,7 +261,7 @@ class NotevibesTtsService {
 
   List<String> _splitLongParagraph(String paragraph, int maxBytes) {
     final sentences = paragraph
-        .split(RegExp(r'(?<=[.!?।॥…])\\s+'))
+        .split(RegExp(r'(?<=[.!?।॥…])\s+'))
         .where((part) => part.trim().isNotEmpty)
         .toList();
     final result = <String>[];
@@ -275,7 +275,7 @@ class NotevibesTtsService {
     for (final sentence in sentences) {
       if (utf8.encode(sentence).length > maxBytes) {
         flush();
-        for (final word in sentence.split(RegExp(r'\\s+'))) {
+        for (final word in sentence.split(RegExp(r'\s+'))) {
           if (utf8.encode(word).length > maxBytes) {
             throw const FormatException(
               'A single unbroken text token is too large to narrate safely.',
@@ -307,7 +307,7 @@ class NotevibesTtsService {
 
   List<String> splitBookText(String text) {
     const maxChunkBytes = 900000;
-    final normalized = text.replaceAll(RegExp(r'\\r\\n?'), '\\n').trim();
+    final normalized = text.replaceAll(RegExp(r'\r\n?'), '\n').trim();
     if (normalized.isEmpty) {
       throw const FormatException('There is no readable text to narrate.');
     }
@@ -321,7 +321,7 @@ class NotevibesTtsService {
     }
 
     for (final paragraph in normalized
-        .split(RegExp(r'\\n{2,}'))
+        .split(RegExp(r'\n{2,}'))
         .map((part) => part.trim())
         .where((part) => part.isNotEmpty)) {
       if (utf8.encode(paragraph).length > maxChunkBytes) {
@@ -329,7 +329,7 @@ class NotevibesTtsService {
         chunks.addAll(_splitLongParagraph(paragraph, maxChunkBytes));
         continue;
       }
-      final candidate = current.isEmpty ? paragraph : '$current\\n\\n$paragraph';
+      final candidate = current.isEmpty ? paragraph : '$current\n\n$paragraph';
       if (utf8.encode(candidate).length > maxChunkBytes) {
         flush();
         current = paragraph;

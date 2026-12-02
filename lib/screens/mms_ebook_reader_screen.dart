@@ -90,7 +90,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       setState(() => _generating = false);
       final approved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
         title: const Text('Generate Night Radio narration?'),
-        content: Text('Estimated cost: ${quote.estimatedCredits} credits\\nAvailable balance: ${quote.currentBalance} credits\\n\\nVoice: ${_femaleVoice ? 'Aoede' : 'Sadachbia'}\\nStyle: warm, expressive, slow bedtime storyteller.'),
+        content: Text('Estimated cost: ${quote.estimatedCredits} credits\nAvailable balance: ${quote.currentBalance} credits\n\nVoice: ${_femaleVoice ? 'Aoede' : 'Sadachbia'}\nStyle: warm, expressive, slow bedtime storyteller.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Generate')),

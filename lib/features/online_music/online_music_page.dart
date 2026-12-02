@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mms/features/online_music/itunes_catalog.dart';
 import 'package:mms/features/equalizer/equalizer_page.dart';
+import 'package:mms/features/assistant/hey_joy_button.dart';
 
 const _black = Color(0xFF050505);
 const _blue = Color(0xFF9ADFFF);
@@ -96,6 +97,34 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
     } catch (_) {
       if (mounted) setState(() => _message = 'This preview could not be played. Try another track.');
     }
+  }
+
+  Future<String?> _handleVoiceCommand(String command) async {
+    if (command.contains('pause')) { await _player.pause(); return 'Paused.'; }
+    if (command.contains('resume') || command.contains('continue')) {
+      if (_player.audioSource == null) return 'No song is loaded yet.';
+      await _player.play(); return 'Resuming.';
+    }
+    if (command.contains('next')) {
+      if (_player.hasNext) { await _player.seekToNext(); return 'Next song.'; }
+      return 'There is no next song in the queue.';
+    }
+    if (command.contains('previous') || command.contains('back')) {
+      if (_player.hasPrevious) { await _player.seekToPrevious(); return 'Previous song.'; }
+      return 'There is no previous song in the queue.';
+    }
+    if (command.contains('stop')) { await _player.stop(); return 'Playback stopped.'; }
+    if (command.contains('last song')) {
+      if (_current != null) { await _play(_current!); return 'Playing your last selected song.'; }
+      return 'No previous song is saved in this session.';
+    }
+    if (command.contains('play')) {
+      if (_player.audioSource != null) { await _player.play(); return 'Playing.'; }
+      final playable = _tracks.where((t) => t.previewUrl != null).toList();
+      if (playable.isNotEmpty) { await _play(playable.first); return 'Playing the first available preview.'; }
+      return 'No playable preview is available.';
+    }
+    return 'Try Play, Pause, Resume, Next, Previous or Stop.';
   }
 
   Future<void> _togglePlayback() async {
@@ -285,6 +314,7 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
               )),
         _miniPlayer(),
       ])),
+      floatingActionButton: HeyJoyButton(onCommand: _handleVoiceCommand),
       bottomNavigationBar: NavigationBar(
         height: 64,
         backgroundColor: _black,

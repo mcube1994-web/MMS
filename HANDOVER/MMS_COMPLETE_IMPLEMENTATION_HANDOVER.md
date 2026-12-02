@@ -2879,3 +2879,32 @@ This section records the latest actual user/assistant exchange in a conversation
 - Continue auditing/implementing remaining Online Music persistence/queue entry points, eBook catalogue/narration, internal movie playback where legally supported, permissions and Android services, wallpaper assets/scene handling, and the other feature requirements in the master.
 - Resolve external/licensing/API/device blockers honestly; do not invent credentials or assets.
 - Final app completion and final Debug APK remain pending.
+
+
+## 78. Next implementation batch — eBook download and storage hardening (2026-12-02)
+
+**User's exact continuation:** “Next” (after the instruction to finish all MMS coding).
+
+### Repository review
+- Re-read START_HERE and the canonical master before work; continued on `migration/mms-native-app-port`.
+- Inspected `lib/audio/mms_ebook_repository.dart`, `lib/screens/mms_ebook_library_screen.dart`, `lib/screens/mms_ebook_reader_screen.dart`, the Fish Audio narration service and current eBook requirements (Sections 4, 48 and subsequent eBook updates).
+- Identified storage-boundary hardening opportunities in the existing automatic Project Gutenberg/Wikisource download flow.
+
+### Source change
+- Updated `lib/audio/mms_ebook_repository.dart`.
+- Gutenberg download now checks the final response URL remains HTTPS on the two explicitly allowed Gutenberg hosts before accepting content.
+- Enforced a 10 MiB maximum book text size for Gutenberg and Wikisource downloads.
+- Persisted-download enumeration and `readText` now verify files remain inside MMS's private `mms_ebooks` directory, exist, and stay within the size limit; malformed/tampered preference paths are not opened.
+- Source commit: `505bf7f59b498d7a1e1b5da2fbe7f7dea192771a`.
+- Status: SOURCE IMPLEMENTED / COMMITTED; NOT formatted, analyzed, tested, built or device-verified. No app code was executed.
+
+### Remaining eBook work
+- This hardening does not complete the full eBook requirement. Verify real catalogue metadata/editions/rights, chapter discovery, exact narration progress and cross-screen Now Listening behavior, long-book chunk generation/merge, natural voice availability, and screen-off/timer behavior against the master acceptance criteria.
+- Do not claim expressive human-like dialogue casting: the inspected provider API path is one voice per generation and the master explicitly records multi-voice casting as not implemented.
+- No user API key was present in this source review; cloud narration availability and charges require the user's own explicit key/consent.
+
+### Other confirmed blockers unchanged
+- Hey Joy remains a visible push-to-talk implementation using short `speech_to_text` sessions; no true offline wake engine or microphone foreground service is integrated.
+- Scenic GIF manifest remains empty; renderer has preload + 900 ms AnimatedSwitcher only when licensed GIF assets exist.
+- All Site Hub remains a safe WebView gateway; the full internal video player/Standard-Cinema-3D Spatial modes remain unimplemented.
+- No formatter, analyzer, tests, Gradle/Flutter build, APK or device verification was run, respecting the current execution restriction.

@@ -38,3 +38,9 @@ This file records scope only; it does not prove any included feature is implemen
 - After coding is complete and the user authorizes verification, the total build/test budget is at most **six attempts**. Record every attempt; never exceed six.
 - No Flutter analysis, tests, Gradle builds, APK/AAB builds or CI have been authorized yet. Current verification-attempt count: **0 of 6**.
 - Source edits and commits may continue. Never claim build/test/device verification without evidence.
+
+
+## User re-enabled eBooks and Night Radio — 2026-12-02 (latest)
+The user explicitly reversed the earlier eBook exclusion and said to build the eBook experience now. The eBook catalogue, in-app download/read flow, multilingual narration and Night Radio are back in scope. The Home eBook gateway must open MindSpaceScreen; do not label it excluded.
+Narration requirement: avoid robotic word-by-word TTS. Prefer sentence-aware, expressive storytelling with punctuation-sensitive pauses, Bengali (bn-BD), Hindi (hi-IN), and English (en-US), optional gentle ambience, adjustable narration speed, pause/resume, and sleep timer. Offline quality and language availability depend on the Android speech engine/installed voice; never claim a neural voice or premium human-like quality unless a real licensed model/voice is bundled and verified. Keep any online neural narration optional and clearly disclosed; do not silently upload book text.
+Current implementation stage: sentence-aware offline TTS wrapper and reader integration have been added, but full catalogue-to-reader text wiring and real-device voice quality checks remain outstanding. No build, test, CI or APK has been run; the six-attempt limit remains 0/6.

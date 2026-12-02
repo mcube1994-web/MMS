@@ -160,7 +160,15 @@ class MmsPlaybackBridge {
     return Duration(milliseconds: milliseconds?.toInt() ?? 5000);
   }
   Future<Duration> setSleepTimer(Duration duration) async {
-    final minutes = (duration.inMinutes).clamp(5, 120).toInt();
+    if (duration < const Duration(minutes: 15) ||
+        duration > const Duration(minutes: 120)) {
+      throw ArgumentError.value(
+        duration,
+        'duration',
+        'Sleep timer must be between 15 and 120 minutes.',
+      );
+    }
+    final minutes = duration.inMinutes;
     final remaining = await _channel.invokeMethod<num>(
       'setSleepTimer', <String, int>{'minutes': minutes},
     );

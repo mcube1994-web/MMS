@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../widgets/mms_in_app_quick_bubble.dart';
 
 const _bubbleInk = Color(0xFFF9F7FF);
 const _bubbleMuted = Color(0xFFD7D7F2);
@@ -32,6 +33,7 @@ class _QuickBubbleSettingsScreenState extends State<QuickBubbleSettingsScreen> {
   Future<void> _setEnabled(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('mms_in_app_quick_bubble', value);
+    mmsQuickBubbleEnabled.value = value;
     if (mounted) setState(() => _enabled = value);
   }
 

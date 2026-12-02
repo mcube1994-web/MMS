@@ -210,12 +210,14 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
           .expand((provider) => provider.tracks)
           .where((item) => item.isPlayable)
           .toList();
-      final index = playable.indexWhere((item) =>
+      var index = playable.indexWhere((item) =>
           item.provider == track.provider && item.id == track.id);
+      // Saved Favorites/History remain playable even after a new search replaces
+      // the discovery results. Keep the selected saved track in the new queue.
       if (index < 0) {
-        throw StateError('This track is no longer in the active search results.');
+        playable.insert(0, track);
+        index = 0;
       }
-      await _recordRecentlyPlayed(track);
       await _player.setQueue(
         playable.map((item) => MmsTrack(
           uri: item.streamUrl!,
@@ -227,6 +229,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
         )).toList(),
         startIndex: index,
       );
+      await _recordRecentlyPlayed(track);
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => const NowPlayingScreen(),

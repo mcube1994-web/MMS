@@ -140,7 +140,7 @@ class MmsPlaybackBridge {
         'volume': volume.clamp(0.0, 1.0).toDouble(),
       });
   Future<Duration> setSleepTimer(Duration duration) async {
-    final minutes = (duration.inMinutes).clamp(15, 120).toInt();
+    final minutes = (duration.inMinutes).clamp(10, 120).toInt();
     final remaining = await _channel.invokeMethod<num>(
       'setSleepTimer', <String, int>{'minutes': minutes},
     );

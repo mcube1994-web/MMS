@@ -262,6 +262,12 @@ class MmsPlaybackService : MediaSessionService() {
 
     private fun beginCrossfade(active: ExoPlayer, standby: ExoPlayer) {
         if (crossfading || !preloading || standby.playbackState != Player.STATE_READY) return
+        if (!active.isPlaying && pausedAtItemEnd) {
+            standby.volume = masterVolume
+            standby.play()
+            finishCrossfade(active, standby)
+            return
+        }
         crossfading = true
         fadeStartMs = SystemClock.elapsedRealtime()
         val remaining = (active.duration - active.currentPosition).coerceAtLeast(0L)

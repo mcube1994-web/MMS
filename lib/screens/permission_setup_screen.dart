@@ -26,9 +26,6 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
   ];
 
   Future<MmsPermissionResult> _requestLocation() async {
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      throw StateError('Location Services are off. You can enable them later in Settings.');
-    }
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();

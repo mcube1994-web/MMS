@@ -12,6 +12,9 @@ import android.media.audiofx.Visualizer
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Virtualizer
 import android.media.audiofx.LoudnessEnhancer
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -48,6 +51,9 @@ class MainActivity : FlutterActivity() {
     private val libraryChannelName = "com.mms/library"
     private var pendingLibraryResult: MethodChannel.Result? = null
     private val analyzer = AudioFeatureAnalyzer()
+    private var audioOutputEvents: EventChannel.EventSink? = null
+    private var audioDeviceCallback: AudioDeviceCallback? = null
+    private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private var outputVisualizer: Visualizer? = null
     private var equalizer: Equalizer? = null
     private var environmentBass: BassBoost? = null
@@ -87,6 +93,35 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/audio_output")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getStatus" -> result.success(currentAudioOutputStatus())
+                    else -> result.notImplemented()
+                }
+            }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/audio_output_events")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    audioOutputEvents = events
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audioDeviceCallback == null) {
+                        audioDeviceCallback = object : AudioDeviceCallback() {
+                            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                                audioOutputEvents?.success(currentAudioOutputStatus())
+                            }
+                            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+                                audioOutputEvents?.success(currentAudioOutputStatus())
+                            }
+                        }.also { audioManager.registerAudioDeviceCallback(it, mainThreadHandler) }
+                    }
+                    audioOutputEvents?.success(currentAudioOutputStatus())
+                }
+                override fun onCancel(arguments: Any?) {
+                    audioOutputEvents = null
+                }
+            })
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/equalizer")
             .setMethodCallHandler { call, result ->
@@ -550,6 +585,63 @@ class MainActivity : FlutterActivity() {
         return tracks
     }
 
+    private fun currentAudioOutputStatus(): Map<String, Any> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return mapOf("kind" to "unknown", "label" to "Audio output", "stereo" to false, "channels" to 1)
+        }
+        val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
+        val external = outputs.filter { device ->
+            device.type != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER &&
+                device.type != AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+        }
+        val selected = external.firstOrNull { it.type in setOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+        ) } ?: outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        if (selected == null) {
+            return mapOf("kind" to "unknown", "label" to "Audio output unavailable", "stereo" to false, "channels" to 1)
+        }
+        val type = selected.type
+        val kind = when (type) {
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "wired_headphones"
+            AudioDeviceInfo.TYPE_USB_HEADSET -> "usb_headset"
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "bluetooth_headphones"
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "bluetooth_call_audio"
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "built_in_speaker"
+            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "earpiece"
+            else -> "external_audio"
+        }
+        val reportedChannels = selected.channelCounts.maxOrNull() ?: 0
+        val stereo = when (type) {
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> reportedChannels >= 2
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> false
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> reportedChannels == 0 || reportedChannels >= 2
+            else -> reportedChannels >= 2
+        }
+        val label = when (kind) {
+            "wired_headphones" -> "Wired headphones"
+            "usb_headset" -> "USB headset"
+            "bluetooth_headphones" -> "Bluetooth audio"
+            "bluetooth_call_audio" -> "Bluetooth call audio"
+            "built_in_speaker" -> "Phone speaker"
+            "earpiece" -> "Phone earpiece"
+            else -> "External audio"
+        }
+        return mapOf(
+            "kind" to kind,
+            "label" to label,
+            "stereo" to stereo,
+            "channels" to if (stereo) 2 else 1,
+            "deviceId" to selected.id
+        )
+    }
+
     private fun publishPlaybackState(player: Player) {
         if (player.isPlaying) startOutputVisualizer() else stopOutputVisualizer()
         latestPlaybackState = mapOf(
@@ -606,6 +698,12 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            audioDeviceCallback?.let { runCatching { audioManager.unregisterAudioDeviceCallback(it) } }
+        }
+        audioDeviceCallback = null
+        audioOutputEvents = null
+
         // Mark the Activity unavailable before releasing resources so delayed
         // MediaController callbacks cannot attach listeners or touch a dead UI.
         activityDestroyed = true

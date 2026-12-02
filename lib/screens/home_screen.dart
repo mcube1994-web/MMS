@@ -13,7 +13,6 @@ import 'movie_browser_screen.dart';
 import '../audio/mms_playback_bridge.dart';
 import '../audio/mms_equalizer_bridge.dart';
 import '../audio/mms_downloads_bridge.dart';
-import '../widgets/mms_in_app_quick_bubble.dart';
 import '../background/scenic_city_location.dart';
 import '../background/mms_global_wallpaper.dart';
 import 'visualizer_prototype_screen.dart';
@@ -108,7 +107,6 @@ class _HomeScreenState extends State<HomeScreen> {
               _LibraryScreen(initialTab: libraryInitialTab),
             ]),
           ),
-          MmsInAppQuickBubble(onOpen: _openQuickDestination),
         ]),
         bottomNavigationBar: _Dock(
           selected: tab,

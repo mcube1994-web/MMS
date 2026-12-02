@@ -2652,3 +2652,10 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Manual push-to-talk remains the supported interaction. This is not an always-on background wake-word service and must not be described as one.
 - Source commit: `bfcc5817944d9a302560d5ad0cc65d4e879f5190`.
 - Source-only change. No permission prompt, microphone capture, speech recognition, formatter, analyzer, test, build or device verification was run in this session.
+
+
+## 70. Critical Online Music source cleanup (2026-12-02)
+- Inspection found `lib/audio/streaming_aggregator_repository.dart` contained a duplicated second repository implementation appended after the first class, including an orphaned fragment (`caseSensitive`) and an obsolete 90-second minimum. This made the Dart source structurally invalid and meant the later duplicate contradicted the 120-second requirement.
+- Removed the entire malformed duplicate tail, retaining the first complete implementation with Audius/Internet Archive discovery and the 120-second minimum. File reduced from 607 lines to 343 lines.
+- Source commit: `bebc9c4b88c4d93f8c8f5657492bcc52c04c23cb`.
+- This was a source inspection/edit only. No Dart formatter, analyzer or compilation was run, so syntax/build validity is not yet confirmed.

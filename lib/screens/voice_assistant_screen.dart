@@ -104,7 +104,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
     final wakeIndex = wakeAt >= 0 ? wakeAt : bengaliWakeAt;
     if (wakeIndex >= 0) {
       final wakeLength = wakeAt >= 0 ? 7 : 'হে জয়'.length;
-      final command = raw.substring(wakeIndex + wakeLength).replaceFirst(RegExp(r'^[,.:;\\s]+'), '').trim();
+      final command = raw.substring(wakeIndex + wakeLength).replaceFirst(RegExp(r'^[,.:;\s]+'), '').trim();
       if (mounted) setState(() => _message = 'Yes bro.');
       try {
         await _tts.awaitSpeakCompletion(true);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../audio/mms_playback_bridge.dart';
 import 'equalizer_screen.dart';
@@ -16,6 +17,8 @@ class NowPlayingScreen extends StatefulWidget {
 
 class _NowPlayingScreenState extends State<NowPlayingScreen> {
   final MmsPlaybackBridge _player = MmsPlaybackBridge();
+  final MmsLibraryBridge _library = MmsLibraryBridge();
+  final Map<String, Future<Uint8List?>> _localArtworkCache = {};
   late final Stream<MmsPlaybackState> _playbackState = _player.playbackState;
   Timer? _sleepCountdown;
   Duration? _sleepRemaining;
@@ -101,18 +104,22 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
   Widget _artwork(String? raw) {
     final uri = Uri.tryParse(raw ?? '');
-    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
-      return _fallbackArtwork();
+    if (uri == null) return _fallbackArtwork();
+    if (uri.scheme == 'content' && uri.authority == 'media') {
+      final future = _localArtworkCache.putIfAbsent(raw!, () => _library.loadArtwork(raw));
+      return FutureBuilder<Uint8List?>(
+        future: future,
+        builder: (context, snapshot) => snapshot.hasData
+            ? Image.memory(snapshot.data!, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _fallbackArtwork())
+            : _fallbackArtwork(),
+      );
     }
+    if (uri.scheme != 'https' || uri.userInfo.isNotEmpty) return _fallbackArtwork();
     return Image.network(raw!, fit: BoxFit.cover,
       errorBuilder: (_, __, ___) => _fallbackArtwork(),
       loadingBuilder: (context, child, progress) => progress == null
-          ? child : Container(
-              decoration: const BoxDecoration(gradient: LinearGradient(
-                colors: [Color(0xFF343B78), Color(0xFF171C3C), Color(0xFF442B67)],
-              )),
-              child: _fallbackArtwork(),
-            ),
+          ? child : _fallbackArtwork(),
     );
   }
 

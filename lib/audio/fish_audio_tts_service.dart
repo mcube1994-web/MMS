@@ -23,7 +23,7 @@ class FishAudioTtsService {
 
   Future<void> saveApiKey(String value) async {
     final key = value.trim();
-    if (key.length < 12 || key.contains(RegExp(r'\\s'))) {
+    if (key.length < 12 || key.contains(RegExp(r'\s'))) {
       throw const FormatException('Enter a valid Fish Audio API key.');
     }
     await _secure.write(key: _keyName, value: key);
@@ -37,7 +37,7 @@ class FishAudioTtsService {
       await _secure.delete(key: _voiceName);
       return;
     }
-    if (id.length > 160 || id.contains(RegExp(r'\\s'))) {
+    if (id.length > 160 || id.contains(RegExp(r'\s'))) {
       throw const FormatException('Enter a valid Fish Audio voice/model ID.');
     }
     await _secure.write(key: _voiceName, value: id);
@@ -84,7 +84,7 @@ class FishAudioTtsService {
 
   List<String> splitBookText(String text) {
     const maxChunkBytes = 18000;
-    final normalized = text.replaceAll(RegExp(r'\\r\\n?'), '\\n').trim();
+    final normalized = text.replaceAll(RegExp(r'\r\n?'), '\n').trim();
     if (normalized.isEmpty) {
       throw const FormatException('There is no readable text to narrate.');
     }
@@ -98,17 +98,17 @@ class FishAudioTtsService {
     }
 
     for (final paragraph in normalized
-        .split(RegExp(r'\\n{2,}'))
+        .split(RegExp(r'\n{2,}'))
         .map((part) => part.trim())
         .where((part) => part.isNotEmpty)) {
       final sentences = paragraph
-          .split(RegExp(r'(?<=[.!?।॥…])\\s+'))
+          .split(RegExp(r'(?<=[.!?।॥…])\s+'))
           .where((part) => part.trim().isNotEmpty);
       for (final sentence in sentences) {
         if (utf8.encode(sentence).length > maxChunkBytes) {
           flush();
           var piece = '';
-          for (final word in sentence.split(RegExp(r'\\s+'))) {
+          for (final word in sentence.split(RegExp(r'\s+'))) {
             if (utf8.encode(word).length > maxChunkBytes) {
               throw const FormatException('A single text token is too long to narrate.');
             }
@@ -133,7 +133,7 @@ class FishAudioTtsService {
         }
       }
       if (current.isNotEmpty) {
-        final withParagraphBreak = '$current\\n\\n';
+        final withParagraphBreak = '$current\n\n';
         if (utf8.encode(withParagraphBreak).length <= maxChunkBytes) {
           current = withParagraphBreak;
         } else {
@@ -149,7 +149,6 @@ class FishAudioTtsService {
   }
 
   Future<File> _generatePart({
-    required String title,
     required String text,
     required String referenceId,
     required String locale,
@@ -229,7 +228,6 @@ class FishAudioTtsService {
       final part = chunks[i];
       onPartProgress?.call(i + 1, chunks.length);
       final cached = await cachedNarration(
-        title: partTitle,
         text: part,
         voice: referenceId,
         locale: locale,

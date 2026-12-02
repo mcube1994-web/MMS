@@ -138,7 +138,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    backgroundColor: const Color(0xFF151A38),
+    backgroundColor: Colors.transparent,
     appBar: AppBar(backgroundColor: Colors.transparent,foregroundColor:_eqInk,elevation:0,title:const Text('MMS PRO AUDIO EQ',style:TextStyle(fontSize:13,letterSpacing:1.3,fontWeight:FontWeight.w800))),
     body: SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
       Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xFF524E9B),Color(0xFF252D60)]),border:Border.all(color:Colors.white24)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[

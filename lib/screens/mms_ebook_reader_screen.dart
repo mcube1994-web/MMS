@@ -26,7 +26,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   String _language = 'en-US', _sound = 'rain';
   String _selectedVoiceId = '';
   bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false;
-  String _generationStatus = '', _resolvedVoiceName = '';
+  String _generationStatus = '';
   int _sleepMinutes = 0;
   double _fontSize = 18, _volume = .10, _narrationVolume = .92, _narrationSpeed = .86;
 

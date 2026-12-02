@@ -2165,3 +2165,40 @@ Where supported by the player engine, source and device: play/pause; seek and bu
 - Support lock-screen playback launch for both music and book narration, subject to Android's lock-screen, notification, microphone and foreground-service restrictions. Do not bypass the device lock, expose private library contents on a locked display, or unlock/navigate the handset on the user's behalf. Keep lock-screen metadata privacy-conscious and respect the user's sensitive-notification settings.
 - If Android does not allow a pre-existing notification action or background voice activation in a particular state/device, provide the nearest compliant fallback (e.g. media notification after the user starts MMS once, lock-screen media controls for an active session, or manual voice action); explain the limitation instead of faking a lock-screen launch.
 - Acceptance test: with the phone locked and MMS not currently playing, invoke the supported lock-screen action / Hey Joy command and verify the selected music or book narration actually begins; verify media metadata, audio focus, notification controls, timer and saved position stay synchronized. Test Android 11+ and target devices separately.
+
+
+## 52. First-launch permission onboarding — location, offline music access, microphone and notifications (2026-12-02)
+
+**Latest user instruction:** When MMS is opened for the first time, it must request the four permission groups needed for the agreed initial experience: Location, internal music/storage access, Microphone and Notifications. Present a clear, polished permission setup flow at app launch, explain why each permission is needed, and request the actual Android runtime permission(s) in a user-understandable sequence.
+
+### Required permission groups and purpose
+1. **Location** — used to determine local conditions/time context for the global weather-aware animated wallpaper. Request only the location precision actually needed; approximate location should be preferred when sufficient for weather/scene selection. Do not block MMS if permission is denied.
+2. **Offline music / device media access** — used to scan and display audio files already stored on the device and build the Offline Song library. Use the Android-version-appropriate media/audio permission (for example, READ_EXTERNAL_STORAGE on applicable older Android versions and READ_MEDIA_AUDIO on Android 13+). Do not request MANAGE_EXTERNAL_STORAGE / all-files access merely to scan music.
+3. **Microphone** — required for the opt-in Hey Joy voice-control feature. Explain that the microphone is used for voice commands/wake-word operation only when the user enables the feature. Do not silently record, upload ambient audio or claim background wake-word operation where Android restrictions prevent it. If the user denies permission, keep manual controls available.
+4. **Notifications** — used for playback/media notifications, lock-screen media controls and visible foreground-service status for permitted background playback/voice operation. Request POST_NOTIFICATIONS on Android 13+ where applicable; handle older Android versions according to platform behavior.
+
+### First-launch flow and behavior
+- On first app launch, show a dedicated MMS Permission Setup screen before entering the main Home experience. Keep the premium transparent crystal-glass visual identity; do not introduce pink/purple blur styling.
+- Explain each permission in plain language with a clear reason and an explicit Continue/Allow action. Then invoke Android's native permission prompt for that permission group. Do not imitate Android system dialogs.
+- Request permissions sequentially rather than attempting to display multiple native prompts simultaneously. The user explicitly wants these four groups introduced at opening; do not silently defer the whole permission flow until unrelated feature screens.
+- Distinguish **not yet asked**, **granted**, **denied**, and **permanently denied / requires Settings** states. Do not loop repeatedly or pressure the user after denial.
+- If a permission is denied, continue into MMS wherever possible and show a clear, non-blocking explanation of the affected feature plus a route to Android Settings when appropriate:
+  - no location: use cached/manual/neutral wallpaper scene and local time;
+  - no media access: Offline Song cannot scan device audio, but Online Song and other permitted app areas remain available;
+  - no microphone: Hey Joy voice activation is unavailable; manual playback/navigation remains available;
+  - no notifications: playback may continue only within platform limits, but notification/lock-screen/foreground-service visibility may be limited; explain the exact limitation.
+- Persist completion/onboarding state so the setup screen is not shown on every launch. Provide a Settings > Permissions area to review and request permissions later.
+- Respect Android 11–16 permission differences, one-time/approximate location choices, notification runtime permission behavior, microphone privacy indicators, and foreground-service restrictions. Never bypass system permission controls.
+- Avoid asking for broader permissions than the stated functions need. Do not request contacts, camera, phone, SMS, all-files access or unrelated permissions as part of this four-item setup.
+- Permission grants are not proof that the associated features work; each feature still needs implementation and Android-version/device testing.
+
+### Acceptance criteria
+- Fresh install and first launch display the MMS Permission Setup screen.
+- Location, audio/media access, microphone and notifications are explained and requested in a clear sequential flow using real Android permission prompts.
+- Granting all four allows the relevant feature paths to proceed.
+- Denying each permission independently does not crash or trap the user; the stated fallback is shown and unrelated app areas remain accessible.
+- Permanent denial routes to the appropriate Android Settings guidance without repeated prompt loops.
+- Relaunch does not repeat completed onboarding unnecessarily; permission revocation in Android Settings is detected and handled.
+- Test Android 11, 12, 13, 14, 15 and 16 permission behavior on real/emulated devices where available.
+- **Status: SPECIFIED only.** This requirement has been documented; no source implementation, tests, APK build or device verification is claimed here. The user's restriction against running code/builds/tests remains in force until explicitly authorized.
+

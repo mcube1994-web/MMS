@@ -1,13 +1,18 @@
 package com.mms.mms
 
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
+import kotlin.math.cos
+import kotlin.math.sin
 
 @OptIn(UnstableApi::class)
 class MmsPlaybackService : MediaSessionService() {
@@ -15,14 +20,61 @@ class MmsPlaybackService : MediaSessionService() {
         @Volatile var currentAudioSessionId: Int = 0
         @Volatile internal var notificationProvider: MmsMediaNotificationProvider? = null
         @Volatile private var serviceInstance: MmsPlaybackService? = null
-        internal fun scheduleSleepTimer(minutes: Int): Long? = serviceInstance?.scheduleSleepTimerInternal(minutes)
+
+        internal fun scheduleSleepTimer(minutes: Int): Long? =
+            serviceInstance?.scheduleSleepTimerInternal(minutes)
         internal fun cancelSleepTimer() { serviceInstance?.cancelSleepTimerInternal() }
-        internal fun sleepTimerRemainingMs(): Long = serviceInstance?.sleepTimerRemainingMsInternal() ?: 0L
+        internal fun sleepTimerRemainingMs(): Long =
+            serviceInstance?.sleepTimerRemainingMsInternal() ?: 0L
+        internal fun setMasterVolume(volume: Float) {
+            serviceInstance?.setMasterVolumeInternal(volume)
+        }
+        internal fun setCrossfadeDurationMs(durationMs: Long) {
+            serviceInstance?.setCrossfadeDurationInternal(durationMs)
+        }
     }
+
     private var mediaSession: MediaSession? = null
-    private val sleepTimerHandler = Handler(Looper.getMainLooper())
+    private var activePlayer: ExoPlayer? = null
+    private var standbyPlayer: ExoPlayer? = null
+    private val handler = Handler(Looper.getMainLooper())
     private var sleepTimerTask: Runnable? = null
     private var sleepTimerDeadlineMs = 0L
+    private var crossfadeDurationMs = 5_000L
+    private var masterVolume = 1f
+    private var preloading = false
+    private var preloadingIndex = C.INDEX_UNSET
+    private var crossfading = false
+    private var fadeStartMs = 0L
+    private var fadeLengthMs = 0L
+    private var fadeProgress = 0f
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            updateCrossfade()
+            handler.postDelayed(this, 200L)
+        }
+    }
+
+    private val fadeTicker = object : Runnable {
+        override fun run() {
+            if (!crossfading) return
+            val oldPlayer = activePlayer
+            val newPlayer = standbyPlayer
+            if (oldPlayer == null || newPlayer == null) {
+                cancelCrossfadeInternal()
+                return
+            }
+            val elapsed = (SystemClock.elapsedRealtime() - fadeStartMs).coerceAtLeast(0L)
+            fadeProgress = (elapsed.toFloat() / fadeLengthMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
+            applyCrossfadeVolumes(oldPlayer, newPlayer, fadeProgress)
+            if (fadeProgress >= 1f) {
+                finishCrossfade(oldPlayer, newPlayer)
+            } else {
+                handler.postDelayed(this, 40L)
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -30,35 +82,216 @@ class MmsPlaybackService : MediaSessionService() {
         val provider = MmsMediaNotificationProvider(this)
         notificationProvider = provider
         setMediaNotificationProvider(provider)
-        val player = ExoPlayer.Builder(this)
-            .setAudioAttributes(AudioAttributes.DEFAULT, true)
+
+        val primary = createPlayer(handleAudioFocus = true)
+        val secondary = createPlayer(handleAudioFocus = false)
+        secondary.setAudioSessionId(primary.audioSessionId)
+        primary.volume = masterVolume
+        secondary.volume = 0f
+        activePlayer = primary
+        standbyPlayer = secondary
+        currentAudioSessionId = primary.audioSessionId
+        attachPlayerListeners(primary)
+        attachPlayerListeners(secondary)
+        mediaSession = MediaSession.Builder(this, primary).build()
+        handler.post(ticker)
+    }
+
+    private fun createPlayer(handleAudioFocus: Boolean): ExoPlayer =
+        ExoPlayer.Builder(this)
+            .setAudioAttributes(AudioAttributes.DEFAULT, handleAudioFocus)
             .setHandleAudioBecomingNoisy(true)
             .build()
-        currentAudioSessionId = player.audioSessionId
-        mediaSession = MediaSession.Builder(this, player).build()
+
+    private fun attachPlayerListeners(player: ExoPlayer) {
+        player.addListener(object : Player.Listener {
+            override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                if (player === activePlayer && reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                    cancelCrossfadeInternal()
+                }
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int
+            ) {
+                if (player === activePlayer &&
+                    reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                    cancelCrossfadeInternal()
+                }
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (player === activePlayer && !playWhenReady &&
+                    reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
+                    crossfading) {
+                    cancelCrossfadeInternal()
+                }
+            }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                if (player === standbyPlayer && preloading) cancelCrossfadeInternal()
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (player === activePlayer && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                    cancelCrossfadeInternal()
+                }
+            }
+        })
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession
 
+    private fun updateCrossfade() {
+        val active = activePlayer ?: return
+        val standby = standbyPlayer ?: return
+        if (crossfadeDurationMs <= 0L || active.repeatMode == Player.REPEAT_MODE_ONE ||
+            !active.isPlaying || active.duration <= 0L || active.mediaItemCount < 2) {
+            if (!active.isPlaying && preloading && !crossfading) {
+                // If the current item ended while the next source was preparing,
+                // leave it paused until the standby player is ready.
+                if (standby.playbackState == Player.STATE_READY) beginCrossfade(active, standby)
+            }
+            return
+        }
+
+        val nextIndex = active.nextMediaItemIndex
+        if (nextIndex == C.INDEX_UNSET || nextIndex == active.currentMediaItemIndex) return
+        val remaining = (active.duration - active.currentPosition).coerceAtLeast(0L)
+
+        if (!preloading && remaining <= crossfadeDurationMs + 12_000L) {
+            prepareStandby(active, standby, nextIndex)
+        }
+        if (preloading && nextIndex == preloadingIndex &&
+            remaining <= crossfadeDurationMs && standby.playbackState == Player.STATE_READY) {
+            beginCrossfade(active, standby)
+        }
+    }
+
+    private fun prepareStandby(active: ExoPlayer, standby: ExoPlayer, nextIndex: Int) {
+        val queue = (0 until active.mediaItemCount).map { active.getMediaItemAt(it) }
+        if (nextIndex !in queue.indices) return
+        runCatching {
+            standby.stop()
+            standby.clearMediaItems()
+            standby.repeatMode = active.repeatMode
+            standby.shuffleModeEnabled = active.shuffleModeEnabled
+            standby.setAudioAttributes(AudioAttributes.DEFAULT, false)
+            standby.volume = 0f
+            standby.setMediaItems(queue, nextIndex, 0L)
+            standby.prepare()
+            active.pauseAtEndOfMediaItems = true
+            preloading = true
+            preloadingIndex = nextIndex
+        }.onFailure {
+            active.pauseAtEndOfMediaItems = false
+            preloading = false
+            preloadingIndex = C.INDEX_UNSET
+        }
+    }
+
+    private fun beginCrossfade(active: ExoPlayer, standby: ExoPlayer) {
+        if (crossfading || !preloading || standby.playbackState != Player.STATE_READY) return
+        crossfading = true
+        fadeStartMs = SystemClock.elapsedRealtime()
+        val remaining = (active.duration - active.currentPosition).coerceAtLeast(0L)
+        fadeLengthMs = minOf(crossfadeDurationMs, remaining.takeIf { it > 0L } ?: crossfadeDurationMs)
+            .coerceAtLeast(500L)
+        fadeProgress = 0f
+        standby.play()
+        handler.removeCallbacks(fadeTicker)
+        handler.post(fadeTicker)
+    }
+
+    private fun applyCrossfadeVolumes(oldPlayer: ExoPlayer, newPlayer: ExoPlayer, progress: Float) {
+        val angle = progress.coerceIn(0f, 1f) * (Math.PI.toFloat() / 2f)
+        oldPlayer.volume = masterVolume * cos(angle)
+        newPlayer.volume = masterVolume * sin(angle)
+    }
+
+    private fun finishCrossfade(oldPlayer: ExoPlayer, newPlayer: ExoPlayer) {
+        handler.removeCallbacks(fadeTicker)
+        oldPlayer.pause()
+        oldPlayer.volume = 0f
+        oldPlayer.pauseAtEndOfMediaItems = false
+        newPlayer.volume = masterVolume
+        newPlayer.pauseAtEndOfMediaItems = false
+        oldPlayer.setAudioAttributes(AudioAttributes.DEFAULT, false)
+        newPlayer.setAudioAttributes(AudioAttributes.DEFAULT, true)
+
+        activePlayer = newPlayer
+        standbyPlayer = oldPlayer
+        currentAudioSessionId = newPlayer.audioSessionId
+        mediaSession?.setPlayer(newPlayer)
+
+        runCatching {
+            oldPlayer.stop()
+            oldPlayer.clearMediaItems()
+            oldPlayer.volume = 0f
+        }
+        preloading = false
+        preloadingIndex = C.INDEX_UNSET
+        crossfading = false
+        fadeProgress = 0f
+    }
+
+    private fun cancelCrossfadeInternal() {
+        handler.removeCallbacks(fadeTicker)
+        val active = activePlayer
+        val standby = standbyPlayer
+        active?.pauseAtEndOfMediaItems = false
+        active?.volume = masterVolume
+        if (standby != null) {
+            runCatching {
+                standby.pause()
+                standby.stop()
+                standby.clearMediaItems()
+                standby.volume = 0f
+                standby.setAudioAttributes(AudioAttributes.DEFAULT, false)
+            }
+        }
+        preloading = false
+        preloadingIndex = C.INDEX_UNSET
+        crossfading = false
+        fadeProgress = 0f
+    }
+
+    private fun setMasterVolumeInternal(volume: Float) {
+        masterVolume = volume.coerceIn(0f, 1f)
+        val active = activePlayer ?: return
+        val standby = standbyPlayer ?: return
+        if (crossfading) applyCrossfadeVolumes(active, standby, fadeProgress)
+        else active.volume = masterVolume
+    }
+
+    private fun setCrossfadeDurationInternal(durationMs: Long) {
+        crossfadeDurationMs = durationMs.coerceIn(0L, 12_000L)
+        cancelCrossfadeInternal()
+    }
+
     private fun scheduleSleepTimerInternal(minutes: Int): Long? {
-        if (minutes !in 10..120 || mediaSession?.player?.isPlaying != true) return null
+        val active = activePlayer
+        if (minutes !in 10..120 || active?.isPlaying != true) return null
         cancelSleepTimerInternal()
         val durationMs = minutes * 60_000L
         sleepTimerDeadlineMs = SystemClock.elapsedRealtime() + durationMs
         val task = Runnable {
-            // Pause only: retain the current position and queue for later resume.
-            mediaSession?.player?.pause()
+            cancelCrossfadeInternal()
+            activePlayer?.pause()
+            standbyPlayer?.pause()
             sleepTimerTask = null
             sleepTimerDeadlineMs = 0L
         }
         sleepTimerTask = task
-        sleepTimerHandler.postDelayed(task, durationMs)
+        handler.postDelayed(task, durationMs)
         return durationMs
     }
 
     private fun cancelSleepTimerInternal() {
-        sleepTimerTask?.let { sleepTimerHandler.removeCallbacks(it) }
+        sleepTimerTask?.let { handler.removeCallbacks(it) }
         sleepTimerTask = null
         sleepTimerDeadlineMs = 0L
     }
@@ -67,11 +300,16 @@ class MmsPlaybackService : MediaSessionService() {
         (sleepTimerDeadlineMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
 
     override fun onDestroy() {
-        mediaSession?.run {
-            player.release()
-            release()
-        }
+        handler.removeCallbacks(ticker)
+        handler.removeCallbacks(fadeTicker)
+        mediaSession?.release()
         mediaSession = null
+        val active = activePlayer
+        val standby = standbyPlayer
+        activePlayer = null
+        standbyPlayer = null
+        runCatching { active?.release() }
+        if (standby !== active) runCatching { standby?.release() }
         cancelSleepTimerInternal()
         currentAudioSessionId = 0
         notificationProvider = null

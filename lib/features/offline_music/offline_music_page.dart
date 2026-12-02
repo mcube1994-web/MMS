@@ -127,11 +127,11 @@ class _OfflineMusicPageState extends State<OfflineMusicPage> {
   Widget build(BuildContext context) {
     final songs = _visibleSongs;
     return Scaffold(
+      backgroundColor: Colors.transparent,
       extendBody: true,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const _AmbientBackdrop(),
           SafeArea(
             child: Column(
               children: [

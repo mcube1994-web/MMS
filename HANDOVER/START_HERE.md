@@ -81,3 +81,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Provide genuine lock-screen media notification Play/Resume where Android permits. Hey Joy must be able to accept “play music”, “play my last song”, “play my book” and “start Night Radio” while locked after the exact “Yes bro.” acknowledgement. Resolve only a clear selected/queued item; ask if ambiguous.
 - Respect Android notification, background microphone, foreground-service and device-lock privacy rules. Do not bypass the lock or fake unsupported launch controls. Provide a compliant fallback when a device/OS blocks background launch.
 - Full detail and acceptance test are in Section 49.4 of the canonical master. SPECIFIED only; no implementation/device verification claimed. No-code-execution restriction remains active.
+
+
+## Latest visualizer and delivery planning update (2026-12-02)
+- User wants a broad visualizer preset library comparable in breadth to Vizz FM. Do not copy/steal Vizz FM proprietary presets, code, shaders, artwork, names or exact parameter data. Build an original MMS library: 10 genuinely distinct visualizer worlds and 30 meaningfully distinct presets, with real FFT/audio-driven behavior and original assets/parameters. Integrate a licensed pack only if its rights expressly allow it.
+- Full requirements and acceptance criteria are in Section 50 of the canonical master. Status is SPECIFIED only.
+- Planning estimate, not a promise: approximately 6–12 months for a small experienced 3–5 person team to deliver the complete specified production-quality scope; a solo part-time developer could take 12–24+ months. A narrower phased first release can be scheduled earlier after a non-executing repository audit. APK build and device QA are separate milestones.
+- The user's no-code-execution restriction remains active: do not run project code, tests, Flutter/Gradle builds, APK/AAB builds or CI until explicitly authorized.

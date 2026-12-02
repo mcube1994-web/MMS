@@ -142,3 +142,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Source commits: `28d2c46` (provider 120-second filter), `6a6d015` (saved collection filter), `5e827b6` (Movie → All Site Hub WebView).
 - Do not scrape cracked/private endpoints, bypass DRM, authentication, subscriptions, ads or provider restrictions. No claims of verified playback or downloads without evidence.
 - Source-only edits; no formatter, analyzer, tests, build, APK or device verification. The previously recorded explicit no-execution instruction remains until the user explicitly authorizes execution. No separate G2F-server dependency is required.
+
+
+## Latest wallpaper and scope implementation updates (2026-12-02)
+- Wallpaper dayparts are now exactly midnight, morning, noon, afternoon, evening and night. Source commits: `18731417` and `a17010b`.
+- The scenic GIF manifest is still empty; only the animated painter fallback exists until licensed GIF assets and manifest records are committed. This remains an open implementation item.
+- Online Music and Movie scope update is recorded above: minimum 120-second tracks; Movie gateway opens the supplied All Site Hub URL in-app.
+- No G2F-server dependency exists. The previously recorded explicit no-code-execution restriction remains until the user explicitly authorizes execution.
+- Latest source commits: `28d2c46`, `6a6d015`, `5e827b6`, `1873141`, `a17010b`. All source-only; no tests/build/device verification.

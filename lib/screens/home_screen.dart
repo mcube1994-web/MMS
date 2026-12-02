@@ -813,7 +813,7 @@ class _LibraryScreenState extends State<_LibraryScreen> {
         style: const TextStyle(color: muted, fontSize: 10)),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(tooltip: 'Add to playlist', onPressed: () => addTrackToPlaylist(track), icon: const Icon(Icons.playlist_add_rounded, color: ink, size: 20)),
-        Text(NowPlayingScreen._format(track.duration),
+        Text(NowPlayingScreen.formatDuration(track.duration),
         style: const TextStyle(color: muted, fontSize: 10)),
       ]),
     ));

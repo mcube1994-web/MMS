@@ -22,10 +22,10 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
     final typed = _search.text.trim();
     if (typed.isNotEmpty) return typed;
     return switch (_genre) {
-      'Mystery' => _language == 'en' ? 'Sherlock Holmes mystery detective' : (_language == 'bn' ? 'রহস্য গোয়েন্দা গল্প' : 'रहस्य जासूसी कहानी'),
+      'Mystery' => _language == 'en' ? 'Sherlock Holmes' : (_language == 'bn' ? 'রহস্য OR গোয়েন্দা OR উপন্যাস' : 'रहस्य OR जासूसी OR कहानी'),
       'Adventure' => _language == 'en' ? 'adventure stories' : (_language == 'bn' ? 'অভিযান গল্প' : 'साहसिक कथा'),
       'Classics' => _language == 'en' ? 'classic literature' : (_language == 'bn' ? 'উপন্যাস সাহিত্য' : 'क्लासिक साहित्य'),
-      'Mythology' => _language == 'en' ? 'mythology epic' : (_language == 'bn' ? 'মহাভারত রামায়ণ পুরাণ' : 'महाभारत रामायण पुराण'),
+      'Mythology' => _language == 'en' ? 'Mahabharata Ramayana' : (_language == 'bn' ? 'মহাভারত OR রামায়ণ OR পুরাণ' : 'महाभारत OR रामायण OR पुराण'),
       _ => _language == 'en' ? 'poetry' : (_language == 'bn' ? 'কবিতা' : 'कविता'),
     };
   }

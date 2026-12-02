@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:just_audio/just_audio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../audio/mms_ebook_repository.dart';
 import '../audio/notevibes_tts_service.dart';
 import '../audio/mms_playback_bridge.dart';
@@ -39,6 +40,8 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
   Future<void> _prepare() async {
     try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('mms.ebooks.currentBookId', widget.book.id);
       await _loadSound();
       _playbackSubscription = _playback.playbackState.listen((state) {
         if (!mounted || state.title != widget.book.title) return;

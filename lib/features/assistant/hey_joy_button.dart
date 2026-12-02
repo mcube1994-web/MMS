@@ -1,9 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+/// Removes the wake phrase while preserving the actual command that follows it.
+/// Returns null when the utterance did not contain the wake phrase.
+String? commandAfterHeyJoy(String utterance) {
+  final normalized = utterance
+      .toLowerCase()
+      .trim()
+      .replaceAll(RegExp(r'[.!?]+$'), '')
+      .trim();
+  final match = RegExp(r'^hey\\s+joy(?:[,.!?]\\s*|\\s+|$)').firstMatch(normalized);
+  if (match == null) return null;
+  return normalized.substring(match.end).trim();
+}
+
 class HeyJoyButton extends StatefulWidget {
   const HeyJoyButton({super.key, this.onCommand});
   final Future<String?> Function(String command)? onCommand;
+
   @override
   State<HeyJoyButton> createState() => _HeyJoyButtonState();
 }
@@ -18,14 +32,26 @@ class _HeyJoyButtonState extends State<HeyJoyButton> {
       if (mounted) setState(() => listening = false);
       return;
     }
+
     final ok = await speech.initialize(
-      onStatus: (s) { if (mounted) setState(() => listening = s == 'listening'); },
-      onError: (_) { if (mounted) setState(() => listening = false); },
+      onStatus: (status) {
+        if (mounted) setState(() => listening = status == 'listening');
+      },
+      onError: (_) {
+        if (mounted) setState(() => listening = false);
+      },
     );
     if (!ok) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Microphone or speech recognition is unavailable.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Microphone or speech recognition is unavailable.'),
+          ),
+        );
+      }
       return;
     }
+
     if (mounted) setState(() => listening = true);
     await speech.listen(
       localeId: 'en_US',
@@ -33,17 +59,31 @@ class _HeyJoyButtonState extends State<HeyJoyButton> {
       pauseFor: const Duration(seconds: 2),
       onResult: (result) async {
         if (!result.finalResult || !mounted) return;
-        final command = result.recognizedWords.toLowerCase();
+
+        final recognized = result.recognizedWords.toLowerCase().trim();
+        final wakeCommand = commandAfterHeyJoy(recognized);
+        final command = wakeCommand ?? recognized;
         String reply;
-        if (command.contains('hey joy')) {
-          reply = 'Yes bro.';
+
+        if (wakeCommand != null && command.isEmpty) {
+          reply = 'Yes bro. What would you like me to do?';
+        } else if (command.contains('download') &&
+            command.contains('mahabharata')) {
+          reply = 'Mahabharata download is not available yet. I will not mark a book as downloaded until a complete, authorized edition is verified and saved.';
         } else if (widget.onCommand != null) {
+          // Pass the command after “Hey Joy”, so the wake phrase cannot swallow
+          // commands such as “Hey Joy, play” or “Hey Joy, pause”.
           reply = await widget.onCommand!(command) ?? 'Command received.';
-        } else if (command.contains('play')) {
+        } else if (command.contains('play') ||
+            command.contains('pause') ||
+            command.contains('next') ||
+            command.contains('previous') ||
+            command.contains('stop')) {
           reply = 'Open Online Music to control playback with Joy.';
         } else {
           reply = 'I heard: ${result.recognizedWords}. Open Online Music for playback commands.';
         }
+
         if (mounted) {
           setState(() => listening = false);
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
@@ -53,15 +93,21 @@ class _HeyJoyButtonState extends State<HeyJoyButton> {
   }
 
   @override
-  void dispose() { speech.stop(); super.dispose(); }
+  void dispose() {
+    speech.stop();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => FloatingActionButton.extended(
-    heroTag: 'hey-joy',
-    onPressed: listen,
-    backgroundColor: const Color(0xFF1D3550),
-    foregroundColor: Colors.white,
-    icon: Icon(listening ? Icons.mic : Icons.mic_none_rounded, color: const Color(0xFFE7CB93)),
-    label: Text(listening ? 'Joy is listening' : 'Hey Joy'),
-  );
+        heroTag: 'hey-joy',
+        onPressed: listen,
+        backgroundColor: const Color(0xFF1D3550),
+        foregroundColor: Colors.white,
+        icon: Icon(
+          listening ? Icons.mic : Icons.mic_none_rounded,
+          color: const Color(0xFFE7CB93),
+        ),
+        label: Text(listening ? 'Joy is listening' : 'Hey Joy'),
+      );
 }

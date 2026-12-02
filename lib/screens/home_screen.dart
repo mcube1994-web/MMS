@@ -964,7 +964,7 @@ class NowPlayingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final player = MmsPlaybackBridge();
     return Scaffold(
-      backgroundColor: const Color(0xFF8E9BE0),
+      backgroundColor: Colors.transparent,
       body: Stack(children: [
         const Positioned.fill(child: _Backdrop()),
         SafeArea(

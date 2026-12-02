@@ -157,3 +157,5 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Wallpaper painter palette follow-up: `bdb2bcd` aligns midnight/night with dark sky, stars and moonlight palettes instead of dawn colors.
 
 - Hey Joy consent fix: `bfcc581` defers speech-recognition initialization until the user taps the microphone. No always-on wake-word claim; source-only and not runtime-tested.
+
+- Critical Online Music cleanup: `bebc9c4` removed a duplicated malformed aggregator tail (including an orphaned code fragment and stale 90-second filter), retaining the first complete 120-second implementation. Source-only; analyzer/compile not run.

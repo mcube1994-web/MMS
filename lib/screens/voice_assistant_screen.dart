@@ -1,0 +1,232 @@
+import 'package:flutter/material.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+
+import '../audio/mms_playback_bridge.dart';
+import 'anime_browser_screen.dart';
+import 'equalizer_screen.dart';
+import 'movie_browser_screen.dart';
+import 'online_music_screen.dart';
+import 'sound_environment_screen.dart';
+import 'visualizer_prototype_screen.dart';
+
+class MmsVoiceAssistantScreen extends StatefulWidget {
+  const MmsVoiceAssistantScreen({super.key});
+  @override
+  State<MmsVoiceAssistantScreen> createState() => _MmsVoiceAssistantScreenState();
+}
+
+class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  final MmsPlaybackBridge _player = MmsPlaybackBridge();
+  bool _available = false;
+  bool _listening = false;
+  String _heard = '';
+  String _message = 'Tap the microphone and say a command.';
+
+  @override
+  void initState() {
+    super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    try {
+      final available = await _speech.initialize(
+        onStatus: (status) {
+          if (mounted) setState(() => _listening = status == 'listening');
+        },
+        onError: (error) {
+          if (mounted) setState(() {
+            _listening = false;
+            _message = 'Voice recognition: ${error.errorMsg}';
+          });
+        },
+      );
+      if (mounted) setState(() {
+        _available = available;
+        _message = available
+          ? 'Hey Joy is ready. Voice is processed by the device speech service.'
+          : 'Speech recognition is unavailable on this device.';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _message = 'Could not start speech recognition: $error');
+    }
+  }
+
+  Future<void> _toggleListening() async {
+    if (!_available) {
+      await _initialize();
+      return;
+    }
+    if (_listening) {
+      await _speech.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+    setState(() {
+      _heard = '';
+      _message = 'Listening…';
+      _listening = true;
+    });
+    await _speech.listen(
+      listenFor: const Duration(seconds: 12),
+      pauseFor: const Duration(seconds: 3),
+      onResult: (result) {
+        if (!mounted) return;
+        setState(() => _heard = result.recognizedWords);
+        if (result.finalResult) {
+          setState(() => _listening = false);
+          _speech.stop();
+          _runCommand(result.recognizedWords);
+        }
+      },
+    );
+  }
+
+  Future<void> _runCommand(String raw) async {
+    final command = raw.trim().toLowerCase();
+    if (command.isEmpty) return;
+    setState(() => _message = 'Command: $raw');
+    if (command == 'pause' || command.contains('pause music') || command.contains('stop music')) {
+      await _player.pause();
+      _feedback('Playback paused.');
+      return;
+    }
+    if (command == 'resume' || command.contains('continue music') || command.contains('play music')) {
+      if (command == 'play music' || command == 'open music') {
+        _open(const MmsOnlineMusicScreen());
+      } else {
+        await _player.resume();
+        _feedback('Playback resumed.');
+      }
+      return;
+    }
+    if (command.contains('next song') || command == 'next') {
+      await _player.next();
+      _feedback('Skipped to the next track.');
+      return;
+    }
+    if (command.contains('previous song') || command == 'previous') {
+      await _player.previous();
+      _feedback('Returned to the previous track.');
+      return;
+    }
+    if (command.startsWith('play ')) {
+      final query = raw.trim().substring(5).trim();
+      if (query.isNotEmpty) {
+        _open(MmsOnlineMusicScreen(initialQuery: query));
+        _feedback('Searching for $query. Choose a playable result to start it.');
+        return;
+      }
+    }
+    if (command.contains('open movie') || command.contains('movies')) {
+      _open(const MovieBrowserScreen()); return;
+    }
+    if (command.contains('anime')) { _open(const AnimeBrowserScreen()); return; }
+    if (command.contains('visualizer')) { _open(const VisualizerPrototypeScreen()); return; }
+    if (command.contains('equalizer')) { _open(const MmsEqualizerScreen()); return; }
+    if (command.contains('sound environment') || command.contains('surround')) {
+      _open(const MmsSoundEnvironmentScreen()); return;
+    }
+    _feedback('I did not recognise that command. Try “play [song name]”, “pause”, “next song”, “open movies” or “open visualizer”.');
+  }
+
+  void _open(Widget page) {
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  void _feedback(String message) {
+    if (mounted) setState(() => _message = message);
+  }
+
+  @override
+  void dispose() {
+    _speech.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF11152D),
+    appBar: AppBar(
+      backgroundColor: Colors.transparent,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      title: const Text('HEY JOY · VOICE ASSISTANT',
+        style: TextStyle(fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+    ),
+    body: SafeArea(child: ListView(
+      padding: const EdgeInsets.all(22),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [Color(0xFF514C91), Color(0xFF202A52), Color(0xFF14213C)]),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Column(children: [
+            const Icon(Icons.graphic_eq_rounded, color: Color(0xFF9FEAFF), size: 44),
+            const SizedBox(height: 14),
+            const Text('How can I help?', style: TextStyle(
+              color: Colors.white, fontSize: 23, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Text(_message, textAlign: TextAlign.center,
+              style: const TextStyle(color: Color(0xFFDCE0FF), fontSize: 12, height: 1.5)),
+            const SizedBox(height: 22),
+            GestureDetector(
+              onTap: _toggleListening,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 92, height: 92,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _listening ? const Color(0xFFFF6D9C) : const Color(0xFF7A72D9),
+                  boxShadow: [BoxShadow(
+                    color: (_listening ? const Color(0xFFFF6D9C) : const Color(0xFF7A72D9)).withOpacity(.42),
+                    blurRadius: _listening ? 30 : 18, spreadRadius: _listening ? 5 : 1)],
+                ),
+                child: Icon(_listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                  color: Colors.white, size: 40),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(_listening ? 'LISTENING · TAP TO STOP' : 'TAP TO SPEAK',
+              style: const TextStyle(color: Color(0xFF9FEAFF), fontSize: 10,
+                letterSpacing: 1.4, fontWeight: FontWeight.w900)),
+            if (_heard.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text('“$_heard”', textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 14)),
+            ],
+          ]),
+        ),
+        const SizedBox(height: 22),
+        const Text('VOICE COMMANDS', style: TextStyle(
+          color: Color(0xFFDCE0FF), fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        ...const [
+          ('Play a song', '“Play [song name]”'),
+          ('Playback', '“Pause”, “Resume”, “Next song”, “Previous song”'),
+          ('Open a section', '“Open movies”, “Open anime”, “Open visualizer”'),
+          ('Audio tools', '“Open equalizer”, “Open sound environment”'),
+        ].map((item) => Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(color: Colors.white.withOpacity(.055),
+            borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white12)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(item.$1, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(item.$2, style: const TextStyle(color: Color(0xFFDCE0FF), fontSize: 10)),
+          ]),
+        )),
+        const SizedBox(height: 8),
+        const Text(
+          'This is push-to-talk voice control, not an always-listening wake word. Background and lock-screen playback controls are provided by Android MediaSession; voice capture while the phone is locked is not enabled.',
+          style: TextStyle(color: Color(0xFFDCE0FF), fontSize: 10, height: 1.5)),
+      ],
+    )),
+  );
+}

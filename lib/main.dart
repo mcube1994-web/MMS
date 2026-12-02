@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'features/home/explore_page.dart';
 
+// MMS opens on the Explore dashboard; feature pages are launched from its section list.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const MmsApp());

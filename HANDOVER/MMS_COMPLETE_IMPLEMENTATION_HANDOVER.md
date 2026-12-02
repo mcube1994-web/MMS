@@ -1951,3 +1951,61 @@ Until the user explicitly changes this instruction:
 ### 45.5 No-code-execution restriction remains active
 
 This new visual requirement does not revoke the user's earlier instruction “code run korba na.” Reading/reviewing source and updating documentation are allowed; do not run app code, scripts, tests, Gradle/Flutter builds, APK/AAB builds, or GitHub Actions/CI until the user explicitly authorizes execution.
+
+
+---
+
+## 46. User's additional music continuity, third-party presentation and All Site Hub video experience (2026-12-02)
+
+### 46.1 Seamless music crossfade and uninterrupted listening
+
+The user explicitly requires music to crossfade smoothly so the listening experience does not feel broken or unpleasant.
+
+- Implement a genuine audio crossfade between consecutive tracks, including supported online third-party streams and offline/local tracks, rather than merely animating the UI.
+- Preload/prepare the next playable media item before the current track ends whenever the source/provider permits it. Start the incoming track at the correct point and ramp its gain up while ramping the outgoing track down.
+- Use a short, natural default crossfade (target approximately 4 seconds) with a user-adjustable duration and an option to turn crossfade off. Avoid an abrupt cut, sudden loudness jump, clipping, duplicated playback or a silent gap.
+- Crossfade must be coordinated with the single shared player/MediaSession state. Track title, artwork, progress, queue, lock-screen controls and notification metadata must transition coherently; do not let the UI announce the next song while the previous audio is still the only audible stream.
+- Handle providers that do not allow preloading, seeking, overlapping playback or multiple concurrent streams. In those cases use the best permitted seamless/gap-minimizing transition and do not falsely claim a crossfade occurred.
+- Do not crossfade when it would be inappropriate or technically unsafe (for example, spoken-word/book narration, certain live streams, a provider-imposed single-stream restriction, or a user-disabled setting). Preserve speech intelligibility and avoid overlapping dialogue.
+- Preserve playback on temporary network changes where possible: retry/rebuffer gracefully, retain the current track where the provider permits, and recover the queue without restarting the app or losing the user's place.
+- Crossfade must coexist with the real EQ, adaptive bass, sound environments, lyrics and visualizer pipeline without double-applying gain or causing clipping. Maintain headroom and use a safe limiter where required.
+- Acceptance criteria: verify audible overlap and smooth gain ramps on supported sources; verify no abrupt volume jump, clipping, duplicated stream, lost queue, stale notification metadata or app crash; verify graceful fallback on a source that prohibits overlap. These checks are SPECIFIED only until the user authorizes code execution and actual tests.
+
+### 46.2 Third-party music sources with MMS-first, clean presentation
+
+The user wants MMS to use third-party music sources, but does not want third-party provider names, logos or branding shown in the MMS user interface.
+
+- The product presentation should be MMS-first and visually consistent: do not add third-party logos, provider badges, provider names, watermarks or provider-branded tiles to ordinary MMS browsing, player, queue, Home, Explore or library UI by default.
+- Use a neutral MMS-owned presentation for catalogue cards, artwork framing, controls and player surfaces where the provider's licence, API terms, attribution rules and applicable law permit that presentation.
+- This is a presentation/white-label requirement, not permission to conceal legally or contractually required attribution, impersonate a provider, claim that third-party catalogues or streams are owned by MMS, remove a watermark, bypass provider terms, or hide required disclosures. If a source requires visible attribution or branding, do not use that source in the white-label experience; choose another properly licensed source or disclose the unavoidable requirement before integration.
+- Provider identity may be retained internally in source metadata, diagnostics and support records where needed, but must not leak into ordinary user-facing surfaces unless required. Never expose API keys, tokens, private endpoints or credentials.
+- Select sources only after verifying that their API/SDK terms permit the intended discovery, streaming, playback, caching, crossfade, metadata/artwork display, territories and commercial/non-commercial use. An open-source codebase does not automatically grant music-streaming rights.
+- No scraping, stream extraction, DRM circumvention, paywall/login bypass, unauthorized downloads, account sharing or circumvention of geographic restrictions.
+- Clearly distinguish content that is actually playable in the user's region from unavailable catalogue entries. Do not show fake catalogue cards, fake Play buttons, fake downloads or false availability.
+- If no compliant provider supports a requested track, show a useful unavailable state without exposing a misleading provider-branded experience. Keep offline local playback available independently of online provider availability.
+
+### 46.3 Online All Site Hub: enhanced in-app video playback experience
+
+The user specifically requires the Online All Site Hub destination to provide a richer video-viewing experience, comparable in usability ambition to a capable Android video player such as MX Player. This is a functional/product reference, not permission to copy MX Player's proprietary UI, code, branding or assets.
+
+- Preserve the previously specified All Site Hub destination as a third-party online destination within the Movies experience. Re-verify the currently approved URL before implementation; historical URLs are not proof that a site is still safe, available or authorized.
+- Provide an MMS-branded playback surface around supported/authorized video playback, with three clearly distinct visual/playback presentation modes as requested by the user. The user's phrase “3 visual studio” is retained as the requested three-mode requirement; exact names and visual distinctions must be designed as three real modes, not three decorative buttons. Candidate direction: Standard, Cinema, and 3D/Spatial presentation. Do not claim a mode is active unless it genuinely changes rendering or playback.
+- Include an immersive cinema presentation inspired by the user's “IMAX 3D and etc.” reference: wide-screen/cinema framing, high-quality picture presentation, optional spatial/stereo audio processing when supported, and a 3D presentation only when the actual source, display and playback pipeline support it. Do not use the IMAX trademark/logo or claim certified IMAX/IMAX 3D technology without a valid licence and technical certification. Use an honest MMS-owned label such as “Cinema Immersive” or “3D Spatial” for original effects.
+- Provide practical player controls where supported: play/pause, seek, skip, playback speed, aspect-ratio/fit/fill/zoom, rotate/orientation, audio-track selection, subtitle selection and styling/synchronization, gesture-based brightness/volume/seek, picture-in-picture/background playback where Android and source policies permit, and a clean immersive full-screen mode.
+- Use Android hardware decoding where supported and a compatible software fallback when allowed and practical. Decoder selection must reflect actual platform capabilities; never expose fake HW/HW+/SW modes if the underlying playback engine does not implement them. Do not promise every codec, resolution, HDR, 10-bit, surround format or 3D mode on every handset.
+- Avoid jarring exits from the All Site Hub experience. Keep navigation state where permitted, handle unsupported links and external-app handoffs gracefully, and return the user to the previous MMS screen without crashing or unexpectedly restarting the app.
+- The All Site Hub is a third-party website, not an MMS-owned licensed catalogue. Respect its terms, content rights, authentication, ads, region restrictions, DRM and playback protections. Do not scrape pages, extract media streams, bypass DRM/paywalls/login, suppress required attribution, or provide unauthorized downloads. If embedded playback is blocked or not permitted, offer the site's legitimate in-browser/external playback route without claiming MMS controls the stream.
+- Never create fake “IMAX”, “3D”, “Cinema”, decoder or subtitle controls. Hide unsupported options or show a truthful disabled/unavailable explanation.
+
+### 46.4 MX Player reference — scope boundaries
+
+The MX Player comparison is limited to user experience and playback capabilities, not a demand to clone its product. Current MX Player support information describes hardware/software decoder choices, HW+ behavior, audio/video sync and codec/device limitations; its public listing also highlights hardware acceleration, multi-core decoding, pinch-to-zoom and subtitle gestures. These are reference capabilities only. MMS must implement only what its selected playback engine, licences and target device actually support. Reference reviewed: MX Player official playback help (https://support.mxplayer.in/support/solutions/folders/43000574902) and Google Play listing (https://play.google.com/store/apps/details?id=com.mxtech.videoplayer.ad).
+
+### 46.5 Required acceptance and honest status
+
+- Crossfade: actual audible overlap and gain ramps on supported online and offline sources; correct graceful fallback where overlap is prohibited.
+- Branding: no unnecessary third-party provider marks in MMS UI; verify each source's attribution and white-label permission before use.
+- All Site Hub: three genuinely distinct playback/visual modes; real cinema/spatial/3D effects only when supported; practical controls tested on authorized sources; graceful handling of unsupported embedded playback.
+- No fake success, fake play/download, false “3D/IMAX” or false decoder claims. Do not display a generic “failed/failure” message to the user when a recoverable source/playback issue occurs: use calm, actionable wording such as “Couldn't start this track. Try again” or “This format isn't supported on this device.” This wording requirement does not suppress internal error logging, diagnostics, crash reporting, developer logs or truthful technical status in diagnostics. Never hide a safety, rights, security or payment disclosure that must be shown.
+- The above requirements are SPECIFIED, not IMPLEMENTED/TESTED/DEVICE VERIFIED unless actual source, test and device evidence is obtained.
+- The existing no-code-execution instruction remains active. Do not run app code, tests, Gradle/Flutter builds, APK/AAB builds or GitHub Actions/CI until the user explicitly authorizes execution.

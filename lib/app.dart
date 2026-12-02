@@ -1,18 +1,54 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/home_screen.dart';
+import 'screens/permission_setup_screen.dart';
 import 'theme/mms_theme.dart';
 
-class MmsApp extends StatelessWidget {
+class MmsApp extends StatefulWidget {
   const MmsApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MMS',
-      debugShowCheckedModeBanner: false,
-      theme: MmsTheme.dark(),
-      home: const HomeScreen(),
-    );
+  State<MmsApp> createState() => _MmsAppState();
+}
+
+class _MmsAppState extends State<MmsApp> {
+  bool _loading = true;
+  bool _setupComplete = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSetupState();
   }
+
+  Future<void> _loadSetupState() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _setupComplete = preferences.getBool('mms.permission_setup.complete.v1') ?? false;
+      _loading = false;
+    });
+  }
+
+  Future<void> _completeSetup() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool('mms.permission_setup.complete.v1', true);
+    if (mounted) setState(() => _setupComplete = true);
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'MMS',
+    debugShowCheckedModeBanner: false,
+    theme: MmsTheme.dark(),
+    home: _loading
+      ? const Scaffold(
+          backgroundColor: Color(0xFF10152E),
+          body: Center(child: CircularProgressIndicator(color: Color(0xFF9FEAFF))),
+        )
+      : (_setupComplete
+          ? const HomeScreen()
+          : MmsPermissionSetupScreen(onComplete: _completeSetup)),
+  );
 }

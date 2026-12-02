@@ -104,7 +104,7 @@ class _MmsSoundEnvironmentScreenState extends State<MmsSoundEnvironmentScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF151A38),
+    backgroundColor: Colors.transparent,
     appBar: AppBar(
       backgroundColor: Colors.transparent,
       foregroundColor: _envInk,

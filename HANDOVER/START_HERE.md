@@ -47,3 +47,13 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Keep All Site Hub as a third-party destination, verify its URL and respect site terms, rights, login, ads, region and DRM. No stream extraction, scraping, DRM bypass or fake downloads.
 - User-facing recoverable playback messages should be calm and actionable rather than a generic “failed/failure” label; internal diagnostics and truthful technical logs must remain intact. Never hide required safety/rights/security disclosures.
 - Full details, acceptance criteria and execution restrictions are in Section 46 of the canonical master. Requirements remain SPECIFIED until source/test/device evidence exists. “Code run korba na” remains active.
+
+
+## Latest internal video player requirement (2026-12-02)
+- All Site Hub must use an MMS-native **internal video player** as the normal viewing experience wherever the site/provider authorizes internal playback. External handoff is only a fallback when internal playback is not permitted.
+- Three genuinely distinct modes: Standard/Adaptive, Cinema Immersive, and real 3D/Spatial only when source and device support it. Never fake 3D or claim unsupported IMAX/HDR/Atmos/4K capabilities.
+- Push graphics quality to the highest safe level supported by source and handset: hardware-accelerated decoding/compositing, correct color/HDR where supported, stable frame pacing, source-preserving aspect ratio/resolution and optional real enhancement controls. Prioritize quality while protecting thermal, memory and battery safety.
+- Advanced controls where supported: seek/speed, fit/fill/zoom/rotate, audio/subtitle tracks and styling/sync, gestures, immersive full-screen, PiP/background where permitted, and hardware/software decoding only when genuinely implemented.
+- Coordinate media session, notifications, audio focus, lifecycle and resource cleanup. Pause global animated wallpaper rendering while an opaque video player covers it to avoid GPU competition; resume smoothly on exit.
+- This is a premium differentiation goal, not a factual claim that no competitor has these features or permission to copy proprietary UI/code/assets. Respect All Site Hub terms, rights and playback protections; no scraping, stream extraction, DRM/paywall bypass or unauthorized downloads.
+- Full specification and acceptance criteria are in Section 47 of the canonical master. Status remains SPECIFIED until implementation/tests/device evidence. The no-code-execution instruction remains active.

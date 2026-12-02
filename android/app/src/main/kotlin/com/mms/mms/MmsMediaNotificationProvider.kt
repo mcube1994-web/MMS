@@ -21,7 +21,7 @@ import androidx.media3.session.MediaNotification
 import com.google.common.collect.ImmutableList
 
 /**
- * Adds Mms's live blurred spectrum artwork to the existing Media3 media
+ * Adds Mms's compact live waveform artwork to the existing Media3 media
  * notification. Media3 still owns foreground-service and media-action handling.
  *
  * Android 13+ System UI may choose its own media-card presentation; the large
@@ -155,7 +155,7 @@ internal class MmsMediaNotificationProvider(context: Context) : MediaNotificatio
     ): Boolean = delegate.handleCustomCommand(session, action, extras)
 }
 
-/** Small, reusable software bitmap renderer; no per-frame bitmap allocation. */
+/** Small reusable waveform bitmap renderer; no per-refresh bitmap allocation. */
 private class MmsNotificationWaveRenderer {
     private val width = 512
     private val height = 256

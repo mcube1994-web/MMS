@@ -2972,3 +2972,31 @@ This section records the latest actual user/assistant exchange in a conversation
 ### Remaining qualification
 - This closes the Dart bridge validation gap. The native Android playback handler's own timer implementation and exact stop/pause/position-save behavior still need inspection and end-to-end verification. Do not claim full lock-screen timer completion based on this bridge edit alone.
 - Final MMS coding and Debug APK remain pending.
+
+
+## 82. User asks for remaining-time estimate and directs continuation through coding before final run — 2026-12-02
+
+**User's exact message:**
+> “Next r kotot time lagbe next coding die e ran kor”
+
+**Meaning/decision:**
+- The user asks how much longer the MMS work will take and directs the assistant to continue coding, then run the final verification/build stage.
+- Continue source implementation first. The previously documented stage gate remains: do not run project code, formatter, analyzer, tests, Gradle/Flutter builds, APK/AAB builds or CI while implementation is still in progress. Once the agreed implementation is complete, proceed to final debugging/verification and the final Debug APK; do not create an interim APK.
+- Do not invent a precise completion time. Remaining work still includes multiple large/integration-dependent features and external/device-dependent blockers (notably licensed animated wallpaper assets, a genuine offline Hey Joy wake engine and microphone foreground-service integration, authorized internal movie playback, eBook narration/session continuity, and other incomplete requirements). Give the user a realistic qualitative estimate and update it only as the actual remaining scope is closed.
+
+### Native sleep-timer integration review and source changes
+- Re-read the current START_HERE pointer and fetched the complete canonical master before source edits. Continued on branch `migration/mms-native-app-port`.
+- Located the actual Android implementation at:
+  - `android/app/src/main/kotlin/com/mms/mms/MainActivity.kt`
+  - `android/app/src/main/kotlin/com/mms/mms/MmsPlaybackService.kt`
+- Found a remaining cross-layer contract defect: Dart's shared bridge and the Night Radio picker now enforce 15–120 minutes, but Android's MethodChannel handler still accepted 5–120 minutes, and the Media3 playback service independently accepted 5–120 minutes.
+- Updated `MainActivity.kt`: native MethodChannel validation now rejects values outside 15–120 minutes and reports the matching error text.
+- Source commit: `1e78f31bca9d12deaeb1d6dd92d6b8426664747e`.
+- Updated `MmsPlaybackService.kt`: the service-level timer scheduler now independently rejects values outside 15–120 minutes. At expiry it cancels crossfade and pauses active/standby players only; it does not stop the service, clear the queue or shut down MMS.
+- Source commit: `19e313d9ac9beb4bdebac006d897532b4f77463b`.
+- This is source-level contract alignment, not proof of end-to-end timer correctness. Exact position persistence across service/process destruction and lock-screen/device behavior still require review and final verification.
+- No formatter, analyzer, tests, app code, Gradle/Flutter build, APK/AAB build, GitHub Actions/CI or device test was run.
+
+### Current status and next action
+- Native, Dart bridge and reader timer range are now aligned at source level to 15–120 minutes.
+- Continue reviewing remaining source integration and acceptance criteria. Full MMS implementation is not complete; final execution, debugging, verification and Debug APK remain pending.

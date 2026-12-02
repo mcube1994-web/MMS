@@ -2631,3 +2631,11 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
   - `a17010b73d991683942f0d3d43f50f13da7679f2` — painter midnight mapping.
 - Important remaining gap: `scenicGifManifest` is still empty. The app currently has an animated time/weather-aware painter fallback, but no committed licensed GIF inventory is present in that manifest. Do not describe the requested real animated-GIF library as complete until actual licensed GIF files and manifest records are committed and inspected.
 - No tests, build, app run or device verification performed.
+
+
+## 67. Wallpaper location integration follow-up (2026-12-02)
+- Global wallpaper weather now prefers the user's manually selected city. If none is saved, it checks whether Android location permission is already granted and, only then, uses last-known device coordinates or a bounded low-accuracy current fix.
+- The wallpaper never launches a permission prompt itself. Denied permission, disabled location services, GPS/network errors or timeouts fall back to the existing cached/neutral scene.
+- Source commit: `d2501db2de5ac1f4a28d9799519dda281e8ad798`.
+- This connects the existing Open-Meteo weather adapter to granted device location; it does not resolve the still-empty licensed scenic GIF manifest.
+- Source-only. No formatter, analyzer, tests, build, app run or device verification performed.

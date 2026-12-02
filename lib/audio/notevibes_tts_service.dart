@@ -139,7 +139,7 @@ class NotevibesTtsService {
     final audioUrl = result is Map ? result['audioUrl']?.toString() : null;
     if (audioUrl == null) throw const FormatException('Notevibes completed without an audio file.');
     final uri = Uri.tryParse(audioUrl);
-    if (uri == null || uri.scheme != 'https' || !uri.hasAuthority || !uri.host.endsWith('googleapis.com')) {
+    if (uri == null || uri.scheme != 'https' || !uri.hasAuthority || uri.host != 'storage.googleapis.com') {
       throw const FormatException('Notevibes returned an unexpected audio download link.');
     }
     final audio = await _client.get(uri).timeout(const Duration(minutes: 3));

@@ -267,7 +267,7 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _black,
+      backgroundColor: Colors.transparent,
       body: SafeArea(child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(17, 10, 17, 9),

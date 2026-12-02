@@ -161,7 +161,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF11152D),
+    backgroundColor: Colors.transparent,
     appBar: AppBar(
       backgroundColor: Colors.transparent,
       foregroundColor: Colors.white,

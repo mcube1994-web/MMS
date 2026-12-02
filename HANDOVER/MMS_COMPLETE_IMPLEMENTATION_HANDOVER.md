@@ -2535,6 +2535,7 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Added UTF-8-aware sentence/paragraph chunking for long books, per-part MP3 caching in app-private storage, sequential generation, and full-book queue playback through the existing native Media3 playback bridge.
 - Added explicit consent before uncached book text is sent to Fish Audio. The dialog discloses third-party upload, possible provider data retention, Fair Use availability and no paid fallback.
 - Updated the eBook reader's primary narration path from Notevibes to Fish Audio S2.1 Pro Free. A user can paste a public Fish Audio voice/model ID or leave it empty to use the provider default voice.
+- Added a user-triggered short Bengali/Hindi/English voice preview. Preview audio is generated with the same pinned free model and cached locally so the user can audition the selected voice before generating a full book.
 - Existing Notevibes code remains in the repository as a separate legacy provider, but the eBook reader no longer selects it as the primary narration path.
 
 ### Capabilities / boundaries

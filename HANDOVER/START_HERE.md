@@ -81,3 +81,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Provide genuine lock-screen media notification Play/Resume where Android permits. Hey Joy must be able to accept “play music”, “play my last song”, “play my book” and “start Night Radio” while locked after the exact “Yes bro.” acknowledgement. Resolve only a clear selected/queued item; ask if ambiguous.
 - Respect Android notification, background microphone, foreground-service and device-lock privacy rules. Do not bypass the lock or fake unsupported launch controls. Provide a compliant fallback when a device/OS blocks background launch.
 - Full detail and acceptance test are in Section 49.4 of the canonical master. SPECIFIED only; no implementation/device verification claimed. No-code-execution restriction remains active.
+
+
+## Latest first-launch permission onboarding requirement (2026-12-02)
+- On first app launch, show an MMS Permission Setup screen and introduce four permission groups: Location (weather/time-aware wallpaper), device audio/media access (Offline Song scanning), Microphone (opt-in Hey Joy voice control), and Notifications (media/lock-screen controls and foreground-service visibility).
+- Explain each permission and request real Android runtime permissions sequentially; do not imitate system prompts or request unrelated/all-files access. Use Android-version-appropriate media and notification permissions.
+- Denial must not trap or crash the user: use wallpaper fallback without location, disable offline scanning without audio access, keep manual controls without microphone, and explain notification/lock-screen limitations without notification permission. Provide Settings recovery and detect later revocation.
+- Full details and acceptance criteria are in Section 52 of the canonical master. Status is SPECIFIED only; no source implementation, tests, build or device verification claimed. Existing no-code-execution restriction remains active until the user explicitly authorizes execution.

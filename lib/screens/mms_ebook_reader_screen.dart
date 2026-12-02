@@ -78,15 +78,16 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         }
       }
       selected ??= voices.isEmpty ? null : voices.first;
+      final chosen = selected;
       setState(() {
         _voices
           ..clear()
           ..addAll(voices);
-        _selectedVoiceId = selected?.id ?? '';
-        if (selected != null) {
-          _preferredVoiceName = selected.name;
-          _resolvedVoiceName = selected.name;
-          _femaleVoice = selected.gender == 'female';
+        _selectedVoiceId = chosen?.id ?? '';
+        if (chosen != null) {
+          _preferredVoiceName = chosen.name;
+          _resolvedVoiceName = chosen.name;
+          _femaleVoice = chosen.gender == 'female';
         }
       });
       if (voices.isEmpty) _toast('No ready Notevibes voices were returned for $_language.');
@@ -103,13 +104,14 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     for (final voice in _voices) {
       if (voice.id == id) { selected = voice; break; }
     }
-    if (selected == null) return;
+    final chosen = selected;
+    if (chosen == null) return;
     await _voicePreview.stop();
     setState(() {
-      _selectedVoiceId = selected!.id;
-      _preferredVoiceName = selected.name;
-      _resolvedVoiceName = selected.name;
-      _femaleVoice = selected.gender == 'female';
+      _selectedVoiceId = chosen.id;
+      _preferredVoiceName = chosen.name;
+      _resolvedVoiceName = chosen.name;
+      _femaleVoice = chosen.gender == 'female';
     });
   }
 
@@ -156,6 +158,11 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
 
   Future<void> _speak() async {
+    await _voicePreview.stop();
+    if (_voiceLoading) {
+      _toast('Please wait while the narrator list loads.');
+      return;
+    }
     if (!_ready) {
       await _connectNotevibes();
       if (!_ready || !mounted) return;

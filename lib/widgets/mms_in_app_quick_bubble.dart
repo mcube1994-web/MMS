@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+final ValueNotifier<bool> mmsQuickBubbleEnabled = ValueNotifier<bool>(true);
+
 /// A small translucent launcher that exists only inside the MMS interface.
 /// It never draws over other apps and requires no Android overlay permission.
 class MmsInAppQuickBubble extends StatefulWidget {
@@ -19,15 +21,29 @@ class _MmsInAppQuickBubbleState extends State<MmsInAppQuickBubble> {
   @override
   void initState() {
     super.initState();
+    mmsQuickBubbleEnabled.addListener(_syncEnabled);
     SharedPreferences.getInstance().then((prefs) {
       if (!mounted) return;
       final dx = prefs.getDouble('mms_in_app_quick_bubble.dx');
       final dy = prefs.getDouble('mms_in_app_quick_bubble.dy');
       setState(() {
         _enabled = prefs.getBool('mms_in_app_quick_bubble') ?? true;
+        mmsQuickBubbleEnabled.value = _enabled;
         if (dx != null && dy != null) _offset = Offset(dx, dy);
       });
     });
+  }
+
+  void _syncEnabled() {
+    if (mounted && _enabled != mmsQuickBubbleEnabled.value) {
+      setState(() => _enabled = mmsQuickBubbleEnabled.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    mmsQuickBubbleEnabled.removeListener(_syncEnabled);
+    super.dispose();
   }
 
   static const _actions = <(String, IconData, String)>[

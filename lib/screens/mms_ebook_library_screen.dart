@@ -1,0 +1,234 @@
+import 'package:flutter/material.dart';
+import '../audio/mms_ebook_repository.dart';
+import 'mms_ebook_reader_screen.dart';
+
+class MmsEbookLibraryScreen extends StatefulWidget {
+  const MmsEbookLibraryScreen({super.key});
+  @override
+  State<MmsEbookLibraryScreen> createState() => _MmsEbookLibraryScreenState();
+}
+
+class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
+  final _repository = MmsEbookRepository();
+  final _search = TextEditingController();
+  String _language = 'en', _genre = 'Mystery', _tab = 'Browse';
+  List<MmsEbook> _books = [], _downloads = [];
+  bool _loading = false;
+  String? _error;
+  final Set<String> _downloading = {};
+
+  static const _genres = ['Mystery', 'Adventure', 'Classics', 'Mythology', 'Poetry'];
+  String get _query {
+    final typed = _search.text.trim();
+    if (typed.isNotEmpty) return typed;
+    return switch (_genre) {
+      'Mystery' => _language == 'en' ? 'Sherlock Holmes mystery detective' : (_language == 'bn' ? 'রহস্য গোয়েন্দা গল্প' : 'रहस्य जासूसी कहानी'),
+      'Adventure' => _language == 'en' ? 'adventure stories' : (_language == 'bn' ? 'অভিযান গল্প' : 'साहसिक कथा'),
+      'Classics' => _language == 'en' ? 'classic literature' : (_language == 'bn' ? 'উপন্যাস সাহিত্য' : 'क्लासिक साहित्य'),
+      'Mythology' => _language == 'en' ? 'mythology epic' : (_language == 'bn' ? 'মহাভারত রামায়ণ পুরাণ' : 'महाभारत रामायण पुराण'),
+      _ => _language == 'en' ? 'poetry' : (_language == 'bn' ? 'কবিতা' : 'कविता'),
+    };
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDownloads();
+    _searchBooks();
+  }
+
+  Future<void> _loadDownloads() async {
+    try {
+      final items = await _repository.downloads();
+      if (mounted) setState(() => _downloads = items);
+    } catch (_) {}
+  }
+
+  Future<void> _searchBooks() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final results = await _repository.search(query: _query, language: _language);
+      if (mounted) setState(() => _books = results);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _openBook(MmsEbook book) async {
+    MmsEbook saved = book;
+    if (!book.isDownloaded) {
+      if (book.source == 'Wikisource' && book.pageId == null) {
+        _message('এই এন্ট্রির পড়ার মতো টেক্সট পাওয়া যায়নি। অন্য সংস্করণ খুঁজুন।');
+        return;
+      }
+      setState(() => _downloading.add(book.id));
+      try {
+        saved = await _repository.download(book);
+        await _loadDownloads();
+      } catch (e) {
+        _message('Download হয়নি: ' + e.toString().replaceFirst('Exception: ', ''));
+        return;
+      } finally {
+        if (mounted) setState(() => _downloading.remove(book.id));
+      }
+    }
+    try {
+      final text = await _repository.readText(saved);
+      if (!mounted) return;
+      await Navigator.push(context, MaterialPageRoute<void>(
+        builder: (_) => MmsEbookReaderScreen(book: saved, text: text),
+      ));
+    } catch (e) { _message('বইটি খোলা যায়নি: ' + e.toString()); }
+  }
+
+  void _message(String value) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _repository.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _tab == 'Downloads' ? _downloads : _books;
+    return Scaffold(
+      backgroundColor: const Color(0xFF10142A),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent, foregroundColor: Colors.white,
+        title: const Text('MMS Digital Library', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          IconButton(tooltip: 'My downloads', onPressed: () => setState(() => _tab = 'Downloads'),
+            icon: const Icon(Icons.download_done_rounded)),
+        ],
+      ),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 12), child: Column(children: [
+          Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(colors: [Color(0xFF35345D), Color(0xFF202945)]),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: const Row(children: [
+              Icon(Icons.auto_stories_rounded, color: Color(0xFFFFD69A), size: 30),
+              SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('One library. Three languages.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                SizedBox(height: 4),
+                Text('Find a book, tap once to save it inside MMS, then read offline.',
+                  style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.4)),
+              ])),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: TextField(
+              controller: _search, onSubmitted: (_) { setState(() => _tab = 'Browse'); _searchBooks(); },
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                hintText: 'Search Sherlock Holmes, Mahabharata...',
+                hintStyle: const TextStyle(color: Colors.white54, fontSize: 12),
+                prefixIcon: const Icon(Icons.search, color: Colors.white70),
+                filled: true, fillColor: Colors.white.withOpacity(.07),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              ),
+            )),
+            const SizedBox(width: 8),
+            DropdownButton<String>(
+              value: _language, dropdownColor: const Color(0xFF252947),
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+              underline: const SizedBox.shrink(),
+              items: const [
+                DropdownMenuItem(value: 'bn', child: Text('বাংলা')),
+                DropdownMenuItem(value: 'en', child: Text('EN')),
+                DropdownMenuItem(value: 'hi', child: Text('हिन्दी')),
+              ],
+              onChanged: (v) {
+                if (v == null) return;
+                setState(() { _language = v; _tab = 'Browse'; });
+                _searchBooks();
+              },
+            ),
+            IconButton(onPressed: () { setState(() => _tab = 'Browse'); _searchBooks(); },
+              icon: const Icon(Icons.search_rounded, color: Color(0xFFFFD69A))),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            _tabChip('Browse'), const SizedBox(width: 8), _tabChip('Downloads'),
+            const Spacer(),
+            Text(_tab == 'Downloads' ? _downloads.length.toString() + ' saved' : 'FREE TEXTS',
+              style: const TextStyle(color: Colors.white54, fontSize: 9, letterSpacing: 1)),
+          ]),
+          if (_tab == 'Browse') ...[
+            const SizedBox(height: 10),
+            SizedBox(height: 34, child: ListView(scrollDirection: Axis.horizontal,
+              children: _genres.map((genre) => Padding(
+                padding: const EdgeInsets.only(right: 7),
+                child: ChoiceChip(label: Text(genre), selected: _genre == genre,
+                  onSelected: (_) { setState(() { _genre = genre; _tab = 'Browse'; }); _searchBooks(); },
+                  selectedColor: const Color(0xFF7966C8),
+                  backgroundColor: Colors.white.withOpacity(.07),
+                  labelStyle: TextStyle(color: _genre == genre ? Colors.white : Colors.white70, fontSize: 10)),
+              )).toList())),
+          ],
+        ])),
+        if (_loading) const LinearProgressIndicator(minHeight: 2),
+        if (_error != null)
+          Padding(padding: const EdgeInsets.all(16), child: Text(_error!,
+            style: const TextStyle(color: Color(0xFFFFB7B7), fontSize: 12))),
+        Expanded(child: items.isEmpty && !_loading
+          ? Center(child: Padding(padding: const EdgeInsets.all(28), child: Text(
+              _tab == 'Downloads' ? 'No downloaded books yet.' : 'No books found. Try another title or language.',
+              textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60))))
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final book = items[index];
+                final busy = _downloading.contains(book.id);
+                return Material(
+                  color: Colors.white.withOpacity(.065),
+                  borderRadius: BorderRadius.circular(16),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    leading: Container(width: 44, height: 54,
+                      decoration: BoxDecoration(color: const Color(0xFFFFD69A).withOpacity(.13),
+                        borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white12)),
+                      child: const Icon(Icons.menu_book_rounded, color: Color(0xFFFFD69A))),
+                    title: Text(book.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                    subtitle: Text(book.author + ' · ' + book.source + '\n' + book.description,
+                      maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white60, fontSize: 10, height: 1.4)),
+                    trailing: busy ? const SizedBox(width: 22, height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                      : Icon(book.isDownloaded || _tab == 'Downloads' ? Icons.menu_book : Icons.download_rounded,
+                        color: const Color(0xFFFFD69A)),
+                    onTap: busy ? null : () => _openBook(book),
+                  ),
+                );
+              },
+            )),
+        const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Text('Sources: Project Gutenberg and Wikisource. Rights vary by edition and country; only use texts confirmed public domain or openly licensed for your location.',
+            textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 9, height: 1.35))),
+      ]),
+    );
+  }
+
+  Widget _tabChip(String value) {
+    final selected = _tab == value;
+    return ChoiceChip(label: Text(value), selected: selected,
+      onSelected: (_) => setState(() => _tab = value),
+      selectedColor: const Color(0xFF7966C8), backgroundColor: Colors.white.withOpacity(.07),
+      labelStyle: TextStyle(color: selected ? Colors.white : Colors.white70, fontSize: 10));
+  }
+}

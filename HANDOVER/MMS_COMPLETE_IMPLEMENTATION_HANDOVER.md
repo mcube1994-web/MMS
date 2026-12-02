@@ -2290,3 +2290,23 @@ Latest continuation work was committed on `migration/mms-native-app-port`; lates
 ### Verification budget
 - Build/test attempts used: **0 of 6**.
 - No Flutter analyze, unit/widget tests, Gradle build, APK/AAB build or CI has been run.
+
+
+---
+
+## 56. Unified Now Playing integration — 2026-12-02
+
+### Source changes
+- Extracted the existing `NowPlayingScreen` and its player controls into `lib/screens/now_playing_screen.dart`, keeping the playback event stream, seek/transport controls, shuffle/repeat, sleep timer and navigation to the visualizer/equalizer.
+- Updated Home to import the extracted screen and use its now-public duration formatter. Existing Home, local-library, downloads and playlist entry points continue to open the same player screen.
+- Updated Online Music so selecting an authorized playable result queues the current playable results and then opens the shared Now Playing screen. The search page remains underneath the player route.
+- Updated the Now Playing header to show the active queue position and the track artist rather than always labelling playback as local audio.
+
+### Review / limits
+- Reviewed the source call sites and imports after extraction and corrected the moved private duration formatter reference.
+- No Flutter analyze, tests, Gradle build, APK/AAB build or CI was run. This is source-level integration only; runtime/build compatibility remains unverified.
+- The screen still uses the existing branded artwork fallback; live per-track artwork has not yet been wired through the playback-state bridge.
+- Genuine overlapping dual-player audio crossfade remains unimplemented. The current native service still owns one Media3 ExoPlayer. Do not describe volume fading or UI animation as crossfade.
+
+### Verification budget
+- Build/test attempts used: **0 of 6**.

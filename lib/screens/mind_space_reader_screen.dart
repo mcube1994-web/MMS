@@ -206,7 +206,7 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
           await _storyNarrator.start(
             widget.readingText!,
             language: _language,
-            rate: _rate.clamp(.32, .55).toDouble(),
+            rate: (.36 + ((_rate - .75) / .40) * .16).clamp(.36, .52).toDouble(),
             onProgress: (current, total) {
               if (mounted) setState(() { _storySegment = current; _storySegmentCount = total; });
             },
@@ -609,7 +609,7 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
                     _slider('Narration speed', _rate, (value) async {
                       setState(() => _rate = value);
                       if (!_offlineNarrating) await _playback.setSpeed(value);
-                    }, min: _audioUri == null ? .32 : .75, max: _audioUri == null ? .55 : 1.15),
+                    }, min: .75, max: 1.15),
                     if (_offlineNarrating && _storySegmentCount > 0)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),

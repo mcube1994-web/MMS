@@ -3,8 +3,6 @@ import 'package:geolocator/geolocator.dart';
 
 import '../audio/mms_permissions_bridge.dart';
 
-import '../audio/mms_permissions_bridge.dart';
-
 class MmsPermissionSetupScreen extends StatefulWidget {
   const MmsPermissionSetupScreen({super.key, required this.onComplete});
   final VoidCallback onComplete;
@@ -81,7 +79,6 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final complete = _step >= _steps.length;
-    final current = complete ? null : _steps[_step];
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(child: ListView(

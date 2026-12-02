@@ -21,6 +21,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   final _playback = MmsPlaybackBridge();
   StreamSubscription<MmsPlaybackState>? _playbackSubscription;
   final _ambience = AudioPlayer();
+  final _voicePreview = AudioPlayer();
   Timer? _sleep;
   DateTime? _sleepDeadline;
   String _language = 'en-US', _sound = 'rain';
@@ -140,6 +141,38 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     }
   }
 
+  Future<void> _previewFishVoice() async {
+    if (!_ready) {
+      await _connectFishAudio();
+      if (!_ready || !mounted) return;
+    }
+    final sample = _language.startsWith('bn')
+        ? 'শুভরাত্রি। সারাদিনের ব্যস্ততা এবার একটু পাশে রাখুন। ধীরে শ্বাস নিন, আর শান্ত হয়ে গল্পটি শুনুন।'
+        : (_language.startsWith('hi')
+            ? 'शुभ रात्रि। दिनभर की थकान को थोड़ी देर के लिए पीछे छोड़ दीजिए। आराम से सुनिए।'
+            : 'Good evening. Let the noise of the day settle. Take a slow breath, relax, and enjoy the story.');
+    try {
+      if (mounted) setState(() => _generationStatus = 'Creating a short free voice preview…');
+      final files = await _fishAudio.generateBook(
+        title: 'Night Radio voice preview',
+        text: sample,
+        referenceId: _selectedVoiceId.trim(),
+        locale: _language,
+        onStatus: (status) {
+          if (mounted) setState(() => _generationStatus = status);
+        },
+      );
+      if (!mounted || files.isEmpty) return;
+      await _voicePreview.stop();
+      await _voicePreview.setFilePath(files.first.path);
+      await _voicePreview.play();
+      if (mounted) setState(() => _generationStatus = 'Preview ready · Fish Audio S2.1 Pro Free');
+    } catch (e) {
+      if (mounted) setState(() => _generationStatus = '');
+      _toast('Fish Audio voice preview failed: $e');
+    }
+  }
+
   Future<void> _editFishVoice() async {
     final controller = TextEditingController(text: _selectedVoiceId);
     final value = await showDialog<String>(
@@ -200,8 +233,8 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         title: const Text('Generate free Night Radio narration?'),
         content: Text(
           'MMS will send uncached text from “${widget.book.title}” to Fish Audio using s2.1-pro-free. '
-          'The model is listed at $0, subject to current Fair Use terms and provider availability. '
-          'Fish Audio may retain requests to improve its models. MMS will not fall back to a paid model. Continue?',
+          'The model is listed at $0, subject to Fair Use and availability. Fish Audio announced the promotional window through 2026-11-30, although its current quickstart/pricing docs still show the free model. '
+          'Requests may be retained to improve models. MMS will not fall back to paid TTS. Continue?',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
@@ -323,7 +356,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
   @override
   void dispose() {
-    _sleep?.cancel(); _playbackSubscription?.cancel(); _ambience.dispose(); _fishAudio.dispose(); super.dispose();
+    _sleep?.cancel(); _playbackSubscription?.cancel(); _ambience.dispose(); _voicePreview.dispose(); _fishAudio.dispose(); super.dispose();
   }
   @override
   Widget build(BuildContext context) => PopScope(
@@ -383,6 +416,11 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: Colors.white54, fontSize: 9),
             )),
+            IconButton(
+              tooltip: 'Generate a short voice preview',
+              onPressed: _generating ? null : _previewFishVoice,
+              icon: const Icon(Icons.play_circle_outline, color: Colors.white),
+            ),
             TextButton(onPressed: _editFishVoice, child: const Text('Change')),
           ]),
           const Padding(

@@ -45,7 +45,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
       if (mounted) setState(() {
         _available = available;
         _message = available
-          ? 'Hey Joy is ready. Voice is processed by the device speech service.'
+          ? 'Hey Joy is ready. Voice uses the speech service configured on this device.'
           : 'Speech recognition is unavailable on this device.';
       });
     } catch (error) {
@@ -114,8 +114,8 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
     if (command.startsWith('play ')) {
       final query = raw.trim().substring(5).trim();
       if (query.isNotEmpty) {
-        _open(MmsOnlineMusicScreen(initialQuery: query));
-        _feedback('Searching for $query. Choose a playable result to start it.');
+        _open(MmsOnlineMusicScreen(initialQuery: query, autoPlayFirst: true));
+        _feedback('Searching for $query and starting the first authorized playable result.');
         return;
       }
     }

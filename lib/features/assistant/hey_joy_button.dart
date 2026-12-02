@@ -9,7 +9,7 @@ String? commandAfterHeyJoy(String utterance) {
       .trim()
       .replaceAll(RegExp(r'[.!?]+$'), '')
       .trim();
-  final match = RegExp(r'^hey\\s+joy(?:[,.!?]\\s*|\\s+|$)').firstMatch(normalized);
+  final match = RegExp(r'^hey\s+joy(?:[,.!?]\s*|\s+|$)').firstMatch(normalized);
   if (match == null) return null;
   return normalized.substring(match.end).trim();
 }

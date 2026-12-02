@@ -2584,3 +2584,23 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - A post-commit source review found and corrected a malformed Archive file-extension validation expression before any build/test was attempted.
 - Corrective source commit: `b0d1cc9f3d910109b86d1b4e0e01e77e183978be`.
 - The Archive playable-file check now explicitly accepts only .mp3, .ogg, .flac and .m4a download paths. This is source inspection only, not runtime verification.
+
+
+## 64. In-app Quick Bubble clarification and Spotify-inspired Online Music library (2026-12-02)
+
+### Quick Bubble scope clarification
+- The user explicitly confirms the Quick Bubble does **not** need to float over other apps or appear system-wide. It only needs to work while MMS itself is open.
+- Keep it as an in-app overlay/shortcut. Do not add Android overlay permission, AccessibilityService, draw-over-other-apps permission or a system-wide bubble service for this requirement.
+- Preserve the small, draggable, unobtrusive bubble inside MMS. It opens the user's MMS destinations. The Anime browser chips are not requested to be removed; retain the existing browser chip selector unless the user later changes this instruction.
+
+### Online Music library addition
+- User confirms Online Music should use a Spotify-inspired information architecture and visual style, with favorites and recently played visible in the Music section itself.
+- A source edit was committed to `lib/screens/online_music_screen.dart` adding persistent device-local Favorites and Recently Played collections, favorite toggles on playable track rows, and in-screen collection views. History is capped at 50 unique tracks and updates when a track is launched.
+- This edit is source-level only. No formatter, analyzer, tests, build, emulator or device run was performed because the existing no-code-execution restriction remains active until the user explicitly authorizes it and the G2F server work is complete.
+- This does **not** establish YouTube Music-equivalent catalog coverage, universal full-track streaming, playlist-management completeness, or playback reliability. Existing provider rules still restrict playable tracks to reviewed provider stream URLs; metadata-only tracks remain non-playable.
+
+### Current status and next work
+- SPECIFIED: in-app-only Quick Bubble; preserve Anime browser chips; Spotify-inspired Music home with Favorites, Recently Played and playlists.
+- SOURCE EDITED: Favorites and Recently Played persistence/UI in Online Music (commit `9f59e1c04fad4c2ad2ee1b6b544d2e4e8bd45e7b`).
+- NOT TESTED: Dart formatting/analyzer, compilation, persistence migration, playback queue integration, UI layout on handset, and lifecycle behavior.
+- Remaining feature work and G2F dependency are not complete. Do not mark MMS complete or provide an APK until the authorized build/test/device verification path is available.

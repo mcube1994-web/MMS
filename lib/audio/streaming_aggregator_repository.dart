@@ -92,7 +92,6 @@ class StreamingAggregatorRepository {
             _searchArchive(q, safeLimit, flacOnly: true),
           ]
         : <Future<ProviderSearchResult>>[
-            _searchSaavn(q, safeLimit),
             _searchAudius(q, safeLimit),
             _searchArchive(q, safeLimit),
           ];

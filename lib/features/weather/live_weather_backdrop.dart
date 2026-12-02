@@ -23,6 +23,17 @@ class _LiveWeatherBackdropState extends State<LiveWeatherBackdrop>
   bool loading = false;
   bool _refreshing = false;
   double? temp;
+  DateTime? _lastRefresh;
+
+  String get period {
+    final hour = DateTime.now().hour;
+    if (hour < 5) return 'MIDNIGHT';
+    if (hour < 11) return 'MORNING';
+    if (hour < 14) return 'NOON';
+    if (hour < 17) return 'AFTERNOON';
+    if (hour < 20) return 'EVENING';
+    return 'NIGHT';
+  }
 
   @override
   void initState() {
@@ -40,6 +51,11 @@ class _LiveWeatherBackdropState extends State<LiveWeatherBackdrop>
 
   Future<void> refresh({bool requestPermission = false}) async {
     if (_refreshing) return;
+    final last = _lastRefresh;
+    if (!requestPermission && last != null &&
+        DateTime.now().difference(last) < const Duration(hours: 2)) {
+      return;
+    }
     _refreshing = true;
     try {
       var permission = await Geolocator.checkPermission();
@@ -100,6 +116,7 @@ class _LiveWeatherBackdropState extends State<LiveWeatherBackdrop>
       final current = (jsonDecode(response.body) as Map<String, dynamic>)['current']
           as Map<String, dynamic>;
       final weatherCode = (current['weather_code'] as num).toInt();
+      _lastRefresh = DateTime.now();
       if (mounted) {
         setState(() {
           code = weatherCode;
@@ -134,30 +151,24 @@ class _LiveWeatherBackdropState extends State<LiveWeatherBackdrop>
 
   List<Color> get colors {
     final value = code ?? -1;
+    final base = switch (period) {
+      'MIDNIGHT' => const [Color(0xFF050914), Color(0xFF10152E), Color(0xFF080D1A)],
+      'MORNING' => const [Color(0xFF28516A), Color(0xFF47758A), Color(0xFF182A48)],
+      'NOON' => const [Color(0xFF17445C), Color(0xFF32677A), Color(0xFF1A3152)],
+      'AFTERNOON' => const [Color(0xFF17364D), Color(0xFF4B526F), Color(0xFF1B2340)],
+      'EVENING' => const [Color(0xFF422B4D), Color(0xFF71465B), Color(0xFF171D39)],
+      _ => const [Color(0xFF10172D), Color(0xFF292443), Color(0xFF080D1B)],
+    };
     if (value >= 95 || (value >= 80 && value <= 82)) {
-      return const [
-        Color(0xFF17243A),
-        Color(0xFF302D50),
-        Color(0xFF090F20),
-      ];
+      return [base[0].withBlue(0.20), base[1], base[2]];
     }
     if (value >= 45 && value <= 67) {
-      return const [
-        Color(0xFF1C3449),
-        Color(0xFF253D55),
-        Color(0xFF10182B),
-      ];
+      return [base[0].withBlue(0.25), base[1].withBlue(0.35), base[2]];
     }
     if (value >= 71 && value <= 86) {
-      return const [
-        Color(0xFF31475A),
-        Color(0xFF293B54),
-        Color(0xFF111A2B),
-      ];
+      return [base[0], base[1].withBlue(0.35), base[2]];
     }
-    return day
-        ? const [Color(0xFF12324A), Color(0xFF244C65), Color(0xFF171D37)]
-        : const [Color(0xFF080F20), Color(0xFF151B38), Color(0xFF090D19)];
+    return base;
   }
 
   @override
@@ -205,6 +216,8 @@ class _LiveWeatherBackdropState extends State<LiveWeatherBackdrop>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      Text(period, style: const TextStyle(fontSize: 8, letterSpacing: 1.1, color: Color(0xFFE7CB93), fontWeight: FontWeight.w800)),
+                      const SizedBox(width: 7),
                       const Icon(
                         Icons.cloud_outlined,
                         size: 13,

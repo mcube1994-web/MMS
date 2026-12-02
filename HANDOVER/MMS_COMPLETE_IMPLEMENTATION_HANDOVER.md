@@ -2596,14 +2596,14 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 ### Online Music library addition
 - User confirms Online Music should use a Spotify-inspired information architecture and visual style, with favorites and recently played visible in the Music section itself.
 - A source edit was committed to `lib/screens/online_music_screen.dart` adding persistent device-local Favorites and Recently Played collections, favorite toggles on playable track rows, and in-screen collection views. History is capped at 50 unique tracks and updates when a track is launched.
-- This edit is source-level only. No formatter, analyzer, tests, build, emulator or device run was performed because the existing no-code-execution restriction remains active until the user explicitly authorizes it and the G2F server work is complete.
+- This edit is source-level only. No formatter, analyzer, tests, build, emulator or device run was performed because the existing no-code-execution restriction remains active until the user explicitly authorizes it.
 - This does **not** establish YouTube Music-equivalent catalog coverage, universal full-track streaming, playlist-management completeness, or playback reliability. Existing provider rules still restrict playable tracks to reviewed provider stream URLs; metadata-only tracks remain non-playable.
 
 ### Current status and next work
 - SPECIFIED: in-app-only Quick Bubble; preserve Anime browser chips; Spotify-inspired Music home with Favorites, Recently Played and playlists.
 - SOURCE EDITED: Favorites and Recently Played persistence/UI in Online Music (commit `9f59e1c04fad4c2ad2ee1b6b544d2e4e8bd45e7b`).
 - NOT TESTED: Dart formatting/analyzer, compilation, persistence migration, playback queue integration, UI layout on handset, and lifecycle behavior.
-- Remaining feature work and G2F dependency are not complete. Do not mark MMS complete or provide an APK until the authorized build/test/device verification path is available.
+- Remaining feature work is not complete. Do not mark MMS complete or provide an APK until the authorized build/test/device verification path is available.
 
 
 ### Additional eBook search reliability edit (2026-12-02)
@@ -2622,3 +2622,12 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
   - `6a6d0153e893f99cdef0422fa2e3ffff11abc932` — saved Favorites/History filtered to the same 120-second minimum.
   - `5e827b607c06bfd75e818151dab3ceabb8a38ed2` — Movie screen replaced with the requested in-app All Site Hub destination.
 - These are source edits only. No formatter, analyzer, tests, app run, build, APK or device verification was performed. The existing explicit no-execution instruction remains active until the user explicitly authorizes execution. There is no separate G2F-server prerequisite recorded by this project update.
+
+
+## 66. Latest wallpaper daypart alignment (2026-12-02)
+- The global animated background uses exactly six requested local-time periods: midnight, morning, noon, afternoon, evening and night. The earlier dawn enum was replaced with midnight and the fallback painter was aligned to the same period key.
+- Source commits:
+  - `18731417ae1afbd87285c67ad0bc9e0b6943986c` — six-period selector.
+  - `a17010b73d991683942f0d3d43f50f13da7679f2` — painter midnight mapping.
+- Important remaining gap: `scenicGifManifest` is still empty. The app currently has an animated time/weather-aware painter fallback, but no committed licensed GIF inventory is present in that manifest. Do not describe the requested real animated-GIF library as complete until actual licensed GIF files and manifest records are committed and inspected.
+- No tests, build, app run or device verification performed.

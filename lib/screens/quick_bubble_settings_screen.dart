@@ -37,7 +37,7 @@ class _QuickBubbleSettingsScreenState extends State<QuickBubbleSettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF11152D),
+    backgroundColor: Colors.transparent,
     appBar: AppBar(
       backgroundColor: Colors.transparent,
       foregroundColor: _bubbleInk,

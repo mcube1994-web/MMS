@@ -1,0 +1,371 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../audio/mms_playback_bridge.dart';
+import 'equalizer_screen.dart';
+import 'visualizer_prototype_screen.dart';
+
+const _npInk = Color(0xFFF9F8FF);
+const _npMuted = Color(0xFFDCE0FF);
+const _npPink = Color(0xFFF28CCF);
+
+class NowPlayingScreen extends StatefulWidget {
+  const NowPlayingScreen({super.key});
+  @override
+  State<NowPlayingScreen> createState() => _NowPlayingScreenState();
+}
+
+class _NowPlayingScreenState extends State<NowPlayingScreen> {
+  final MmsPlaybackBridge _player = MmsPlaybackBridge();
+  late final Stream<MmsPlaybackState> _playbackState = _player.playbackState;
+  Timer? _sleepCountdown;
+  Duration? _sleepRemaining;
+
+  @override
+  void initState() {
+    super.initState();
+    _player.getSleepTimerRemaining().then((remaining) {
+      if (mounted && remaining != null) _watchSleepTimer(remaining);
+    }).catchError((_) {});
+  }
+
+  void _watchSleepTimer(Duration duration) {
+    _sleepCountdown?.cancel();
+    final deadline = DateTime.now().add(duration);
+    setState(() => _sleepRemaining = duration);
+    _sleepCountdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining <= Duration.zero) {
+        timer.cancel();
+        if (mounted) {
+          setState(() => _sleepRemaining = null);
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Sleep timer finished. Playback paused and your queue was kept.')));
+        }
+      } else if (mounted) {
+        setState(() => _sleepRemaining = remaining);
+      }
+    });
+  }
+
+  Future<void> _setSleepTimer(Duration duration) async {
+    try {
+      final actual = await _player.setSleepTimer(duration);
+      if (mounted) _watchSleepTimer(actual);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not set sleep timer: $error')));
+    }
+  }
+
+  Future<void> _cancelSleepTimer() async {
+    _sleepCountdown?.cancel();
+    try { await _player.cancelSleepTimer(); } catch (_) {}
+    if (mounted) setState(() => _sleepRemaining = null);
+  }
+
+  Future<void> _showSleepTimerDialog() async {
+    var minutes = 30;
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Listening timer'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('$minutes minutes', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
+            Slider(
+              value: minutes.toDouble(), min: 15, max: 120, divisions: 21,
+              onChanged: (value) => setDialogState(() => minutes = value.round()),
+            ),
+            const Text('MMS will pause playback and keep your current position and queue. It will not close the app or turn off your phone.',
+              style: TextStyle(fontSize: 11, height: 1.45)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, minutes), child: const Text('Start timer')),
+          ],
+        ),
+      ),
+    );
+    if (selected != null) await _setSleepTimer(Duration(minutes: selected));
+  }
+
+  @override
+  void dispose() {
+    _sleepCountdown?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = _player;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Stack(children: [
+        SafeArea(
+          child: StreamBuilder<MmsPlaybackState>(
+            stream: _playbackState,
+            builder: (context, snap) {
+              final state = snap.data;
+              final hasTrack = state != null && state.title.isNotEmpty;
+              final duration = state?.duration ?? Duration.zero;
+              final position = state?.position ?? Duration.zero;
+              final progress = duration.inMilliseconds > 0
+                  ? (position.inMilliseconds / duration.inMilliseconds)
+                      .clamp(0.0, 1.0).toDouble()
+                  : 0.0;
+              return Column(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                  child: Row(children: [
+                    IconButton(
+                        onPressed: () => Navigator.maybePop(context),
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                            color: _npInk, size: 30)),
+                    const Expanded(
+                      child: Column(children: [
+                        Text('Now Playing',
+                            style: TextStyle(
+                                color: _npInk,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14)),
+                        SizedBox(height: 3),
+                        Text('Playlist · MMS',
+                            style: TextStyle(color: _npMuted, fontSize: 10)),
+                      ]),
+                    ),
+                    IconButton(
+                        onPressed: () => ScaffoldMessenger.of(context)
+                            .showSnackBar(const SnackBar(
+                                content: Text('Player options'))),
+                        icon: const Icon(Icons.more_vert_rounded, color: _npInk)),
+                  ]),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(26, 8, 26, 20),
+                    child: Column(children: [
+                      AspectRatio(
+                        aspectRatio: .98,
+                        child: Container(
+                          decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(30),
+                              boxShadow: [
+                                BoxShadow(
+                                    color: const Color(0xFF474EAA)
+                                        .withOpacity(.3),
+                                    blurRadius: 28,
+                                    offset: const Offset(0, 14))
+                              ]),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(30),
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [Color(0xFF343B78), Color(0xFF171C3C), Color(0xFF442B67)],
+                                ),
+                              ),
+                              child: const Center(child: Icon(
+                                Icons.graphic_eq_rounded,
+                                color: Color(0xFF9FEAFF),
+                                size: 112,
+                              )),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 26),
+                      Row(children: [
+                        Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(hasTrack ? state!.title : 'Nothing playing',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        color: _npInk,
+                                        fontSize: 23,
+                                        fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 5),
+                                Text(
+                                    hasTrack
+                                        ? 'MMS · Local audio'
+                                        : 'Choose a song from your library',
+                                    style: const TextStyle(
+                                        color: _npMuted, fontSize: 13)),
+                              ]),
+                        ),
+                        IconButton(
+                            onPressed: hasTrack
+                                ? () => ScaffoldMessenger.of(context)
+                                    .showSnackBar(const SnackBar(
+                                        content: Text('Added to favorites')))
+                                : null,
+                            icon: const Icon(Icons.favorite_rounded),
+                            color: Colors.white),
+                      ]),
+                      const SizedBox(height: 20),
+                      SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                            trackHeight: 4,
+                            activeTrackColor: Colors.white,
+                            inactiveTrackColor: Colors.white38,
+                            thumbColor: _npPink),
+                        child: Slider(
+                          value: progress,
+                          onChanged: hasTrack && duration > Duration.zero
+                              ? (v) => player.seekTo(Duration(
+                                  milliseconds:
+                                      (duration.inMilliseconds * v).round()))
+                              : null,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(_format(position),
+                                  style: const TextStyle(
+                                      color: _npMuted, fontSize: 10)),
+                              Text(_format(duration),
+                                  style: const TextStyle(
+                                      color: _npMuted, fontSize: 10)),
+                            ]),
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _Control(Icons.shuffle_rounded,
+                                active: state?.shuffleEnabled == true,
+                                onTap: hasTrack ? () => player.setShuffleEnabled(!state!.shuffleEnabled) : null),
+                            _Control(Icons.skip_previous_rounded,
+                                size: 34,
+                                onTap: hasTrack ? player.previous : null),
+                            _PlayButton(
+                                size: 68,
+                                icon: hasTrack && state!.isPlaying
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                onTap: hasTrack
+                                    ? () => state.isPlaying
+                                        ? player.pause()
+                                        : player.resume()
+                                    : null),
+                            _Control(Icons.skip_next_rounded,
+                                size: 34,
+                                onTap: hasTrack ? player.next : null),
+                            _Control(state?.repeatMode == 1 ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+                                active: state != null && state.repeatMode != 0,
+                                onTap: hasTrack ? () => player.setRepeatMode((state!.repeatMode + 1) % 3) : null),
+                          ]),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.12),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: Colors.white.withOpacity(.22)),
+                        ),
+                        child: Row(children: [
+                          const Icon(Icons.bedtime_rounded, color: _npInk, size: 19),
+                          const SizedBox(width: 9),
+                          Expanded(child: Text(
+                            _sleepRemaining == null
+                              ? 'Listening timer'
+                              : 'Pauses in ${_sleepRemaining!.inHours.toString().padLeft(2, '0')}:${(_sleepRemaining!.inMinutes % 60).toString().padLeft(2, '0')}:${(_sleepRemaining!.inSeconds % 60).toString().padLeft(2, '0')}',
+                            style: const TextStyle(color: _npInk, fontSize: 11, fontWeight: FontWeight.w700),
+                          )),
+                          if (_sleepRemaining != null)
+                            TextButton(onPressed: _cancelSleepTimer, child: const Text('Cancel'))
+                          else
+                            TextButton(onPressed: _showSleepTimerDialog, child: const Text('Set')),
+                        ]),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: hasTrack ? player.stop : null,
+                        icon: const Icon(Icons.stop_circle_outlined),
+                        label: const Text('Stop playback'),
+                        style: TextButton.styleFrom(foregroundColor: _npInk),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(.18),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                                color: Colors.white.withOpacity(.27))),
+                        child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              const Icon(Icons.devices_rounded, color: _npInk),
+                              IconButton(
+                                  onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const VisualizerPrototypeScreen())),
+                                  icon: const Icon(Icons.graphic_eq_rounded),
+                                  color: _npInk),
+                              IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MmsEqualizerScreen())), icon: const Icon(Icons.tune_rounded), color: _npInk),
+                            ]),
+                      ),
+                    ]),
+                  ),
+                ),
+              ]);
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+
+  static String _format(Duration d) =>
+      '${d.inMinutes}:${d.inSeconds.remainder(60).toString().padLeft(2, '0')}';
+}
+
+
+class _PlayButton extends StatelessWidget {
+  const _PlayButton(
+      {required this.onTap,
+      this.size = 48,
+      this.icon = Icons.play_arrow_rounded});
+  final VoidCallback? onTap;
+  final double size;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white.withOpacity(.88),
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(icon, color: violet, size: size * .58)),
+        ),
+      );
+}
+
+class _Control extends StatelessWidget {
+  const _Control(this.icon, {required this.onTap, this.size = 25, this.active = false});
+  final IconData icon;
+  final VoidCallback? onTap;
+  final double size;
+  final bool active;
+  @override
+  Widget build(BuildContext context) => IconButton(
+      onPressed: onTap,
+      icon: Icon(icon, size: size),
+      color: active ? _npPink : _npInk,
+      disabledColor: _npInk.withOpacity(.45));
+}
+

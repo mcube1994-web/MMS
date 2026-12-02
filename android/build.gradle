@@ -1,0 +1,25 @@
+allprojects {
+    repositories { google(); mavenCentral() }
+}
+rootProject.buildDir = "../build"
+subprojects { project.buildDir = "${rootProject.buildDir}/${project.name}" }
+
+// Compatibility patch: on_audio_query_android 1.1.0 predates the
+// Android Gradle Plugin namespace requirement. Register before evaluation.
+subprojects {
+    afterEvaluate { subproject ->
+        if (subproject.name == "on_audio_query_android" && subproject.hasProperty("android")) {
+            subproject.android {
+                namespace "com.lucasjosino.on_audio_query"
+                compileSdkVersion 34
+                compileOptions {
+                    sourceCompatibility JavaVersion.VERSION_17
+                    targetCompatibility JavaVersion.VERSION_17
+                }
+            }
+        }
+    }
+}
+
+subprojects { project.evaluationDependsOn(":app") }
+tasks.register("clean", Delete) { delete rootProject.buildDir }

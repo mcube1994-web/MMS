@@ -505,8 +505,8 @@ class MainActivity : FlutterActivity() {
             val callback = pendingPermissionResults.remove(requestCode)
             val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
             val permission = permissions.firstOrNull()
-            val permanentlyDenied = !granted && permission != null &&
-                permissionWasAskedBefore.remove(requestCode) == true &&
+            val wasAskedBefore = permissionWasAskedBefore.remove(requestCode) == true
+            val permanentlyDenied = !granted && permission != null && wasAskedBefore &&
                 !ActivityCompat.shouldShowRequestPermissionRationale(this, permission)
             callback?.success(mapOf("granted" to granted, "permanentlyDenied" to permanentlyDenied))
             return

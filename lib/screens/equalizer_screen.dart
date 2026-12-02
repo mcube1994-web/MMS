@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../audio/mms_equalizer_bridge.dart';
+import '../audio/mms_audio_output_bridge.dart';
 import '../audio/mms_playback_bridge.dart';
 
 const _eqInk = Color(0xFFF9F8FF);
@@ -15,6 +16,9 @@ class MmsEqualizerScreen extends StatefulWidget {
 class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
   final _bridge = MmsEqualizerBridge();
   final _player = MmsPlaybackBridge();
+  final _outputBridge = MmsAudioOutputBridge();
+  StreamSubscription<MmsAudioOutput>? _outputSubscription;
+  MmsAudioOutput? _audioOutput;
   StreamSubscription<MmsPlaybackState>? _subscription;
   List<double> _gains = List<double>.filled(10, 0);
   bool _enabled = true, _autoAi = true, _loading = true, _supported = false;
@@ -39,6 +43,12 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
   @override
   void initState() {
     super.initState();
+    _outputBridge.getCurrentOutput().then((value) {
+      if (mounted) setState(() => _audioOutput = value);
+    }).catchError((_) {});
+    _outputSubscription = _outputBridge.outputChanges.listen((value) {
+      if (mounted) setState(() => _audioOutput = value);
+    });
     _subscription = _player.playbackState.listen((state) {
       if (state.audioSessionId > 0 && state.audioSessionId != _sessionId) {
         _attach(state.audioSessionId);
@@ -97,7 +107,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
   }
   void _choose(String g){setState((){_genre=g;_gains=List<double>.from(_profiles[g]!);});_apply();}
   @override
-  void dispose(){_subscription?.cancel();super.dispose();}
+  void dispose(){_subscription?.cancel();_outputSubscription?.cancel();super.dispose();}
 
   @override
   Widget build(BuildContext context)=>Scaffold(
@@ -118,6 +128,33 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
         DropdownButtonFormField<String>(value:_genre,dropdownColor:const Color(0xFF252D60),decoration:const InputDecoration(labelText:'Genre / content',labelStyle:TextStyle(color:_eqMuted)),style:const TextStyle(color:_eqInk),items:_profiles.keys.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),onChanged:(v){if(v!=null)_choose(v);}),
         Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>_choose(_genre),icon:const Icon(Icons.auto_awesome_rounded),label:const Text('Apply smart suggestion'))),
       ])),
+      const SizedBox(height:12),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(.055),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: Row(children: [
+          Icon(
+            _audioOutput?.isStereo == true ? Icons.surround_sound_rounded : Icons.speaker_rounded,
+            color: const Color(0xFF70D8FF),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_audioOutput?.label ?? 'Detecting audio output',
+              style: const TextStyle(color: _eqInk, fontWeight: FontWeight.w700, fontSize: 12)),
+            Text(
+              _audioOutput == null ? 'Checking connected speakers and headphones' :
+              '${_audioOutput!.channelMode} · ${_audioOutput!.channels} channel${_audioOutput!.channels == 1 ? '' : 's'}',
+              style: const TextStyle(color: _eqMuted, fontSize: 10),
+            ),
+          ])),
+          Text(_audioOutput?.channelMode ?? '—',
+            style: const TextStyle(color: Color(0xFF70D8FF), fontWeight: FontWeight.w900, letterSpacing: 1)),
+        ]),
+      ),
       const SizedBox(height:18),
       Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white.withOpacity(.06),borderRadius:BorderRadius.circular(22),border:Border.all(color:Colors.white12)),child:Column(children:[
         const Align(alignment:Alignment.centerLeft,child:Text('10-BAND EQUALIZER',style:TextStyle(color:_eqInk,fontWeight:FontWeight.w800,letterSpacing:1))),

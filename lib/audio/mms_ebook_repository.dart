@@ -58,7 +58,9 @@ class MmsEbookRepository {
     if (response.statusCode != 200) throw HttpException('The English book catalogue is temporarily unavailable.');
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     if (decoded is! Map || decoded['results'] is! List) return const [];
-    return (decoded['results'] as List).whereType<Map>().map((row) {
+    return (decoded['results'] as List).whereType<Map>()
+        .where((row) => row['copyright'] == false)
+        .map((row) {
       final formats = row['formats'] is Map ? Map<String, dynamic>.from(row['formats'] as Map) : <String, dynamic>{};
       final textUrl = formats['text/plain; charset=utf-8'] ??
           formats['text/plain; charset=us-ascii'] ?? formats['text/plain'];

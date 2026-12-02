@@ -1,29 +1,32 @@
 package com.mms.mms
 
-import kotlin.math.exp
-
 /**
- * Thread-safe bridge between the live audio analyser and the lock-screen
- * media artwork renderer. Values are normalized and contain no track data.
+ * Thread-safe live waveform contract for the compact playback notification.
+ * The samples come directly from Android Visualizer's active output waveform.
  */
 internal object MmsNotificationWaveContract {
-    const val BAND_COUNT = 32
-    @Volatile private var bands = FloatArray(BAND_COUNT)
+    const val SAMPLE_COUNT = 128
+    @Volatile private var waveform = FloatArray(SAMPLE_COUNT)
+    @Volatile private var bassLevel = 0f
 
     @Synchronized
     fun update(features: Map<String, Double>) {
-        val bass = (features["bass"] ?: 0.0).coerceIn(0.0, 1.0)
-        val mid = (features["mid"] ?: 0.0).coerceIn(0.0, 1.0)
-        val treble = (features["treble"] ?: 0.0).coerceIn(0.0, 1.0)
-        val energy = (features["energy"] ?: 0.0).coerceIn(0.0, 1.0)
-        bands = FloatArray(BAND_COUNT) { index ->
-            val x = index.toDouble() / (BAND_COUNT - 1)
-            val low = bass * exp(-((x - .12) / .18) * ((x - .12) / .18))
-            val body = mid * exp(-((x - .50) / .22) * ((x - .50) / .22))
-            val high = treble * exp(-((x - .86) / .16) * ((x - .86) / .16))
-            (maxOf(low, body, high) * (.35 + energy * .65)).toFloat().coerceIn(0f, 1f)
+        bassLevel = (features["bass"] ?: 0.0).toFloat().coerceIn(0f, 1f)
+    }
+
+    @Synchronized
+    fun updateWaveform(samples: ByteArray) {
+        if (samples.isEmpty()) {
+            waveform = FloatArray(SAMPLE_COUNT)
+            return
+        }
+        waveform = FloatArray(SAMPLE_COUNT) { index ->
+            val sourceIndex = (index.toLong() * samples.size / SAMPLE_COUNT).toInt()
+                .coerceIn(0, samples.lastIndex)
+            ((samples[sourceIndex].toInt() and 0xFF) - 128) / 128f
         }
     }
 
-    fun currentBands(): FloatArray = bands.copyOf()
+    fun currentWaveform(): FloatArray = waveform.copyOf()
+    fun currentBass(): Float = bassLevel
 }

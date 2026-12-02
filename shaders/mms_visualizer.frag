@@ -6,6 +6,10 @@ uniform float uMid;
 uniform float uTreble;
 uniform float uEnergy;
 uniform float uWorld;
+uniform vec2 uTouch;
+uniform float uTouchStrength;
+uniform float uZoom;
+uniform float uRotation;
 out vec4 fragColor;
 #define PI 3.14159265359
 
@@ -15,6 +19,9 @@ void main(){
  vec2 uv=FlutterFragCoord().xy/uSize;
  vec2 p=(uv-.5)*vec2(uSize.x/uSize.y,1.0);
  float t=uTime*(.22+uEnergy*.18), b=clamp(uBass,0.,1.), m=clamp(uMid,0.,1.), h=clamp(uTreble,0.,1.);
+ p /= max(.72,uZoom);
+ float ca=cos(uRotation), sa=sin(uRotation);
+ p=mat2(ca,-sa,sa,ca)*p;
  float r=length(p), a=atan(p.y,p.x);
  vec3 c=vec3(.008,.012,.035);
  float n=noise(p*8.+t*.2);
@@ -176,6 +183,12 @@ void main(){
    c=mix(vec3(.008,.01,.035),vec3(.38,.12,.72),fractal*(.5+m));
    c+=vec3(.2,.8,1.)*core*(.4+h);
  }
+ // Finger-following liquid ripple, shared by all thirty distinct worlds.
+ vec2 touchUv=vec2(uTouch.x,1.0-uTouch.y);
+ float touchDist=length((uv-touchUv)*vec2(uSize.x/uSize.y,1.0));
+ float ripple=sin(touchDist*58.0-t*5.2)*exp(-touchDist*5.0)*uTouchStrength;
+ float halo=exp(-abs(touchDist-(.025+(1.0-uTouchStrength)*.24))*75.0)*uTouchStrength;
+ c += vec3(.24,.72,1.0)*(max(0.0,ripple)*.28+halo*.72);
  c*=.86+.14*sin(t*2.+b*4.);
  fragColor=vec4(c,1.);
 }

@@ -525,7 +525,7 @@ class MainActivity : FlutterActivity() {
             MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         else MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE,
-            MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION)
+            MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DURATION)
         val selection = MediaStore.Audio.Media.IS_MUSIC + " != 0"
         val sortOrder = MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC"
         val tracks = mutableListOf<Map<String, Any>>()
@@ -536,16 +536,21 @@ class MainActivity : FlutterActivity() {
             val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
             val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
             val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+            val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val duration = cursor.getLong(durationCol)
+                val albumId = cursor.getLong(albumIdCol)
                 if (duration <= 0L) continue
+                val artworkUri = if (albumId > 0L)
+                    "content://media/external/audio/albumart/$albumId" else ""
                 tracks.add(mapOf("id" to id.toString(),
                     "uri" to Uri.withAppendedPath(collection, id.toString()).toString(),
                     "title" to (cursor.getString(titleCol) ?: "Unknown track"),
                     "artist" to (cursor.getString(artistCol)?.takeUnless { it == "<unknown>" } ?: "Unknown artist"),
                     "album" to (cursor.getString(albumCol)?.takeUnless { it == "<unknown>" } ?: "Unknown album"),
+                    "artworkUri" to artworkUri,
                     "durationMs" to duration))
             }
         }
@@ -641,6 +646,7 @@ class MainActivity : FlutterActivity() {
                 "playbackState" to player.playbackState,
                 "title" to (player.mediaMetadata.title?.toString() ?: ""),
                 "artist" to (player.mediaMetadata.artist?.toString() ?: ""),
+                "artworkUri" to (player.mediaMetadata.artworkUri?.toString() ?: ""),
                 "positionMs" to player.currentPosition,
                 "durationMs" to player.duration.coerceAtLeast(0L),
                 "currentIndex" to player.currentMediaItemIndex,
@@ -820,6 +826,19 @@ class MainActivity : FlutterActivity() {
         return uri
     }
 
+    private fun validatedArtworkUri(raw: String?): Uri? {
+        if (raw.isNullOrBlank()) return null
+        val uri = Uri.parse(raw.trim())
+        val validHttps = uri.scheme.equals("https", ignoreCase = true) &&
+            !uri.host.isNullOrBlank() && uri.userInfo == null
+        val validAlbumArt = uri.scheme.equals("content", ignoreCase = true) &&
+            uri.authority == "media" && (uri.path?.contains("/audio/albumart/") == true)
+        if (!validHttps && !validAlbumArt) {
+            throw IllegalArgumentException("Artwork must be an HTTPS image or Android MediaStore album-art URI")
+        }
+        return uri
+    }
+
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= 33 &&
             !notificationPermissionRequested &&
@@ -846,16 +865,10 @@ class MainActivity : FlutterActivity() {
                     val title = call.argument<String>("title") ?: "MMS"
                     val artist = call.argument<String>("artist") ?: "Unknown artist"
                     val album = call.argument<String>("album") ?: "Unknown album"
-                    val item = MediaItem.Builder()
-                        .setUri(uri)
-                        .setMediaMetadata(
-                            androidx.media3.common.MediaMetadata.Builder()
-                                .setTitle(title)
-                                .setArtist(artist)
-                                .setAlbumTitle(album)
-                                .build()
-                        )
-                        .build()
+                    val metadata = androidx.media3.common.MediaMetadata.Builder()
+                        .setTitle(title).setArtist(artist).setAlbumTitle(album)
+                    validatedArtworkUri(call.argument<String>("artworkUri"))?.let { metadata.setArtworkUri(it) }
+                    val item = MediaItem.Builder().setUri(uri).setMediaMetadata(metadata.build()).build()
                     controller.setMediaItem(item)
                     controller.prepare()
                     controller.play()
@@ -869,16 +882,12 @@ class MainActivity : FlutterActivity() {
                     }
                     val items = tracks.map { track ->
                         val uri = validatedPlaybackUri(track["uri"])
-                        MediaItem.Builder()
-                            .setUri(uri)
-                            .setMediaMetadata(
-                                androidx.media3.common.MediaMetadata.Builder()
-                                    .setTitle(track["title"] ?: "MMS")
-                                    .setArtist(track["artist"] ?: "Unknown artist")
-                                    .setAlbumTitle(track["album"] ?: "Unknown album")
-                                    .build()
-                            )
-                            .build()
+                        val metadata = androidx.media3.common.MediaMetadata.Builder()
+                            .setTitle(track["title"] ?: "MMS")
+                            .setArtist(track["artist"] ?: "Unknown artist")
+                            .setAlbumTitle(track["album"] ?: "Unknown album")
+                        validatedArtworkUri(track["artworkUri"])?.let { metadata.setArtworkUri(it) }
+                        MediaItem.Builder().setUri(uri).setMediaMetadata(metadata.build()).build()
                     }
                     val requestedStartIndex = call.argument<Int>("startIndex") ?: 0
                     if (requestedStartIndex !in items.indices) {

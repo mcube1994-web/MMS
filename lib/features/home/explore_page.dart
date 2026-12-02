@@ -12,149 +12,160 @@ class ExplorePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hour = DateTime.now().hour;
-    final isMorning = hour >= 5 && hour < 11;
-    final isDay = hour >= 11 && hour < 17;
-    final isEvening = hour >= 17 && hour < 20;
-    final period = isMorning ? 'MORNING' : isDay ? 'DAYTIME' : isEvening ? 'EVENING' : 'NIGHT';
-
-    final sections = <_ExploreItem>[
-      _ExploreItem('Online Music', 'Discover songs and artists online', Icons.language_rounded, const Color(0xFF8BD5F5), const OnlineMusicPage()),
-      _ExploreItem('Offline Music', 'Play music stored on this device', Icons.library_music_rounded, const Color(0xFFD7B6FF), const OfflineMusicPage()),
-      _ExploreItem('E-books', 'Read and continue your books', Icons.menu_book_rounded, const Color(0xFFE7CB93)),
-      _ExploreItem('Visualization', 'Explore live audio-reactive worlds', Icons.blur_circular_rounded, const Color(0xFF8BC8FF), const VisualizerPage()),
-      _ExploreItem('EQ', 'Real audio equalizer controls', Icons.equalizer_rounded, const Color(0xFFB8A5FF), const EqualizerPage()),
-      _ExploreItem('Offline Movies', 'Watch videos stored on your device', Icons.movie_creation_outlined, const Color(0xFFE7B88C)),
-      _ExploreItem('Online Movies', 'Explore online movie sources', Icons.live_tv_rounded, const Color(0xFF8BD9C2)),
-    ];
+    final period = hour < 5 ? 'MIDNIGHT' : hour < 11 ? 'MORNING' : hour < 14
+        ? 'NOON' : hour < 17 ? 'AFTERNOON' : hour < 20 ? 'EVENING' : 'NIGHT';
 
     return Scaffold(
       backgroundColor: const Color(0xFF080F1D),
-      body: LiveWeatherBackdrop(child: SafeArea(child: Column(children: [
+      drawer: Drawer(
+        backgroundColor: const Color(0xFF101B2B),
+        child: SafeArea(child: ListView(padding: const EdgeInsets.all(18), children: [
+          const Text('MMS', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 3)),
+          const SizedBox(height: 4),
+          const Text('YOUR MUSIC · MOVIE · STORY SPACE', style: TextStyle(fontSize: 9, letterSpacing: 1.4, color: Colors.white60)),
+          const Divider(height: 32),
+          _MenuEntry(icon: Icons.blur_circular_rounded, label: 'Visualizer', onTap: () => _open(context, const VisualizerPage())),
+          _MenuEntry(icon: Icons.equalizer_rounded, label: 'Equalizer', onTap: () => _open(context, const EqualizerPage())),
+          const _MenuEntry(icon: Icons.auto_stories_rounded, label: 'Mind Space', enabled: false),
+          const _MenuEntry(icon: Icons.nightlight_round, label: 'Late Night Radio', enabled: false),
+          const _MenuEntry(icon: Icons.video_library_rounded, label: 'Movies & Shows', enabled: false),
+          const _MenuEntry(icon: Icons.animation_rounded, label: 'Anime & Manga', enabled: false),
+          const _MenuEntry(icon: Icons.settings_rounded, label: 'Settings', enabled: false),
+          const SizedBox(height: 18),
+          const Text('Unavailable destinations remain disabled until their real screens are implemented.', style: TextStyle(color: Colors.white54, fontSize: 11)),
+        ])),
+      ),
+      body: LiveWeatherBackdrop(
+        child: SafeArea(child: Builder(builder: (pageContext) => Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(21, 17, 20, 17),
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
             child: Row(children: [
-              Container(
-                width: 46, height: 46,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(15),
-                  color: const Color(0x332A4965),
-                  border: Border.all(color: const Color(0x6698C9E8)),
-                ),
-                child: const Icon(Icons.graphic_eq_rounded, color: Color(0xFFE7CB93), size: 27),
-              ),
-              const SizedBox(width: 12),
+              Builder(builder: (context) => IconButton(
+                tooltip: 'Open navigation',
+                onPressed: () => Scaffold.of(context).openDrawer(),
+                icon: const Icon(Icons.menu_rounded, color: Colors.white),
+              )),
+              const SizedBox(width: 5),
               const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('MMS', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: 2.2)),
-                SizedBox(height: 2),
-                Text('MUSIC  •  MOVIE  •  STORY', style: TextStyle(fontSize: 9, letterSpacing: 1.7, color: Color(0xFFB9D9ED))),
+                Text('MMS', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 3)),
+                Text('YOUR MUSIC, MOVIES & STORIES', style: TextStyle(fontSize: 9, letterSpacing: 1.5, color: Color(0xFFB9D9ED))),
               ])),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(period, style: const TextStyle(fontSize: 9, letterSpacing: 1.8, color: Color(0xFFE7CB93), fontWeight: FontWeight.w800)),
+                Text(period, style: const TextStyle(fontSize: 9, letterSpacing: 1.5, color: Color(0xFFE7CB93), fontWeight: FontWeight.w800)),
                 const SizedBox(height: 3),
-                Text(TimeOfDay.now().format(context), style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                Text(TimeOfDay.now().format(pageContext), style: const TextStyle(fontSize: 12, color: Colors.white70)),
               ]),
             ]),
           ),
-          Expanded(child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 3, 18, 24),
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(4, 2, 4, 13),
-                child: Text('EXPLORE', style: TextStyle(fontSize: 11, letterSpacing: 2.5, color: Color(0xFFB9D9ED), fontWeight: FontWeight.w800)),
-              ),
-              ...sections.map((item) => Padding(
-                padding: const EdgeInsets.only(bottom: 11),
-                child: _ExploreTile(item: item),
-              )),
-              const SizedBox(height: 8),
-              const Center(child: Text('Your entertainment universe', style: TextStyle(fontSize: 10, color: Colors.white38, letterSpacing: .8))),
-            ],
-          )),
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            decoration: const BoxDecoration(
-              color: Color(0xAA080D18),
-              border: Border(top: BorderSide(color: Color(0x335D7C99))),
-            ),
-            child: const Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              _BottomItem(icon: Icons.explore_rounded, label: 'Explore', selected: true),
-              _BottomItem(icon: Icons.search_rounded, label: 'Search'),
-              _BottomItem(icon: Icons.bookmark_border_rounded, label: 'Library'),
-            ]),
+          const Spacer(),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 26),
+            child: Text('ENTER YOUR UNIVERSE', textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, letterSpacing: 3, color: Colors.white70, fontWeight: FontWeight.w700)),
           ),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: AspectRatio(
+              aspectRatio: .94,
+              child: GridView.count(
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                mainAxisSpacing: 14,
+                crossAxisSpacing: 14,
+                childAspectRatio: 1.05,
+                children: [
+                  _Gateway(title: 'ONLINE SONG', subtitle: 'Discover & listen', icon: Icons.language_rounded,
+                    accent: const Color(0xFF8BD5F5), onTap: () => _open(pageContext, const OnlineMusicPage())),
+                  _Gateway(title: 'OFFLINE SONG', subtitle: 'Your device library', icon: Icons.library_music_rounded,
+                    accent: const Color(0xFFD7B6FF), onTap: () => _open(pageContext, const OfflineMusicPage())),
+                  const _Gateway(title: 'EBOOK', subtitle: 'Library in progress', icon: Icons.menu_book_rounded,
+                    accent: Color(0xFFE7CB93), enabled: false),
+                  const _Gateway(title: 'MOVIE', subtitle: 'Player in progress', icon: Icons.movie_creation_outlined,
+                    accent: Color(0xFF8BD9C2), enabled: false),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 28),
+            child: Text('A quiet place for sound, stories and cinema', textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: Colors.white54, letterSpacing: .5)),
+          ),
+          const Spacer(),
+          const SizedBox(height: 16),
         ]))),
+      ),
       floatingActionButton: const HeyJoyButton(),
     );
   }
+
+  static void _open(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
 }
 
-class _ExploreItem {
-  const _ExploreItem(this.title, this.subtitle, this.icon, this.color, [this.page]);
+class _Gateway extends StatelessWidget {
+  const _Gateway({required this.title, required this.subtitle, required this.icon,
+    required this.accent, this.onTap, this.enabled = true});
   final String title;
   final String subtitle;
   final IconData icon;
-  final Color color;
-  final Widget? page;
-}
-
-class _ExploreTile extends StatelessWidget {
-  const _ExploreTile({required this.item});
-  final _ExploreItem item;
+  final Color accent;
+  final VoidCallback? onTap;
+  final bool enabled;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: const Color(0xA8172638),
-    borderRadius: BorderRadius.circular(17),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(17),
-      onTap: () {
-        if (item.page != null) {
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => item.page!));
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${item.title} is being prepared for a later build.')),
-          );
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: const Color(0x446F96B7)),
-        ),
-        child: Row(children: [
-          Container(
-            width: 48, height: 48,
-            decoration: BoxDecoration(
-              color: item.color.withValues(alpha: .13),
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: item.color.withValues(alpha: .3)),
-            ),
-            child: Icon(item.icon, color: item.color, size: 25),
+  Widget build(BuildContext context) => Opacity(
+    opacity: enabled ? 1 : .68,
+    child: Material(
+      color: const Color(0x8F172638),
+      borderRadius: BorderRadius.circular(25),
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(25),
+        child: Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(25),
+            border: Border.all(color: accent.withValues(alpha: .48), width: 1.1),
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [accent.withValues(alpha: .17), const Color(0x33101A2B), const Color(0x66101A2B)]),
+            boxShadow: [BoxShadow(color: accent.withValues(alpha: .08), blurRadius: 22, spreadRadius: 1)],
           ),
-          const SizedBox(width: 13),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 4),
-            Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, color: Colors.white60)),
-          ])),
-          const Icon(Icons.chevron_right_rounded, color: Colors.white54, size: 25),
-        ]),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(width: 48, height: 48,
+              decoration: BoxDecoration(color: accent.withValues(alpha: .15), borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: accent.withValues(alpha: .42))),
+              child: Icon(icon, color: accent, size: 25)),
+            const Spacer(),
+            Text(title, style: const TextStyle(fontSize: 12, letterSpacing: 1.15, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 5),
+            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 10, color: Colors.white70)),
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerRight,
+              child: Icon(enabled ? Icons.arrow_forward_rounded : Icons.lock_clock_rounded, color: accent, size: 17)),
+          ]),
+        ),
       ),
     ),
   );
 }
 
-class _BottomItem extends StatelessWidget {
-  const _BottomItem({required this.icon, required this.label, this.selected = false});
+class _MenuEntry extends StatelessWidget {
+  const _MenuEntry({required this.icon, required this.label, this.onTap, this.enabled = true});
   final IconData icon;
   final String label;
-  final bool selected;
+  final VoidCallback? onTap;
+  final bool enabled;
   @override
-  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
-    Icon(icon, color: selected ? const Color(0xFFE7CB93) : Colors.white60, size: 22),
-    const SizedBox(height: 4),
-    Text(label, style: TextStyle(fontSize: 10, color: selected ? Colors.white : Colors.white60)),
-  ]);
+  Widget build(BuildContext context) => ListTile(
+    enabled: enabled,
+    leading: Icon(icon, color: enabled ? const Color(0xFFE7CB93) : Colors.white38),
+    title: Text(label, style: TextStyle(color: enabled ? Colors.white : Colors.white38)),
+    trailing: enabled ? const Icon(Icons.chevron_right_rounded) : const Text('SOON', style: TextStyle(fontSize: 9, color: Colors.white38)),
+    onTap: enabled ? () { Navigator.pop(context); onTap?.call(); } : null,
+  );
 }

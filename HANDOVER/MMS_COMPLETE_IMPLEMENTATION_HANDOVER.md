@@ -2722,3 +2722,22 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Final app implementation is not yet complete.
 - No final debug pass or final Debug APK has been produced.
 - Existing source changes remain unformatted/unverified unless a later evidence entry explicitly records otherwise.
+
+
+## 74. Mandatory exact-conversation handover protocol for every MMS work session (2026-12-02)
+
+**Latest user instruction (verbatim):** “Pura app er coading complete kore de. R हैंडओवर फाइल एक जीनीजेट पर जे ক्यूनো चैट যখনই এই এমএমএস এর কাজ করবে তখনই যেন ওটাতে যে চেঞ্জ হচ্ছে একদম একুরेट যেভাবে কথা বলতেছি আমরা সেরকম ভাবেই যেন ওখানে আপডেট থাকে”
+
+**Meaning and binding requirements:**
+- Continue implementing the complete agreed MMS application scope. Do not stop at a plan, mockup, partial feature or interim APK. The final Debug APK is delivered only after full implementation and the final debugging/verification gate in Section 73.
+- Every conversation/session that performs MMS work must update the canonical handover in that same session. The update is mandatory for every meaningful decision, requirement clarification, source change, commit, blocker, verification result or status change.
+- Update BOTH `HANDOVER/MMS_COMPLETE_IMPLEMENTATION_HANDOVER.md` (canonical full record) and `HANDOVER/START_HERE.md` (accurate current pointer/summary). Do not create a competing master file.
+- Record the user's latest instruction in the language and wording actually used wherever practical, including Bangla/Banglish/Hindi/English phrases. Preserve intent, constraints, scope and emphasis. Do not silently translate a correction into a weaker or different requirement.
+- For each change, record: date; user's exact request or a faithful direct quotation; interpretation/decision; affected feature and exact repository paths; implementation details; source commit SHA; status (specified / source implemented / reviewed / analyzed / tested / built / device verified); evidence; remaining work/blockers; and any superseded instruction that the new request replaces.
+- Keep requirement status separate from implementation status. A source edit is not proof of runtime behavior. A commit is not a test. A passing build is not device verification. Never invent tests, outputs, commits, APK artifacts, or completion claims.
+- Preserve prior requirements unless the user explicitly changes them. When instructions conflict, follow the latest user correction and record exactly what it supersedes.
+- At the beginning of every MMS work session, read `HANDOVER/START_HERE.md`, then read the complete canonical master before editing. Check the actual current branch/source and latest commits rather than relying only on chat memory.
+- Before ending each MMS work session, verify both handover files were updated and committed after the source changes they describe. If a source change cannot be completed, record the exact blocker and the next concrete step. If no source change occurs but a material decision was made, still update both handover files.
+- This protocol applies across all future chats/agents working on MMS, not just the current conversation. The START_HERE file must explicitly instruct every new chat to follow it.
+
+**Status:** Handover protocol specified and recorded. Future-session compliance depends on each subsequent MMS agent reading START_HERE and following this section.

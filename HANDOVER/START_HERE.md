@@ -88,3 +88,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Explain each permission and request real Android runtime permissions sequentially; do not imitate system prompts or request unrelated/all-files access. Use Android-version-appropriate media and notification permissions.
 - Denial must not trap or crash the user: use wallpaper fallback without location, disable offline scanning without audio access, keep manual controls without microphone, and explain notification/lock-screen limitations without notification permission. Provide Settings recovery and detect later revocation.
 - Full details and acceptance criteria are in Section 52 of the canonical master. Status is SPECIFIED only; no source implementation, tests, build or device verification claimed. Existing no-code-execution restriction remains active until the user explicitly authorizes execution.
+
+
+## Latest notification-shade waveform requirement (2026-12-02)
+- Add a simple compact **wave-only** visualizer to the MMS playback notification/notification shade where Android permits. Its motion must react to the actual playing song signal and bass energy; song/audio character should influence its color within the MMS midnight-blue, violet, purple, electric-blue and premium-gold palette.
+- No fake/random waveform, full visualizer scene, spectrum bars or heavy animation. Pause/stop must settle/freeze or hide the wave. Keep media controls and metadata synchronized and optimize update cadence/battery.
+- Android 13+ system media controls may not permit arbitrary custom animated content on every OEM/lock-screen surface; preserve standard controls and use a compliant companion notification presentation where supported.
+- Full detail and acceptance criteria are in Section 53 of the canonical master. Status is SPECIFIED only; no source implementation, tests, build or device verification claimed. No-code-execution restriction remains active.

@@ -83,15 +83,17 @@ class StreamingAggregatorRepository {
   ];
 
   Future<List<ProviderSearchResult>> search(String query,
-      {int limit = 20}) async {
+      {int limit = 20, bool flacOnly = false}) async {
     final q = query.trim();
     if (q.isEmpty) return const [];
     final safeLimit = limit.clamp(1, 50).toInt();
-    final futures = <Future<ProviderSearchResult>>[
-      _searchSaavn(q, safeLimit),
-      _searchAudius(q, safeLimit),
-      _searchArchive(q, safeLimit),
-    ];
+    final futures = flacOnly
+        ? <Future<ProviderSearchResult>>[_searchArchive(q, safeLimit, flacOnly: true)]
+        : <Future<ProviderSearchResult>>[
+            _searchSaavn(q, safeLimit),
+            _searchAudius(q, safeLimit),
+            _searchArchive(q, safeLimit),
+          ];
     return Future.wait(futures);
   }
 
@@ -178,7 +180,7 @@ class StreamingAggregatorRepository {
     }
   }
 
-  Future<ProviderSearchResult> _searchArchive(String query, int limit) async {
+  Future<ProviderSearchResult> _searchArchive(String query, int limit, {bool flacOnly = false}) async {
     try {
       final uri = Uri.https('archive.org', '/advancedsearch.php', {
         'q': 'mediatype:audio AND title:("${query.replaceAll('"', '')}")',
@@ -200,9 +202,15 @@ class StreamingAggregatorRepository {
         final files = _findList(metadata, const [['files']]);
         final audio = files.where((f) {
           final name = (_string(f['name']) ?? '').toLowerCase();
-          return name.endsWith('.mp3') || name.endsWith('.ogg') ||
-              name.endsWith('.flac') || name.endsWith('.m4a');
+          return flacOnly ? name.endsWith('.flac') :
+              (name.endsWith('.mp3') || name.endsWith('.ogg') ||
+               name.endsWith('.flac') || name.endsWith('.m4a'));
         }).toList();
+        audio.sort((a, b) {
+          final aFlac = (_string(a['name']) ?? '').toLowerCase().endsWith('.flac');
+          final bFlac = (_string(b['name']) ?? '').toLowerCase().endsWith('.flac');
+          return aFlac == bFlac ? 0 : (aFlac ? -1 : 1);
+        });
         if (audio.isEmpty) continue;
         final license = _string(row['licenseurl']) ?? _string(row['rights']);
         // Do not assume an Archive item is public domain just because it is

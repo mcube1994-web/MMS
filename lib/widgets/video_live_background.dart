@@ -275,7 +275,7 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
         AnimatedBuilder(
           animation: _ambientAnimation,
           builder: (context, _) => CustomPaint(
-            painter: _DaypartPainter(_period, _ambientAnimation.value),
+            painter: _DaypartPainter(_period, _weather, _ambientAnimation.value),
           ),
         ),
         if (gifPath != null && gifPath == _precachedGifPath)
@@ -297,8 +297,9 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
 }
 
 class _DaypartPainter extends CustomPainter {
-  const _DaypartPainter(this.period, this.phase);
+  const _DaypartPainter(this.period, this.weather, this.phase);
   final ScenicDayPeriod period;
+  final ScenicWeather weather;
   final double phase;
 
   int get _index => ScenicDayPeriod.values.indexOf(period);
@@ -388,6 +389,83 @@ class _DaypartPainter extends CustomPainter {
       final y = ((i * 59 + 7) % 431) / 431 * size.height * .82;
       canvas.drawLine(Offset(x, y), Offset(x - 2, y + size.height * .045), glass);
     }
+    switch (weather) {
+      case ScenicWeather.cloudy:
+        final cloudPaint = Paint()..color = const Color(0xFFB9C8D8).withOpacity(.12);
+        for (var i = 0; i < 7; i++) {
+          final x = ((i * 157 + phase * 34) % 997) / 997 * size.width;
+          final y = size.height * (.12 + (i % 3) * .09);
+          canvas.drawCircle(Offset(x, y), size.width * (.09 + (i % 2) * .025), cloudPaint);
+        }
+        break;
+      case ScenicWeather.rain:
+      case ScenicWeather.heavyRain:
+        final heavy = weather == ScenicWeather.heavyRain;
+        final rainPaint = Paint()
+          ..color = const Color(0xFFB7D9F4).withOpacity(heavy ? .30 : .20)
+          ..strokeWidth = heavy ? 1.7 : 1.0
+          ..strokeCap = StrokeCap.round;
+        for (var i = 0; i < (heavy ? 150 : 90); i++) {
+          final x = ((i * 73 + phase * size.width * (heavy ? .85 : .55)) % 997) / 997 * size.width;
+          final y = ((i * 131 + phase * size.height * 1.8) % 991) / 991 * size.height;
+          canvas.drawLine(Offset(x, y), Offset(x - (heavy ? 7 : 4), y + (heavy ? 20 : 13)), rainPaint);
+        }
+        break;
+      case ScenicWeather.thunderstorm:
+        canvas.drawRect(rect, Paint()..color = const Color(0xFF050B1B).withOpacity(.26));
+        final flash = math.pow(math.max(0.0, math.sin(phase * math.pi * 2 * 3)), 28).toDouble();
+        if (flash > .45) {
+          final lightning = Path()..moveTo(size.width * .72, size.height * .12);
+          lightning.lineTo(size.width * .64, size.height * .29);
+          lightning.lineTo(size.width * .70, size.height * .29);
+          lightning.lineTo(size.width * .56, size.height * .52);
+          canvas.drawPath(lightning, Paint()
+            ..color = const Color(0xFFE4F3FF).withOpacity(flash)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.0
+            ..strokeJoin = StrokeJoin.round
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+        }
+        final stormRain = Paint()..color = const Color(0xFFB7D9F4).withOpacity(.24)
+          ..strokeWidth = 1.5;
+        for (var i = 0; i < 130; i++) {
+          final x = ((i * 61 + phase * size.width) % 991) / 991 * size.width;
+          final y = ((i * 127 + phase * size.height * 2) % 997) / 997 * size.height;
+          canvas.drawLine(Offset(x, y), Offset(x - 6, y + 18), stormRain);
+        }
+        break;
+      case ScenicWeather.snow:
+      case ScenicWeather.cold:
+        final snow = Paint()..color = const Color(0xFFE9F5FF).withOpacity(.72);
+        for (var i = 0; i < 78; i++) {
+          final x = ((i * 89 + math.sin(phase * math.pi * 2 + i) * 24) % 997) / 997 * size.width;
+          final y = ((i * 127 + phase * size.height * .55) % 997) / 997 * size.height;
+          canvas.drawCircle(Offset(x, y), 1.0 + (i % 3) * .65, snow);
+        }
+        break;
+      case ScenicWeather.fog:
+        canvas.drawRect(rect, Paint()..shader = LinearGradient(
+          begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          colors: [Colors.white.withOpacity(.10), Colors.white.withOpacity(.30), Colors.white.withOpacity(.08)],
+          stops: const [0, .55, 1],
+        ).createShader(rect));
+        break;
+      case ScenicWeather.heatwave:
+        final shimmer = Paint()..color = const Color(0xFFFFD08B).withOpacity(.10)
+          ..strokeWidth = 2;
+        for (var row = 0; row < 9; row++) {
+          final y = size.height * (.32 + row * .065);
+          final path = Path()..moveTo(0, y);
+          for (var x = 0.0; x <= size.width; x += 16) {
+            path.lineTo(x, y + math.sin(x / 28 + phase * math.pi * 2 + row) * 3.5);
+          }
+          canvas.drawPath(path, shimmer);
+        }
+        break;
+      case ScenicWeather.clear:
+      case ScenicWeather.unknown:
+        break;
+    }
     canvas.drawRect(rect, Paint()..shader = const LinearGradient(
       begin: Alignment.centerLeft, end: Alignment.centerRight,
       colors: [Color(0x18FFFFFF), Color(0x00FFFFFF), Color(0x14FFFFFF)],
@@ -396,5 +474,5 @@ class _DaypartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DaypartPainter old) => old.period != period || old.phase != phase;
+  bool shouldRepaint(covariant _DaypartPainter old) => old.period != period || old.weather != weather || old.phase != phase;
 }

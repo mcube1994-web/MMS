@@ -2,9 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
+import 'dart:io';
 import 'package:just_audio/just_audio.dart';
 import '../audio/mms_ebook_repository.dart';
+import '../audio/notevibes_tts_service.dart';
 
 class MmsEbookReaderScreen extends StatefulWidget {
   const MmsEbookReaderScreen({super.key, required this.book, required this.text});
@@ -14,11 +15,14 @@ class MmsEbookReaderScreen extends StatefulWidget {
   State<MmsEbookReaderScreen> createState() => _MmsEbookReaderScreenState();
 }
 class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
-  final _tts = FlutterTts();
+  final _notevibes = NotevibesTtsService();
+  final _narration = AudioPlayer();
   final _ambience = AudioPlayer();
   Timer? _sleep;
   String _language = 'en-US', _sound = 'rain';
-  bool _speaking = false, _ready = false, _ambienceOn = true, _stopping = false;
+  bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false, _femaleVoice = false;
+  String _generationStatus = '';
+  File? _narrationFile;
   int _sleepMinutes = 0;
   double _fontSize = 18, _volume = .13;
 
@@ -30,16 +34,9 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
   Future<void> _prepare() async {
     try {
-      await _tts.setSpeechRate(.43);
-      await _tts.setPitch(.92);
-      await _tts.setVolume(1);
-      await _tts.awaitSpeakCompletion(true);
-      await _tts.setLanguage(_language);
-      _tts.setCompletionHandler(() { if (mounted && !_stopping) setState(() => _speaking = false); });
-      _tts.setCancelHandler(() { if (mounted) setState(() => _speaking = false); });
-      _tts.setErrorHandler((_) { if (mounted) setState(() => _speaking = false); });
       await _loadSound();
-      if (mounted) setState(() => _ready = true);
+      final connected = await _notevibes.hasApiKey();
+      if (mounted) setState(() => _ready = connected);
     } catch (_) { if (mounted) setState(() => _ready = false); }
   }
   Future<void> _loadSound() async {
@@ -47,45 +44,70 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     await _ambience.setLoopMode(LoopMode.one);
     await _ambience.setVolume(_volume);
   }
-  List<String> _splitText() {
-    final sentences = widget.text.replaceAll('\r', '').split(RegExp(r'(?<=[.!?।॥…])\s+'));
-    final out = <String>[];
-    var current = '';
-    for (final raw in sentences) {
-      final sentence = raw.trim();
-      if (sentence.isEmpty) continue;
-      if (current.length + sentence.length > 1800 && current.isNotEmpty) {
-        out.add(current); current = '';
-      }
-      if (sentence.length > 1800) {
-        for (var i = 0; i < sentence.length; i += 1500) {
-          out.add(sentence.substring(i, math.min(i + 1500, sentence.length)));
-        }
-      } else { current = current.isEmpty ? sentence : current + ' ' + sentence; }
-    }
-    if (current.isNotEmpty) out.add(current);
-    return out;
-  }
-  Future<void> _speak() async {
-    if (!_ready) { _toast('এই ভাষার voice ফোনে ইনস্টল নেই।'); return; }
-    _stopping = false;
-    _sleep?.cancel();
-    setState(() => _speaking = true);
+  Future<void> _connectNotevibes() async {
+    final controller = TextEditingController();
+    final key = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Connect Notevibes'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Paste your Notevibes API key. API generation requires a Notevibes subscription with API access (currently Pro). The key is stored in Android encrypted storage on this device.'),
+        const SizedBox(height: 12),
+        TextField(controller: controller, obscureText: true, decoration: const InputDecoration(labelText: 'API key', hintText: 'nvb_…')),
+        const SizedBox(height: 8),
+        const Text('Create/manage your key at notevibes.com/developer', style: TextStyle(fontSize: 11)),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Connect')),
+      ],
+    ));
+    controller.dispose();
+    if (key == null || key.trim().isEmpty) return;
     try {
-      await _tts.setLanguage(_language);
+      await _notevibes.saveApiKey(key);
+      if (mounted) setState(() => _ready = true);
+      _toast('Notevibes connected. Narration cost is checked before generation.');
+    } catch (e) { _toast(e.toString()); }
+  }
+
+  Future<void> _speak() async {
+    if (!_ready) { await _connectNotevibes(); if (!_ready) return; }
+    _sleep?.cancel();
+    final languageCode = _language.startsWith('bn') ? 'bn' : (_language.startsWith('hi') ? 'hi' : 'en');
+    final voice = _notevibes.voiceFor(languageCode, female: _femaleVoice);
+    setState(() { _generating = true; _generationStatus = 'Checking narration cost…'; });
+    try {
+      final quote = await _notevibes.estimate(title: widget.book.title, text: widget.text, voice: voice);
+      if (!mounted) return;
+      setState(() => _generating = false);
+      final approved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+        title: const Text('Generate Night Radio narration?'),
+        content: Text('Estimated cost: ${quote.estimatedCredits} credits\\nAvailable balance: ${quote.currentBalance} credits\\n\\nVoice: ${_femaleVoice ? 'Aoede' : 'Sadachbia'}\\nStyle: warm, expressive, slow bedtime storyteller.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Generate')),
+        ],
+      )) ?? false;
+      if (!approved) return;
+      if (!quote.sufficient) { _toast('Notevibes credits are insufficient. Top up your account first.'); return; }
+      setState(() { _generating = true; _speaking = false; _generationStatus = 'Preparing narrator…'; });
+      final rendered = await _notevibes.generate(
+        title: widget.book.title, text: widget.text, voice: voice,
+        onStatus: (status) { if (mounted) setState(() => _generationStatus = status == 'queued' ? 'Waiting in voice queue…' : 'Creating natural narration…'); },
+      );
+      _narrationFile = rendered.file;
+      await _narration.setFilePath(rendered.file.path);
+      await _narration.setVolume(1);
       if (_ambienceOn) await _ambience.play();
-      for (final part in _splitText()) {
-        if (_stopping || !mounted) break;
-        await _tts.speak(part);
-        if (_stopping || !mounted) break;
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-      }
-    } catch (_) { _toast('Narration চালু হয়নি। ফোনের voice package পরীক্ষা করুন।'); }
-    if (mounted) setState(() => _speaking = false);
+      if (mounted) setState(() { _generating = false; _speaking = true; _generationStatus = 'Playing · ${rendered.credits} credits'; });
+      await _narration.play();
+      if (mounted) setState(() => _speaking = false);
+    } catch (e) {
+      if (mounted) setState(() { _generating = false; _speaking = false; _generationStatus = ''; });
+      _toast('Notevibes narration failed: $e');
+    }
   }
   Future<void> _pause() async {
-    _stopping = true;
-    await _tts.stop();
+    await _narration.pause();
     await _ambience.setVolume(0);
     await _ambience.pause();
     await _ambience.setVolume(_volume);
@@ -117,7 +139,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
   @override
   void dispose() {
-    _sleep?.cancel(); _stopping = true; _tts.stop(); _ambience.dispose(); super.dispose();
+    _sleep?.cancel(); _narration.dispose(); _ambience.dispose(); _notevibes.dispose(); super.dispose();
   }
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -151,7 +173,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
               onChanged: (v) async {
                 if (v == null) return;
                 await _pause(); _language = v;
-                try { await _tts.setLanguage(v); _ready = true; } catch (_) { _ready = false; }
+                _narrationFile = null;
                 if (mounted) setState(() {});
               }),
             IconButton(onPressed: () => setState(() => _fontSize = (_fontSize - 1).clamp(14, 30).toDouble()),
@@ -160,12 +182,29 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
               icon: const Icon(Icons.text_increase, color: Colors.white)),
           ]),
           Row(children: [
-            Expanded(child: FilledButton.icon(onPressed: _speaking ? _pause : _speak,
-              icon: Icon(_speaking ? Icons.pause : Icons.play_arrow),
-              label: Text(_speaking ? 'Pause story' : 'Read aloud'))),
+            Expanded(child: FilledButton.icon(onPressed: _generating ? null : (_speaking ? _pause : _speak),
+              icon: Icon(_generating ? Icons.hourglass_top : (_speaking ? Icons.pause : Icons.play_arrow)),
+              label: Text(_generating ? 'Creating voice…' : (_speaking ? 'Pause story' : 'Read aloud'))),
             const SizedBox(width: 8),
             OutlinedButton.icon(onPressed: _chooseTimer, icon: const Icon(Icons.bedtime),
               label: Text(_sleepMinutes > 0 ? '$_sleepMinutes min' : 'Sleep timer')),
+          ]),
+          Row(children: [
+            const Text('Narrator voice', style: TextStyle(color: Colors.white70, fontSize: 11)),
+            const Spacer(),
+            ChoiceChip(label: const Text('Male DJ'), selected: !_femaleVoice,
+              onSelected: (_) => setState(() => _femaleVoice = false)),
+            const SizedBox(width: 6),
+            ChoiceChip(label: const Text('Female DJ'), selected: _femaleVoice,
+              onSelected: (_) => setState(() => _femaleVoice = true)),
+          ]),
+          if (_generationStatus.isNotEmpty)
+            Padding(padding: const EdgeInsets.only(bottom: 6),
+              child: Text(_generationStatus, style: const TextStyle(color: Color(0xFF9EDFCB), fontSize: 10))),
+          Row(children: [
+            Expanded(child: Text(_ready ? 'Notevibes neural narration connected' : 'Connect Notevibes for natural AI narration',
+              style: const TextStyle(color: Colors.white54, fontSize: 9))),
+            TextButton(onPressed: _connectNotevibes, child: Text(_ready ? 'Change key' : 'Connect')),
           ]),
           Row(children: [
             const Icon(Icons.water_drop_outlined, color: Color(0xFF9CCFEA), size: 17),

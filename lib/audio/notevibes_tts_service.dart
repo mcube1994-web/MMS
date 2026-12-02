@@ -90,7 +90,7 @@ class NotevibesTtsService {
     final token = await _token();
     final requestBody = _body(title: title, text: text, voice: voice, style: _style);
     final key = 'mms-${DateTime.now().microsecondsSinceEpoch}-${text.hashCode.abs()}';
-    final created = await _client.post(_base.resolve('/create'),
+    final created = await _client.post(_base.resolve('create'),
       headers: {..._headers(token), 'Idempotency-Key': key},
       body: jsonEncode(requestBody),
     ).timeout(const Duration(seconds: 45));

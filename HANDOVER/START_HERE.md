@@ -130,6 +130,15 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Keep the existing Anime browser chips; the user has not asked to remove them.
 - Online Music should have a Spotify-inspired library experience with persistent Favorites and Recently Played visible inside the Music screen.
 - Source-level Favorites and Recently Played UI/persistence was committed in `lib/screens/online_music_screen.dart` (commit `9f59e1c04fad4c2ad2ee1b6b544d2e4e8bd45e7b`). It is NOT tested or build-verified.
-- See Section 64 of the canonical master for exact scope and status. The no-code-execution restriction remains active; do not run builds/tests until the user authorizes execution and G2F server work is complete.
+- See Section 64 of the canonical master for exact scope and status. The no-code-execution restriction remains active; do not run builds/tests until the user authorizes execution.
 
 - Additional source edit: `lib/screens/mms_ebook_library_screen.dart` now guards overlapping book searches with a generation token and captures query/language per request (commit `58edda5e0c61528a6b997eca163d06865738bd8e`). Source-only; not formatted/analyzed/tested/built.
+
+
+## Latest user correction — Online Music and Movie (2026-12-02)
+- Both Online Music and Movie are in the active scope.
+- Online Music must hide every track shorter than 120 seconds and every track with unknown duration. Provider discovery/search and persisted Favorites/Recently Played must enforce the same floor.
+- Movie opens the user's All Site Hub destination `https://www.allsitehub.site/Animate` inside MMS WebView, without an address bar; keep back/reload and honest error/retry states.
+- Source commits: `28d2c46` (provider 120-second filter), `6a6d015` (saved collection filter), `5e827b6` (Movie → All Site Hub WebView).
+- Do not scrape cracked/private endpoints, bypass DRM, authentication, subscriptions, ads or provider restrictions. No claims of verified playback or downloads without evidence.
+- Source-only edits; no formatter, analyzer, tests, build, APK or device verification. The previously recorded explicit no-execution instruction remains until the user explicitly authorizes execution. No separate G2F-server dependency is required.

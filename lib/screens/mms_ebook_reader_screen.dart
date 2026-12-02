@@ -29,7 +29,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false, _femaleVoice = true, _voiceLoading = false;
   String _generationStatus = '', _resolvedVoiceName = '';
   int _sleepMinutes = 0;
-  double _fontSize = 18, _volume = .13;
+  double _fontSize = 18, _volume = .13, _narrationVolume = .9, _narrationSpeed = .92;
 
   @override
   void initState() {
@@ -231,7 +231,6 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         title: widget.book.title,
         text: widget.text,
         voice: voice,
-        language: languageCode,
         onEstimatedCredits: (credits) {
           if (mounted) {
             setState(() => _generationStatus =
@@ -270,7 +269,8 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       artist: 'Night Radio · $_language',
       album: 'MMS eBook',
     );
-    await _playback.setVolume(1);
+    await _playback.setVolume(_narrationVolume);
+    await _playback.setSpeed(_narrationSpeed);
     if (_ambienceOn) await _ambience.play();
     final deadline = _sleepDeadline;
     if (deadline != null) {
@@ -432,7 +432,10 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
               alignment: Alignment.centerLeft,
               child: Padding(
                 padding: const EdgeInsets.only(top: 3),
-                child: Text(_selectedVoice!.description,
+                child: Text([
+                  if (_selectedVoice!.accent.isNotEmpty) _selectedVoice!.accent,
+                  _selectedVoice!.description,
+                ].join(' · '),
                   style: const TextStyle(color: Colors.white54, fontSize: 9),
                 ),
               ),
@@ -474,6 +477,23 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
               setState(() => _ambienceOn = v);
               if (v && _speaking) await _ambience.play(); else await _ambience.pause();
             }),
+          ]),
+          Row(children: [
+            const Text('Narration volume', style: TextStyle(color: Colors.white70, fontSize: 10)),
+            Expanded(child: Slider(value: _narrationVolume, min: 0, max: 1,
+              onChanged: (v) {
+                setState(() => _narrationVolume = v);
+                if (_speaking) _playback.setVolume(v);
+              })),
+          ]),
+          Row(children: [
+            const Text('Narration speed', style: TextStyle(color: Colors.white70, fontSize: 10)),
+            Expanded(child: Slider(value: _narrationSpeed, min: .75, max: 1.1, divisions: 7,
+              onChanged: (v) {
+                setState(() => _narrationSpeed = v);
+                if (_speaking) _playback.setSpeed(v);
+              })),
+            Text('${_narrationSpeed.toStringAsFixed(2)}×', style: const TextStyle(color: Colors.white70, fontSize: 10)),
           ]),
           Slider(value: _volume, min: 0, max: .35,
             onChanged: (v) { setState(() => _volume = v); _ambience.setVolume(v); }),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mms/features/online_music/itunes_catalog.dart';
+import 'package:mms/features/equalizer/equalizer_page.dart';
 
 const _black = Color(0xFF050505);
 const _blue = Color(0xFF9ADFFF);
@@ -244,7 +245,8 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
             const Icon(Icons.play_circle_fill_rounded, color: Color(0xFFFF3B52), size: 31),
             const SizedBox(width: 5),
             const Expanded(child: Text('Music', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -.5))),
-            IconButton(onPressed: _loadDiscovery, icon: const Icon(Icons.notifications_none_rounded)),
+            IconButton(onPressed: () { final id = _player.androidAudioSessionId; Navigator.of(context).push(MaterialPageRoute(builder: (_) => EqualizerPage(audioSessionId: id))); }, tooltip: '10-Band EQ', icon: const Icon(Icons.equalizer_rounded)),
+            IconButton(onPressed: _loadDiscovery, icon: const Icon(Icons.refresh_rounded)),
             const CircleAvatar(radius: 15, backgroundColor: Color(0xFF35414A), child: Icon(Icons.person, size: 18)),
           ]),
         ),

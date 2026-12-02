@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// A small translucent launcher that exists only inside the MMS interface.
 /// It never draws over other apps and requires no Android overlay permission.
@@ -13,6 +14,15 @@ class MmsInAppQuickBubble extends StatefulWidget {
 class _MmsInAppQuickBubbleState extends State<MmsInAppQuickBubble> {
   Offset _offset = const Offset(0, 0);
   bool _expanded = false;
+  bool _enabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      if (mounted) setState(() => _enabled = prefs.getBool('mms_in_app_quick_bubble') ?? true);
+    });
+  }
 
   static const _actions = <(String, IconData, String)>[
     ('Music', Icons.music_note_rounded, 'music'),
@@ -27,6 +37,7 @@ class _MmsInAppQuickBubbleState extends State<MmsInAppQuickBubble> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_enabled) return const SizedBox.shrink();
     final size = MediaQuery.sizeOf(context);
     const bubbleSize = 48.0;
     final left = _offset.dx == 0

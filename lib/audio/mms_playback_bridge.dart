@@ -11,6 +11,7 @@ class MmsLibraryBridge {
       title: row['title'] as String? ?? 'Unknown track',
       artist: row['artist'] as String? ?? 'Unknown artist',
       album: row['album'] as String? ?? 'Unknown album',
+      artworkUri: row['artworkUri'] as String?,
       duration: Duration(milliseconds: (row['durationMs'] as num?)?.toInt() ?? 0),
     )).toList();
   }

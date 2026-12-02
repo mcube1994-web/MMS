@@ -134,12 +134,18 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   void _toast(String message) {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
-  void _setTimer(int minutes) {
+  Future<void> _setTimer(int minutes) async {
     _sleep?.cancel();
     setState(() => _sleepMinutes = minutes);
+    if (minutes >= 15) {
+      try { await _playback.setSleepTimer(Duration(minutes: minutes)); } catch (_) {}
+    } else {
+      try { await _playback.cancelSleepTimer(); } catch (_) {}
+    }
     if (minutes > 0) {
       _sleep = Timer(Duration(minutes: minutes), () async {
         await _pause();
+        try { await _playback.cancelSleepTimer(); } catch (_) {}
         if (mounted) { setState(() => _sleepMinutes = 0); _toast('Night Radio বন্ধ। MMS খোলা থাকবে।'); }
       });
     }
@@ -153,7 +159,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           ListTile(title: Text('$n minutes', style: const TextStyle(color: Colors.white)), onTap: () => Navigator.pop(ctx, n)),
         ListTile(title: const Text('Cancel timer', style: TextStyle(color: Colors.white70)), onTap: () => Navigator.pop(ctx, 0)),
       ])));
-    if (value != null) _setTimer(value);
+    if (value != null) await _setTimer(value);
   }
   @override
   void dispose() {

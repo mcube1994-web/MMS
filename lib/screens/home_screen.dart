@@ -17,7 +17,6 @@ import '../audio/mms_downloads_bridge.dart';
 import '../background/scenic_city_location.dart';
 import '../background/mms_global_wallpaper.dart';
 import 'visualizer_prototype_screen.dart';
-import 'mind_space_screen.dart';
 import 'mms_ebook_library_screen.dart';
 import 'quick_bubble_settings_screen.dart';
 import 'voice_assistant_screen.dart';
@@ -94,7 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
         break;
       case 'mind':
         Navigator.push(context, MaterialPageRoute<void>(
-          builder: (_) => const MindSpaceScreen()));
+          builder: (_) => const MmsEbookLibraryScreen()));
         break;
       case 'library':
         setState(() { libraryInitialTab = 1; tab = 2; });
@@ -205,7 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'Mind Space · Night Radio',
           subtitle: 'Gentle stories and quiet listening',
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-            builder: (_) => const MindSpaceScreen()))),
+            builder: (_) => const MmsEbookLibraryScreen()))),
         _ExploreLink(
           icon: Icons.bubble_chart_rounded,
           title: 'Quick Bubble',
@@ -310,7 +309,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _SheetRow(Icons.auto_stories_rounded, 'Mind Space · Night Radio', () {
                   Navigator.pop(c);
                   Navigator.push(context, MaterialPageRoute<void>(
-                    builder: (_) => const MindSpaceScreen()));
+                    builder: (_) => const MmsEbookLibraryScreen()));
                 }),
                 _SheetRow(Icons.library_music_rounded, 'My Library', () {
                   Navigator.pop(c);
@@ -1272,7 +1271,7 @@ class _MiniPlayerState extends State<_MiniPlayer> {
                   onTap: () {
                     if (isBook) {
                       Navigator.push(context, MaterialPageRoute<void>(
-                        builder: (_) => const MindSpaceScreen()));
+                        builder: (_) => const MmsEbookLibraryScreen(resumeCurrentBook: true)));
                     } else {
                       widget.onTap();
                     }

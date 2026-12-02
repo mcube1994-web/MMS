@@ -310,7 +310,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
         )),
         const SizedBox(height: 14),
         const Text(
-          'JioSaavn mirror results are metadata discovery only. Audius and Internet Archive tracks are playable only when the provider supplies a valid stream and the rights metadata permits it. Provider availability and playback rights can change.',
+          'Playback and offline downloads are available only when a source provides a compatible stream and suitable rights information. YouTube Music is streaming-only and is not used as a download source.',
           style: TextStyle(color: _musicMuted, fontSize: 10, height: 1.5),
         ),
       ],

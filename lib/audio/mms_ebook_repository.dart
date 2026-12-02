@@ -41,6 +41,7 @@ class MmsEbook {
 
 /// Read-only catalogue search; downloads are saved inside MMS app storage.
 class MmsEbookRepository {
+  static const int _maxBookBytes = 10 * 1024 * 1024;
   MmsEbookRepository({http.Client? client}) : _client = client ?? http.Client();
   final http.Client _client;
   static const _storageKey = 'mms.ebooks.downloads.v1';
@@ -173,13 +174,23 @@ class MmsEbookRepository {
     String text;
     if (book.source == 'Project Gutenberg') {
       final response = await _client.get(uri!).timeout(const Duration(seconds: 45));
-      if (response.statusCode != 200) throw HttpException('Book download failed.');
+      final finalUri = response.request?.url ?? uri;
+      if (response.statusCode != 200 || finalUri.scheme != 'https' ||
+          (finalUri.host != 'www.gutenberg.org' && finalUri.host != 'aleph.gutenberg.org')) {
+        throw HttpException('Book download failed or redirected outside the verified Gutenberg hosts.');
+      }
+      if (response.bodyBytes.length > _maxBookBytes) {
+        throw const FormatException('This book exceeds the 10 MB in-app download limit.');
+      }
       text = utf8.decode(response.bodyBytes, allowMalformed: true).replaceFirst(RegExp(r'^\uFEFF'), '');
     } else {
       final host = switch (book.language) {
         'bn' => 'bn.wikisource.org', 'hi' => 'hi.wikisource.org', _ => 'en.wikisource.org',
       };
       text = await _readWikisourceBook(book, host);
+      if (utf8.encode(text).length > _maxBookBytes) {
+        throw const FormatException('This book exceeds the 10 MB in-app download limit.');
+      }
     }
     text = text.trim();
     if (text.length < 80) throw const FormatException('This catalogue entry has no readable full-text edition.');
@@ -208,14 +219,30 @@ class MmsEbookRepository {
     final books = <MmsEbook>[];
     for (final row in rows.whereType<Map>()) {
       final book = MmsEbook.fromJson(Map<String, dynamic>.from(row));
-      if (book.localPath != null && await File(book.localPath!).exists()) books.add(book);
+      if (book.localPath == null) continue;
+      final file = File(book.localPath!);
+      final root = Directory('${(await getApplicationDocumentsDirectory()).path}/mms_ebooks');
+      final canonicalRoot = root.absolute.path;
+      final canonicalFile = file.absolute.path;
+      if (canonicalFile.startsWith('$canonicalRoot${Platform.pathSeparator}') &&
+          await file.exists() && await file.length() <= _maxBookBytes) {
+        books.add(book);
+      }
     }
     return books;
   }
 
   Future<String> readText(MmsEbook book) async {
     if (book.localPath == null) throw StateError('Download this book before reading.');
-    return File(book.localPath!).readAsString();
+    final file = File(book.localPath!);
+    final root = Directory('${(await getApplicationDocumentsDirectory()).path}/mms_ebooks');
+    final canonicalRoot = root.absolute.path;
+    final canonicalFile = file.absolute.path;
+    if (!canonicalFile.startsWith('$canonicalRoot${Platform.pathSeparator}') ||
+        !await file.exists() || await file.length() > _maxBookBytes) {
+      throw const FormatException('The saved book file is invalid or outside MMS book storage.');
+    }
+    return file.readAsString();
   }
 
   void dispose() => _client.close();

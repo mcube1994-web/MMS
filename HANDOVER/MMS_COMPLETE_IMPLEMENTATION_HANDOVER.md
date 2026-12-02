@@ -2610,3 +2610,15 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - `lib/screens/mms_ebook_library_screen.dart` now captures query/language for each request and ignores stale overlapping search responses, preventing a slower previous query from replacing the latest selection. Search generation is invalidated on dispose.
 - Commit: `58edda5e0c61528a6b997eca163d06865738bd8e`.
 - Source-only change. No formatter, analyzer, test, build or device verification performed.
+
+
+## 65. Latest user correction — Online Music two-minute minimum and Movie → All Site Hub (2026-12-02)
+- The user explicitly reactivated both Online Music and Movie; neither is excluded from the current scope.
+- **Online Music duration floor:** never show a track shorter than 2 minutes (120 seconds). Tracks with unknown duration are also excluded. Apply this consistently to provider discovery/search and persisted Favorites/Recently Played so older saved entries cannot leak sub-two-minute tracks into the visible collections.
+- Do not scrape cracked apps, private endpoints, DRM-protected streams, login/subscription/advertising gates, or bypass provider controls. Use public/authorized APIs, catalogues, and site access only where permitted. A broad catalogue must not be promised unless verified.
+- **Movie gateway:** use the user's supplied All Site Hub destination `https://www.allsitehub.site/Animate` inside MMS. Keep navigation in the in-app WebView, with no address bar; expose back/reload and honest load/retry states. Third-party site content, sign-in, ads, playback, region and rights remain controlled by All Site Hub. Do not extract streams, scrape media, bypass DRM or add fake download controls.
+- Source commits on `migration/mms-native-app-port`:
+  - `28d2c46ea54cd411cfb91eef670122f7c2321be8` — provider duration floor raised to 120 seconds.
+  - `6a6d0153e893f99cdef0422fa2e3ffff11abc932` — saved Favorites/History filtered to the same 120-second minimum.
+  - `5e827b607c06bfd75e818151dab3ceabb8a38ed2` — Movie screen replaced with the requested in-app All Site Hub destination.
+- These are source edits only. No formatter, analyzer, tests, app run, build, APK or device verification was performed. The existing explicit no-execution instruction remains active until the user explicitly authorizes execution. There is no separate G2F-server prerequisite recorded by this project update.

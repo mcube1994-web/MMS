@@ -34,6 +34,8 @@ class MmsPlaybackService : MediaSessionService() {
         internal fun setCrossfadeDurationMs(durationMs: Long) {
             serviceInstance?.setCrossfadeDurationInternal(durationMs)
         }
+        internal fun crossfadeDurationMs(): Long =
+            serviceInstance?.crossfadeDurationMs ?: 5_000L
     }
 
     private var mediaSession: MediaSession? = null
@@ -83,6 +85,8 @@ class MmsPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         serviceInstance = this
+        crossfadeDurationMs = getSharedPreferences("mms_playback", MODE_PRIVATE)
+            .getLong("crossfade_duration_ms", 5_000L).coerceIn(0L, 12_000L)
         val provider = MmsMediaNotificationProvider(this)
         notificationProvider = provider
         setMediaNotificationProvider(provider)
@@ -329,6 +333,8 @@ class MmsPlaybackService : MediaSessionService() {
 
     private fun setCrossfadeDurationInternal(durationMs: Long) {
         crossfadeDurationMs = durationMs.coerceIn(0L, 12_000L)
+        getSharedPreferences("mms_playback", MODE_PRIVATE).edit()
+            .putLong("crossfade_duration_ms", crossfadeDurationMs).apply()
         failedPreloadIndex = C.INDEX_UNSET
         cancelCrossfadeInternal()
         if (crossfadeDurationMs > 0L && activePlayer?.isPlaying == true) startTicker()

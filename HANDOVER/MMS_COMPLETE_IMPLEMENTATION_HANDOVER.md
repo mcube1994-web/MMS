@@ -1,0 +1,1765 @@
+# MMS — Complete UI, UX, Engineering & QA Handover
+**Repository:** mmms1994-web/The-MMS-Android  
+**Created:** 2026-12-01  
+**Purpose:** Persistent, detailed implementation handover for continuation in another chat.  
+**Status:** Requirements captured. Implementation is NOT confirmed by this document.
+
+## 0. Mandatory rules
+1. This document is a specification, not proof that code has been changed.
+2. Do not reduce requirements to vague labels such as “fix music” or “improve UI.” Implement the exact behaviors and acceptance criteria below.
+3. Before editing, inspect the current default branch, project tree, Gradle files, manifest, navigation, playback service, media session, audio engine, wallpaper code/assets, screens, tests and CI.
+4. Preserve working functionality unless explicitly replaced. Avoid unrelated rewrites.
+5. No fake buttons, decorative-only controls, placeholder content presented as functional, or success claims without verification.
+6. Do not reduce visual fidelity or remove animations/assets just to reduce APK size.
+7. Track each item as NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, or DEVICE VERIFIED. Change status only with evidence.
+8. Run relevant tests and builds after changes; report exact results.
+9. Never commit API keys, signing keys, tokens or private user data.
+10. Document third-party provider licensing, API limits, region restrictions, caching and fallback behavior.
+
+## 1. Opening screen — four main glass gateways; no 3D mms
+
+**Latest user correction (2026-12-02):** The first screen after permissions must feel like the opening of a personal dream project, not a generic settings dashboard. The four main choices sit around the center of the screen, in four distinct positions/corners of a central composition.
+
+The four primary gateways are:
+1. **Online Song** — browse and listen to online music from permitted/free or otherwise authorized sources.
+2. **Offline Song** — open the music already stored on the phone.
+3. **eBook** — open the built-in book catalogue and reading experience.
+4. **Movie** — open the movie catalogue / supported movie browser.
+
+### Opening composition
+- At the center of the Home screen, arrange these four large glass/prism-style gateways in a balanced four-position layout. They should read as four clear choices, not as four tiny buttons buried in a list.
+- Use a genuine glassmorphism / frosted-glass treatment: translucent surfaces, backdrop blur, subtle edge highlights, layered depth and refined reflections. The animated wallpaper must remain visibly moving behind and through the transparent surfaces.
+- The Home screen must show the MMS identity and clearly communicate that the app combines music, books and movies. Use the supplied visual/photo references as the design direction; do not substitute unrelated stock artwork or invent that the user's reference images were implemented if they are not present in the repository.
+- Keep the remaining destinations discoverable through the app's navigation/menu and relevant player/library entry points: Visualizer, Mind Space/audio books, Movies & Shows, Anime & Manga, settings and other already-specified features. Do not add a fifth/sixth primary tile that breaks the user's four-gateway opening composition.
+- The 3D rotating mms is not the navigation system. No spinning mms, drag-to-rotate interaction, mirrored/reversed text or navigation dependency on mms rotation.
+- The four cards must be real touch targets with working routes. Never make a decorative card look clickable if it has no action.
+- Use readable contrast, accessible labels and responsive sizing across screen sizes and font scaling.
+
+### Acceptance
+- A fresh launch leads to the designed Home screen after the first-run permission flow.
+- Four main gateways are clearly visible in the central composition: Online Song, Offline Song, eBook and Movie.
+- Each opens the correct existing destination with correct back-stack behavior.
+- The same global animated GIF wallpaper remains visible behind every destination.
+- Other existing MMS functions remain reachable without crowding or changing the four-tile central composition.
+- No rotating 3D mms navigation remains.
+
+**Status: USER'S LATEST HOME-SCREEN DIRECTION RECORDED / implementation not verified.**
+
+## 2. Global live GIF wallpaper — starts at Opening Screen and stays continuous across the entire app
+
+**Latest user correction (2026-12-02):** The live GIF background must be present from the very first Home/Opening screen. It is not a wallpaper that begins only after entering a player or visualizer. The same selected animated GIF experience continues behind every screen in MMS.
+
+### Where it appears
+- Start the animated background on the first Home screen as soon as the app is ready to display it.
+- Keep it behind the four central Home gateways: Online Song, Offline Song, eBook and Movie.
+- Keep the global background across Online Music, Offline Music, Player, Equalizer overlay, Lyrics, Visualizer, Mind Space/books, Movies, Anime & Manga, Settings and all other relevant screens.
+- Navigation must not replace it with a static color, gradient, still image or a different independently restarted GIF.
+- Use one shared wallpaper host/state at the application root. The selected GIF and its animation timeline must not reset just because the user changes screens or opens/closes a panel.
+- Real animated GIF frames must be decoded and displayed. A still first frame, static wallpaper, gradient-only substitute or a video still is not acceptable.
+- The GIF remains visible through the frosted-glass/prism UI surfaces. Use a carefully controlled contrast overlay only where needed; do not bury the live scene under an opaque tint.
+
+### Location, weather and six daily time periods
+- Use the location permission to determine the current area when the user has allowed it. Use local time for that location/time zone.
+- The six scene periods are: **morning, noon, afternoon, evening, night and midnight**.
+- The background scene must match the combination of meaningful location/landscape, current weather and local time. Examples: rainy evening by a seaside window, sunny noon at a beach, misty morning in the mountains, foggy afternoon in a forest, snowy night, city lights at midnight.
+- Weather compatibility has priority over a generic time-of-day scene. A rainy evening must remain a rainy-evening scene, not change to a clear sunset merely because evening began.
+- Every two hours, perform a best-effort refresh of location/weather information while the app/system permits it. **The two-hour check is not a command to change the GIF.**
+- If weather and meaningful location are effectively unchanged and the current GIF still fits the current time period, keep the exact same GIF animating. Do not switch merely because two hours passed.
+- Change the selected GIF when there is a meaningful weather change (for example clear to rain, rain to thunderstorm, cloud to fog, rain to snow), a meaningful location/landscape change (for example coast to mountains or city to forest), or a time-period transition that calls for a different scene.
+- Ignore minor GPS coordinate drift. Do not treat tiny location fluctuations as a new place.
+- If only the time period changes while weather/location remain stable, select a scene appropriate to the new period while preserving weather compatibility.
+- When location, weather and time all change, select one matching scene that combines all three dimensions.
+- Do not hardcode an unconditional rotation that changes wallpaper every two hours regardless of real conditions.
+
+### Smooth scene changes and continuity
+- Before switching, preload/decode/cache the new GIF.
+- Crossfade smoothly from the existing scene to the new scene. No blank frame, flash, abrupt black screen or visible loading error.
+- When no meaningful change occurs, leave the existing GIF instance running. Do not reload it.
+- A screen navigation, opening an EQ/Lyrics overlay, returning Home or rotating/recreating an Activity must not unnecessarily restart the animation.
+
+### Screen-off and lifecycle behavior
+- The live GIF runs while MMS is visibly on-screen in the foreground.
+- When the phone screen is turned off, stop/pause GIF frame animation and unnecessary rendering/work. Do not keep animating the wallpaper on a black/off screen just to consume battery.
+- When the user returns and MMS is visible again, resume the selected GIF smoothly from a sensible frame/state; do not flash a blank background.
+- Respect Android lifecycle, Doze and background-work limits. A two-hour refresh is best-effort, not an exact-minute guarantee when Android has suspended the app. Catch up safely on resume.
+- Avoid duplicate timers, duplicate decoders, memory leaks, excessive network requests, CPU/GPU waste and multiple wallpaper engines.
+
+### Offline and denied-permission fallback
+- If location permission is denied, use a user-selected/manual location if available, otherwise the last known permitted location or a neutral local scene. Do not block the rest of MMS.
+- If the weather service/network is unavailable, use the latest cached weather and the local GIF library. Never leave the background blank.
+- If the user is offline, the cached/local GIF collection continues animating while MMS is in the foreground.
+- If a required GIF asset is missing or fails to decode, use a matching local fallback and record diagnostics without exposing raw errors to the listener.
+
+### Visual direction
+- Keep the actual animated scene visually dominant. The UI surfaces use the supplied premium appearance references: glassmorphism, deep midnight/blue/violet atmosphere, controlled gold/blue reflections, polished blur and subtle luminous edges.
+- The wallpaper library should contain genuinely different location/weather/time scenes: beach, rainy window/ocean, mountain mist, snowy forest, city night, desert sunset, cloudy sky, woodland/fog and other distinct environments. Do not display an ocean scene while claiming it is a mountain scene.
+- This is a global app background, not a separate visualizer scene and not a wallpaper that changes on every page.
+
+### Acceptance tests
+- Fresh launch: the matching animated GIF is already visible on the Opening/Home screen.
+- Navigate through every major screen: one continuous global wallpaper remains behind content.
+- Verify real multi-frame animation; it is not a still image.
+- Test the six time periods and weather/location matching with an injectable clock and deterministic test location/weather.
+- Test two-hour refresh with unchanged conditions: the existing GIF does not change or reload.
+- Test meaningful weather change, meaningful location change and time-period transition: matching GIF preloads and crossfades.
+- Test minor GPS drift: no unnecessary scene switch.
+- Turn the display off: GIF animation/render work pauses; turn it on: background resumes without a blank flash.
+- Test offline, denied location, unavailable weather service and missing asset fallback.
+- Repeated navigation/activity recreation does not create duplicate workers/decoders or leaks.
+
+**Status: USER'S LATEST EXACT BACKGROUND BEHAVIOR RECORDED / implementation not verified.**
+
+## 3. Online Music — Spotify-style discovery home, not search-only
+**Correction:** A screen with only “DISCOVER MUSIC” and a search box is unacceptable. The default screen must be a populated, artwork-led discovery home. Search is one feature, not the entire page.
+
+Required layout:
+- Prominent search entry.
+- Populated discovery content before the user searches.
+- Artwork-led sections such as Recently Played, Popular Songs, Popular Albums, Artists, Music Mixes/curated mixes, Genres/categories and supported recommendations/trending collections.
+- Real cover art and artist imagery, consistent image sizing, loading placeholders, error fallbacks and caching.
+- Horizontally scrollable artwork rows or responsive grids as appropriate.
+- Global animated GIF wallpaper visible behind translucent/glass cards.
+- Clear hierarchy, readable text and smooth scrolling.
+- Tapping a song/album/artist/mix opens a meaningful detail or playback flow.
+- Playable items must resolve to actual permitted content. No fake play buttons or invented catalogs.
+- Distinguish unavailable, region-restricted, offline and loading content.
+- Include provider attribution where required.
+
+Search:
+- Support content types actually offered by the backend (tracks, albums, artists, playlists/categories as available).
+- Include loading, empty, error, retry and offline states.
+- Selecting a result must open the correct detail/playback action.
+- Search must not replace or hide discovery as the default home.
+
+Backend and rights:
+- Inspect existing provider integration before selecting a new backend.
+- Document API, authentication, licensing, region restrictions, rate limits, artwork and playback restrictions.
+- Cache metadata/artwork appropriately; obey restrictions on audio caching.
+- Do not claim an item is playable until a valid playback source or supported handoff exists.
+- Keep playback inside MMS where provider rights and APIs permit. Disclose external handoff when required.
+
+Acceptance:
+- Opening Online Music shows multiple real discovery sections and artwork before search.- Search works without removing discovery.- Cards use real data and working actions.
+- Artwork caching and fallback work.
+- Global GIF wallpaper remains visible behind content.
+- Offline/provider failures are understandable and recoverable.
+
+**Status: NOT VERIFIED.**
+
+## 4. Built-in eBook, narrated stories and Late Night Radio — a complete listening experience
+
+**User's detailed clarification (2026-12-02, preserving earlier requirements from 2026-11-29 and 2026-11-30):** The eBook experience is not just a static text reader and not a generic text-to-speech button. Books are available inside MMS, and the user can listen to them as expressive narrated stories in a distinct **Late Night Radio** experience. The user can remain on the Home screen while the book continues playing.
+
+### 4A. Built-in book catalogue — no outside searching or manual upload
+- MMS itself automatically discovers and organizes available books from configured legitimate catalogues/APIs/feeds.
+- The user must not have to go to a website, search externally, download a PDF/EPUB manually, upload a file, import a document or copy/paste book text.
+- The eBook gateway opens a populated in-app catalogue with cover, title, author, language, category and real availability.
+- Include Bhagavad Gita, Mahabharata, Ramayana, Upanishads, Quran and other requested books where a verified permitted edition/text/audio is available. Do not invent availability.
+- Tapping a book opens its in-app detail. If a permitted downloadable edition is available, the user taps **Download** inside MMS; MMS manages the download and places it in its own library for offline use. If a title is online-only, label it accurately. No false Download/Play controls.
+- Keep source, edition, translation, licence/rights evidence, territory, attribution and download/play permission metadata. Do not acquire or redistribute unauthorized copyrighted material.
+
+### 4B. Storytelling voice — not flat/general-purpose TTS
+- The text of a selected book is transformed into an expressive spoken-story experience, with natural pacing, pauses, sentence flow, emphasis and narration suitable for listening to a story.
+- It must sound like a narrator telling the story, not like a robotic voice reading raw text line by line or an ordinary generic TTS demo.
+- Preserve the meaning and wording of the selected edition; do not silently rewrite scripture or source text as a different story. Any adaptation/summary must be clearly identified as such.
+- Support Bengali, Hindi and English narration where voices and source text are available. Provide selectable male/female voice options where the installed/authorized voice supports them, narration speed, and separate narration-volume and background-audio-volume controls.
+- Resume must preserve the exact per-book position, including chapter/section and sentence/word position where technically available—not merely restart at the beginning of a chapter.
+- A book's narration must continue while the user returns to Home or navigates elsewhere in MMS. Home should show a compact persistent Now Listening / book mini-player with title, progress and play/pause/return-to-book controls. Opening another screen must not kill narration.
+
+### 4C. Late Night Radio — its own distinct trend/category
+- **Late Night Radio** is a separate experience/category/trend inside Mind Space, not merely a label for every eBook and not just a generic audio player.
+- It presents stories as a calm late-night radio programme: warm, intimate storyteller delivery, measured pacing, gentle pauses and a comfortable listening atmosphere.
+- It can feature Ramayana, Mahabharata, Quran, Upanishads and other verified available books/stories in the same Late Night Radio storytelling presentation, while retaining each book's identity and selected edition.
+- Keep Late Night Radio visually and functionally distinct as its own discoverable trend/category. It can use a dedicated radio-style presentation while remaining part of MMS's built-in book/story library.
+- The experience may include a gentle brainwave-inspired ambient background sound bed. Provide selectable sound modes such as Delta, Theta, Alpha and Ambient only as clearly described audio ambience. Do not claim medical, neurological, sleep-treatment or brainwave entrainment effects unless separately validated and appropriately authorized.
+- Keep narration and background-audio volumes independently adjustable. The ambient layer must never drown out narration. Provide a quick mute/off control and remember the user's preference.
+- If no background ambience is selected or available, narration continues normally.
+
+### 4D. One shared animated book — the book opens, bookmark appears, pages turn
+- Use one consistent, beautifully animated book visual system for all titles, with the selected title/cover/content changing per book. Do not build a different unrelated book animation for every title.
+- When a user starts or resumes a narrated book, animate the book opening. A paper bookmark should visibly emerge and mark the exact saved narration position.
+- While the phone screen is on and the book experience is visible, animate page turns as narration advances. The visible page position should correspond to the narrated text/section.
+- When the phone is locked or the screen is off, do not run page-turn animation or keep the book renderer active. Audio narration may continue through the foreground playback service/lock-screen media controls; save position in the background.
+- When the user returns to the app, restore the book at the current saved point and show the appropriate page/bookmark state without restarting from the beginning.
+- At a timer stop or user Stop, animate the bookmark being placed at the exact stop point and the book closing. Persist that exact point.
+- On resume, animate the book opening, the bookmark coming out from the saved point, and narration continuing from the exact sentence/word position. Do not reset the bookmark to the chapter beginning.
+- Page animation is a visual companion to narration; it must not be required for audio to continue and must be paused while the screen is off.
+
+### 4E. Listening / sleep timer — user-selected, not a forced 15-minute cutoff
+- Provide timer choices including 5-minute increments up to 60 minutes, 90 minutes (1.5 hours), 2 hours and a **No Timer / Play Full Book** option. Retain a custom duration option where practical.
+- The earlier 15-minute behavior is a selectable short listening/session option or checkpoint, not a forced default that cuts off every listener after 15 minutes.
+- The user may be listening while working, eating or relaxing before sleeping; 90 minutes or no timer must be available and easy to choose.
+- During a timer session, narration and the selected background ambience continue together. At the selected timer end, stop both cleanly, save the exact position, place the bookmark and close the animated book. Do not abruptly cut the audio without saving.
+- With No Timer selected, continue through the entire book until it naturally finishes or the user stops it.
+- Provide visible remaining time and a way to change/cancel the timer. Handle app navigation, screen lock, service recreation and phone interruption without losing the timer or saved position.
+- A timer must not be silently reset by navigating Home or turning the screen off.
+
+### 4F. Playback and persistence
+- Use the single authoritative MMS playback/service architecture. Do not create a second competing audio player just for books.
+- Support Play/Pause/Stop, seek, chapter/section navigation where available, narration speed, voice selection, separate voice/ambient volume, sleep timer and exact resume.
+- Save current book, edition, chapter/section, sentence/word offset, playback speed, voice selection, timer state as appropriate, bookmark and last-listened position per book.
+- Screen-lock playback must use the compliant foreground media service and notification controls; no visual page animation is allowed while the display is off.
+- When the book finishes naturally, stop the narration and ambience, save completion state and offer the next meaningful action without falsely claiming another book is already playing.
+
+### Acceptance tests
+- Open the built-in catalogue without external search/upload/import.
+- Start a book; verify expressive storytelling narration, not flat generic TTS.
+- Navigate back Home; narration continues and Home shows the persistent book mini-player/progress.
+- Test Bengali, Hindi and English; test available male/female voices, speed and separate narration/ambience volumes.
+- Verify Late Night Radio is a distinct category/trend and can play the supported books in its radio storytelling style.
+- Verify Delta/Theta/Alpha/Ambient labels describe audio ambience only and do not make unverified medical claims.
+- Verify the same animated book opens for different titles, bookmark emerges at the correct point and pages turn only while screen is on.
+- Lock the phone: narration continues when playback service is active, but book/page animation stops.
+- Test 5, 15, 30, 60, 90, 120-minute and custom timer behavior where offered; test No Timer through full-book completion.
+- At timer end or Stop, save exact position, place bookmark and close book. Resume: open book, retrieve bookmark and continue from exact sentence/word position.
+- App navigation, Activity recreation and screen lock must not reset timer, position or stop audio unexpectedly.
+
+**Status: USER'S COMPLETE STORYTELLING / LATE NIGHT RADIO / SLEEP-LISTENING REQUIREMENTS RECORDED / implementation not verified.**
+
+## 5. Real 10-band Equalizer, Auto EQ and always-active adaptive Bass Boost
+
+**Latest user clarification (2026-12-02):** The Equalizer is a genuine audio engine feature, separate from the vizz.fm visualizer reference. It must change the sound, not just animate controls.
+
+### Core EQ
+- Provide ten distinct frequency bands with real gain/filter behavior. If the device exposes only five hardware bands, add the remaining bands through a real MMS software-DSP chain where the playback route supports it.
+- Include Bass Boost, Treble, Vocal/Clarity, genre presets, Reset/Flat and Auto EQ.
+- Show which processing is available for the current MMS playback route; do not label five duplicated hardware controls as ten genuine bands.
+- Keep EQ accessible from the unified Now Playing glass dock as an inline overlay/panel. Opening EQ must not stop or restart playback or remove the visualizer background.
+
+### Auto EQ and Dynamic Bass Control
+- Auto EQ must analyze the currently playing MMS-controlled audio and adapt actual filter parameters, not simply select a decorative preset.
+- The user's preferred default is Bass Boost enabled. Treat this as the starting preference/profile, not a fixed gain value that is blindly added to every track.
+- Add a **Dynamic Bass Control** process that continuously observes the low-frequency energy and adapts bass boost in both directions:
+  - If a track has weak/low bass relative to the desired target, increase the supported bass enhancement gradually.
+  - If the track already has strong bass, reduce the extra boost to avoid excessive bass, muddiness, clipping and distortion.
+  - If the signal changes during a song, smoothly increase or reduce the adaptive gain rather than making abrupt jumps.
+- The adaptive process should run throughout MMS-controlled playback while Auto EQ/Dynamic Bass is enabled; it must not run only once when the song starts.
+- Use smoothing, rate limits, headroom management, clipping prevention and a limiter/safety ceiling. Bass must not be increased without limit.
+- Provide an obvious manual override, intensity/strength setting, Auto EQ toggle and a way to return to the user's saved default.
+- Persist the user's selected state/profile. Make it clear when a device route or external provider does not expose audio to MMS's DSP.
+- Do not claim MMS can alter audio from every unrelated app or every protected third-party WebView stream. Verify the actual Android audio-session/route control.
+
+### Engineering
+- Preserve one authoritative MMS playback service/audio session.
+- Build actual parametric/biquad or equivalent software filters with defined frequency, Q and gain; test their measured response.
+- Analyse low-band energy using the audio pipeline where possible, with smoothed envelopes and sensible loudness normalization.
+- Avoid pumping, sudden gain jumps, excessive sub-bass and unsafe loudness. Match loudness when comparing modes.
+- Ensure EQ/DSP lifecycle survives track changes and releases resources on Stop/service teardown.
+
+### Acceptance
+- Each of ten bands measurably affects its intended frequency region where software DSP is supported.
+- Bass Boost can be enabled by default as the user's saved preference.
+- With Dynamic Bass Control enabled, weak-bass and strong-bass test tracks cause different adaptive gain values in the expected direction.
+- During a single track, low-frequency changes cause smooth adaptive adjustment in both directions.
+- No clipping, crackling, uncontrolled gain, abrupt pumping or audio dropout.
+- Auto EQ and presets affect actual output; settings survive navigation and track changes.
+- The visualizer, player and audio continue working when the EQ panel is opened or closed.
+
+**Status: USER'S EXACT EQ/DYNAMIC-BASS REQUIREMENT RECORDED / implementation not verified.**
+
+
+### Hardware and audio-output capability test — detect the real speaker/headphone route first
+
+**User's exact additional requirement (2026-12-02; preserve the full intent):**
+
+Before deciding how MMS should play music, first test/check the phone's actual audio hardware and current output route. Determine whether the phone has a mono speaker output or a stereo speaker output. If the phone has two speaker units on two sides and music can genuinely come out of both sides, MMS should play all supported songs through those two speakers in proper stereo. When no headphones or other external audio device is connected, music should play through the phone's own built-in speakers; where the built-in hardware is stereo, use the real left/right stereo output rather than unnecessarily treating it as mono. If headphones are connected, that is a separate output situation and MMS should use the connected headphone route appropriately. The user's preferred/best listening experience is an **IEM (in-ear monitor)**: when an IEM is connected, the user expects the most beautiful/high-quality listening experience available from that device and MMS's supported audio processing.
+
+**Required behavior and implementation detail:**
+
+- At startup and whenever Android reports an audio-device/route change, inspect the actual available output devices and capabilities. Do not guess that every phone has stereo speakers.
+- Identify whether the built-in phone speaker route is mono or supports distinct left and right channels. Confirm that both physical speaker outputs actually work; do not infer stereo merely because Android exposes a two-channel audio format.
+- If the built-in speakers genuinely support stereo, route left and right channels correctly so music can be heard from both speaker positions as intended. Preserve the source's stereo image and channel separation; do not collapse stereo to mono without a hardware/platform reason.
+- If the phone has only a mono built-in speaker, or Android exposes only a mono speaker route, play safely through that route using a proper stereo-to-mono downmix. Do not invent a second speaker or claim stereo output on mono hardware.
+- When no wired headphones, USB audio device, Bluetooth headphones or other external output is connected, use the phone's built-in speaker route automatically. Do not require the user to connect a headphone just to hear music.
+- When headphones are connected, switch to the actual active headphone route and apply only the processing that is supported for that route. Do not keep sending audio to the phone speakers unless the user/system explicitly selects that behavior.
+- Give IEM listening special attention as the user's preferred high-quality listening option. Where the connected device is a wired 3.5 mm IEM, USB-C IEM/DAC, or Bluetooth IEM, use the active Android output route and apply suitable headphone/IEM tuning only when supported and selected/identified reliably. Do not claim that Android can always distinguish an IEM from ordinary headphones: if the operating system reports only a generic wired/USB/Bluetooth headset, allow the user to choose an IEM profile manually rather than falsely identifying the hardware.
+- Do not force artificial stereo widening, fake surround, phase tricks or excessive bass to make a mono speaker sound stereo. Keep channel handling, EQ and Special Sound processing safe for the current physical output.
+- Re-check route and channel capabilities when the user plugs/unplugs headphones, connects/disconnects Bluetooth, connects a USB DAC/IEM, changes output device, or returns from a route interruption. Handle route changes without stopping playback unnecessarily, sudden loudness jumps, crackles or channel swaps.
+- Keep the existing Zero Fake Feature rule: only display a stereo-speaker or IEM status/profile when the actual route/capability is detected or the user has explicitly selected a profile. Do not show fake hardware-test results or claim an IEM is connected when it is not.
+- EQ, Dynamic Bass Control and Special Sound profiles must be route-aware. A profile that is suitable for phone speakers must not automatically apply an unsafe or exaggerated speaker tuning to IEM/headphones. Preserve the user's selected settings per route where practical.
+
+**Hardware and listening tests:**
+
+- Test a real mono-speaker phone: verify that MMS uses the built-in speaker and performs a safe mono downmix without claiming stereo.
+- Test a real stereo-speaker phone: verify that both speaker positions produce output and that left/right channel content is routed correctly.
+- Use a left-channel-only and right-channel-only test signal at a safe volume to confirm channel mapping; verify that channels are not swapped or silently collapsed.
+- With no external device connected, verify that playback automatically uses the phone speaker route.
+- Plug in wired headphones/IEM, connect USB-C audio/IEM or DAC, and connect Bluetooth headphones/IEM where available; verify that Android's active route changes and MMS follows it.
+- Unplug/disconnect each device during playback; verify safe fallback to the phone speaker route or the next active system-selected route without a crash or false status.
+- Compare the built-in speaker, ordinary headphones and IEM routes at matched loudness. Verify that EQ/DSP is actually applied only where supported and that no route introduces clipping, distortion, channel imbalance or sudden volume jumps.
+- Test on more than one Android phone/model because speaker layout, channel capability, USB audio, Bluetooth routing and OEM behavior differ.
+
+**Acceptance:** MMS first determines the real audio hardware/output route, then plays through the correct available route. Built-in stereo speakers receive genuine stereo when supported; mono hardware receives a proper mono downmix; no connected external device means phone-speaker playback; connected headphones/IEM use their active route. The user must not be told that stereo or IEM capability exists unless it has been detected or explicitly configured and tested.
+
+## 6. Visualizer worlds — render the selected world, not a generic substitute
+Observed mismatch: selecting Wild Nature → Butterfly Garden displayed a generic pink spiral instead of butterflies/nature.
+
+Required:
+- Every selectable world must have its own matching composition and animation.
+- Selection label must match rendered content. Never show Butterfly Garden while drawing an unrelated spiral.
+- At minimum:
+  - Butterfly Garden: recognizable butterflies, garden/foliage/flowers and natural movement.
+  - Enchanted Forest: forest depth, trees/foliage, atmosphere and matching movement.
+  - Firefly Meadow: meadow environment and visible drifting fireflies.
+- Audit every other selectable category and build a complete world-to-renderer/asset mapping. Do not fix only one screenshot.
+- Audio-reactive behavior must use real analysis data when available: amplitude/frequency bands drive motion, light, particles or other intended effects.
+- If analysis is unavailable, retain ambient animation and honestly indicate audio reactivity is inactive; do not freeze or show unrelated fallback.
+- Preserve intended photorealistic/complex visual quality.
+- Manage frame rate, memory and lifecycle on the 8 GB device without degrading intended appearance.
+- Provide clear world switching and return-to-player navigation.
+
+Acceptance:
+- Every world name matches the rendered scene.
+- Butterfly Garden visibly has butterflies and garden elements.
+- Enchanted Forest visibly has forest elements.
+- Firefly Meadow visibly has fireflies and meadow elements.
+- Audio-reactive effects respond when analysis is active.
+- Ambient animation remains when analysis is unavailable.
+- Repeated switching does not leak resources or crash.
+
+**Status: NOT VERIFIED.**
+
+## 7. Stop command — stop the complete playback chain
+Observed issue: Stop control/command does not work as expected.
+
+Required:
+- Define Stop distinctly from Pause.
+- Stop must halt audio immediately and stop/release the active playback pipeline as appropriate.
+- Update media-session playback state and notification.
+- Stop/cancel background playback work that would otherwise continue.
+- Do not auto-resume due to stale service state, reconnect or notification action.
+- Decide/document whether Stop clears the queue/current item; do not silently conflate Stop with Pause.
+- Subsequent explicit Play must work.
+- Support Stop from in-app player, notification, headset/Bluetooth controls where supported, and voice command if implemented.
+- Handle races between Stop, Next, audio focus and service lifecycle.
+Acceptance:- In-app Stop ceases sound and updates UI.
+- Notification Stop has same effect.
+- Background service does not continue or unexpectedly restart.
+- Reopen app: stopped state remains stopped until explicit Play.
+- Explicit Play after Stop works.
+- No stale notification or ghost playback remains.
+
+**Status: NOT VERIFIED.**
+
+## 8. Android media notification — correct metadata, artwork and controls
+Observed: notification showed a UUID as title, “Unknown artist,” missing/incorrect album art and no Stop action.
+
+Required:
+- Trace metadata from selected item through player, media session and notification provider.
+- Never expose internal UUID/database/cache/file IDs as track titles.
+- Populate real title, artist, album and artwork URI/bitmap from verified metadata.
+- If metadata is genuinely missing, use a readable fallback such as “Unknown title,” never a UUID.
+- Load artwork asynchronously with caching, cancellation, size limits and fallback.
+- Update notification on track change; never retain previous track art/title.
+- Wire notification actions to the same service/session command handler as in-app controls.
+- Provide Previous, Play/Pause, Next and Stop where Android layout/platform allows. If Stop cannot appear in a particular system layout, provide an accessible documented equivalent in expanded/custom player and keep service Stop available.
+- Correct MediaSession state, metadata, active session token and notification channel behavior.
+- Do not promise live visualizer inside every standard Android notification. Standard media notifications should show metadata/art; live visualizer belongs in-app or a supported expanded/custom player surface.
+- Remove/update notification correctly after Stop/service termination.
+
+Acceptance:
+- Real title/artist/album, no UUID.
+- Correct art or safe fallback.
+- Track changes update metadata/art.
+- All available controls call correct service actions.
+- Notification state matches audio state.
+- Test relevant Android versions and a real device.
+
+**Status: NOT VERIFIED.**
+
+## 9. Playback service lifecycle audit
+This is a shared dependency for Stop, notification, Equalizer, audio analysis and background playback.
+
+Inspect:
+- MMSPlaybackService.kt
+- MMSMediaNotificationProvider.kt
+- MainActivity.kt
+- Player creation/release, media session, audio focus, noisy-route handling, notification actions and command dispatch.
+
+Required:
+- Establish one authoritative playback state model; prevent UI/service state divergence.
+- Check audio focus gain/loss, calls/interruption, Bluetooth/headset disconnect, route changes, task removal, process recreation and explicit Stop.
+- Avoid duplicate players/services/effects on screen recreation.
+- Notification and in-app actions use the same command handler.
+- Persist appropriate playback state and restore safely; explicit Stop must never auto-resume.
+- Log useful diagnostics without exposing private content/secrets.
+
+Acceptance:
+- Activity recreation does not create duplicate player/service.
+- Audio focus/route changes work.
+- Notification and UI always agree.
+- Stop remains stopped.
+- Resources are released when playback is inactive.
+
+**Status: NOT VERIFIED.**
+
+## 10. 8 GB RAM device — performance/memory audit without visual-quality loss
+User reports the phone has 8 GB RAM but the app does not perform as expected.
+
+Important: Goal is smooth/stable performance, not consuming all 8 GB. Unused RAM is not a defect. Diagnose real lag, dropped frames, freezes, crashes and leaks; do not force memory consumption.
+
+Profile:
+- Java/Kotlin heap, native heap and graphics/GPU memory where possible during home, GIF playback, artwork-heavy discovery scrolling, playback + EQ + Visualizer, repeated navigation and background/foreground transitions.
+- Inspect GIF decoding, image cache, bitmap reuse, visualizer buffers, DSP allocations, coroutine/thread lifecycle and service leaks.
+- Decode artwork/GIF at suitable display resolution while preserving perceived quality.
+- Reuse cached artwork/wallpaper; avoid repeated downloads/decodes.
+- Avoid per-frame object allocation in animation/render loops.
+- Cancel lifecycle-bound work and release GPU/audio resources when unused.
+- Measure startup, frame pacing/jank, ANRs, crashes and battery impact.
+- Test on user's actual 8 GB device if available; RAM size alone does not prove a fault.
+- Do not lower visual quality or remove worlds/wallpaper as a shortcut.
+
+Acceptance:
+- No reproducible leak after repeated navigation.
+- No crash/ANR under representative combined workload.
+- GIF and Visualizer remain correct and smooth within device capability.
+- Record before/after memory/frame metrics.
+- Explain Android/system limits honestly.
+
+**Status: NOT VERIFIED.**
+
+## 11. Audio metadata and artwork data quality
+Separate from notification layout; the same normalized metadata must be correct throughout the app.
+
+Required:
+- Inspect local media scanner and online catalog mapping.
+- Parse/store title, artist, album, album artist, duration, artwork and source identity correctly.
+- Never use opaque IDs or temporary filenames as visible titles when better metadata exists.
+- Normalize blank/null/whitespace and malformed tags.
+- Keep stable internal IDs internal.
+- Associate artwork with the correct track; prevent previous-track artwork leaking during rapid changes.
+- Handle local files with missing/corrupt tags and online items with partial metadata.
+- Player, queue, library and notification must use the same normalized model.
+
+Acceptance:
+- Test complete, partial, absent and malformed local tags.
+- Test online results with full/partial metadata.
+- No UUID shown as visible title.
+- Artwork remains correct during rapid track changes.
+
+**Status: NOT VERIFIED.**
+
+## 12. Build/test/CI handover — known failing test
+Previously observed CI result on 2026-12-01:
+- Gradle 9.5 downloaded.
+- Android SDK 36 installed.
+- Kotlin/app compilation succeeded.
+- :app:testDebugUnitTest ran 24 tests.
+- 23 passed; one failed:
+  MMSWakeWordCommandParserTest > parsesBanglaAndHindiCommands FAILED
+- Failure assertion reported at MMSWakeWordCommandParserTest.kt:31.
+- Build halted; APK build and checksum steps did not run.
+- Warnings were not identified as the cause.
+Required:
+- Open exact current test and parser source.- Inspect failing assertion and actual parser output; do not guess Bangla/Hindi grammar.
+- Fix intended supported Bangla/Hindi phrases while preserving English behavior.
+- Add tests for Bangla, Hindi and English, spacing, case, punctuation and ambiguous commands where relevant.
+- Re-run full unit suite and build.
+- Report exact test counts, variant, artifact path and checksum only if those steps actually succeeded.
+- Do not say APK is ready if build halted before APK generation.
+
+**Status: BLOCKED / NOT VERIFIED — one known failing unit test.**
+
+## 13. Global design consistency and accessibility
+- Retain premium glossy/futuristic design and original animated GIF wallpaper identity.
+- Use consistent translucent/glass cards, adequate contrast and readable typography.
+- Keep spacing, radii, icon scale, card styles and motion consistent.
+- Animation must not block taps, scrolling, reading or accessibility.
+- Respect system font scaling and content descriptions.
+- Provide loading, empty, offline, permission-denied and error states instead of blank screens.
+- Verify supported theme behavior.
+- Keep primary navigation/actions obvious; no hidden 3D gesture.
+
+**Status: NOT VERIFIED.**
+
+## 14. Implementation order and dependencies
+1. Repository baseline: inspect branch/tree, build files, architecture, assets and CI; record build/test status.
+2. Playback architecture: audit service, player, media session, metadata and command dispatch. This underpins Stop, notification, EQ and audio analysis.
+3. Fix known Bangla/Hindi parser test and establish green test baseline.
+4. Navigation: remove 3D MMS; implement six direct destinations.
+5. Global wallpaper host: restore animated GIF at app shell and apply translucent surfaces.
+6. Online Music: populated real-data discovery home and functional search.
+7. Mind Space: legal verified direct-play audio-story catalog and progress persistence; no import flow.
+8. EQ/DSP and audio analysis: real ten-band behavior and device compatibility.
+9. Visualizer worlds: audit every world mapping and verify audio reactivity.
+10. Performance profile combined workload without sacrificing visual quality.
+11. Full QA: unit, UI, instrumentation, device, offline, lifecycle, accessibility and regression.
+12. Release verification: build/install/test and record artifact/checksum only after success.
+
+## 15. Definition of done
+Mark an item DEVICE VERIFIED only when:
+- Code change exists in repository.
+- Relevant automated tests pass.
+- App builds successfully.
+- Behavior is checked on Android device or clearly named test environment.
+- Failure/offline states are tested.
+- Related playback/navigation/background regressions are checked.
+- Checklist records commit and verification evidence.
+
+A screen existing or a button being visible does not mean a feature is complete.
+
+## 16. Consolidated checklist
+| # | Work item | Required outcome | Status |
+|---|---|---|---|
+| 1 | Remove 3D MMS | Six direct home destinations | NOT VERIFIED |
+| 2 | Global animated GIF wallpaper | All screens; weather + time; two-hour selection change | NOT VERIFIED |
+| 3 | Online Music discovery | Artwork-led populated discovery + real search/playback | NOT VERIFIED |
+| 4 | Mind Space | Automatic legal audio-story catalog; tap-to-play; no import | NOT VERIFIED |
+| 5 | Adaptive EQ | Working 10-band DSP; fix analysis initialization | NOT VERIFIED |
+| 6 | Visualizer worlds | Correct scene per selection; real audio reactivity | NOT VERIFIED |
+| 7 | Stop command | Stops audio/service/notification; prevents auto-resume | NOT VERIFIED |
+| 8 | Media notification | Real metadata/artwork and working controls | NOT VERIFIED |
+| 9 | Playback lifecycle | One reliable player/service/session state | NOT VERIFIED |
+| 10 | 8 GB RAM performance | Profile/fix leaks and jank without quality reduction | NOT VERIFIED |
+| 11 | Metadata quality | Correct titles/artwork across app surfaces | NOT VERIFIED |
+| 12 | Unit tests/CI | Fix Bangla-Hindi parser failure; green build | BLOCKED / NOT VERIFIED |
+| 13 | Global UI consistency | Premium glass UI, readable and accessible | NOT VERIFIED |
+
+## 17. Known source files to inspect first
+Previously identified:
+- MMSPlaybackService.kt
+- MMSMediaNotificationProvider.kt
+- MainActivity.kt
+
+These are starting points only. Confirm current paths and inspect related sources before editing. Earlier inspection may not reflect current default branch.
+
+
+## 19. Now Playing screen — full-screen visualizer canvas behind floating controls
+
+**New requirement from user's supplied Now Playing screenshot (2026-12-01):** The large, mostly static-looking album-art block and the separate visualizer destination/area are not the intended player design. The user wants the visualizer to occupy the player background itself, with playback controls floating above it. The circular Play/Pause control shown in the reference is the desired control style.
+
+### Required visual design
+- Remove the oversized, dominant album-art tile as the main body of the Now Playing screen. Do not leave a large empty/blank rectangular region where a visualizer should be.
+- Make the **entire available Now Playing canvas** an immersive, continuously rendered visualizer scene/background, extending behind the track information, seek bar and playback controls.
+- The visualizer is not a small widget in a separate box and must not require navigating to a separate screen just to see the active visualization while listening.
+- Keep the selected visualizer world/scene visible behind the player UI. The player controls are a transparent overlay above that scene.
+- Use a prominent circular Play/Pause button centered in the transport-control row, following the supplied screenshot's round-button treatment. Keep Previous and Next on either side; Shuffle and Repeat can remain at the row edges if supported.
+- Track title, artist/source metadata and favorite action should sit over the visualization with a subtle translucent/gradient scrim as needed for legibility. Do not let the text panel become an opaque block that hides the scene.
+- The seek/progress bar and time labels should overlay the visualizer background and remain easy to operate.
+- Secondary actions (for example output/device, lyrics, visualizer mode, equalizer) may use a compact translucent glass toolbar below the main transport row. Each icon must have a clear accessible label and a working action.
+- The existing global animated GIF wallpaper and the player visualizer have distinct responsibilities: on Now Playing, the active visualizer is the foreground scene filling the player canvas; do not show a blank color field or a separate unused visualizer panel. Where the visualizer is disabled/unavailable, retain the global animated GIF wallpaper as the fallback background.
+- Do not simply stretch album artwork to fill the screen and call it a visualizer. Artwork may be shown as a small secondary thumbnail or in a deliberate alternate mode, but the default Now Playing canvas must render the active visualizer scene.
+- Maintain premium glass styling, readable contrast, safe-area handling and touch-friendly controls. Avoid large empty spaces.
+
+### Functional behavior
+- The visualizer starts/continues with active playback and reacts to the currently playing audio when analysis is available.
+- Switching visualizer worlds from the player changes the background scene without navigating away from Now Playing or interrupting audio.
+- The player remains usable if visualizer analysis fails: playback controls continue to work and the global animated GIF background is used as graceful fallback.
+- Play/Pause, Previous, Next, Shuffle, Repeat, seek, favorite, lyrics and Equalizer actions must be connected to real functionality; do not show decorative buttons.
+- Respect Android lifecycle and performance: pause unnecessary rendering when the screen is not visible, and resume without restarting playback or leaking render resources.
+- Screen rotation/recreation must preserve playback and selected visualization state.
+
+### Acceptance tests
+- On opening Now Playing, the visualizer fills the available player background; there is no oversized blank/album-art-only panel.
+- The visualization is visible behind the track metadata, seek bar and transport controls.
+- A circular Play/Pause button is centered and functions correctly.
+- Previous/Next and other displayed controls work.
+- Changing visualizer world updates the background in place while audio continues.
+- Audio reactivity works when analysis is available; GIF fallback works when it is not.
+- No separate visualizer screen is required for the default listening experience.
+- Verify on the user's portrait screen size and at least one additional supported size; no clipped controls or large dead zones.
+
+**Status: NOT VERIFIED.**
+
+## 20. Automatic location detection fails — investigate permission, device location and Flutter crash
+
+**User report (2026-12-01):** MMS is unable to auto-detect the device's location. A supplied screenshot from the same troubleshooting session shows a Flutter red error screen:
+
+    'package:flutter/src/widgets/framework.dart':
+    Failed assertion: line 6286 pos 12:
+    '_dependents.isEmpty': is not true.
+### Important distinction
+- The screenshot proves a Flutter framework assertion, but it does not by itself prove that GPS/location detection caused that assertion.
+- Treat these as two potentially related symptoms until the stack trace and reproduction sequence establish the connection: (a) location auto-detection fails; (b) a Flutter InheritedWidget dependents assertion appears.- Do not assume the user denied permission, that GPS hardware is unavailable, or that the app is definitely Flutter-only. Verify the active app architecture and exact failure path.
+
+### Required location-detection behavior
+- On first use, explain why location is needed and request the appropriate Android runtime permission.
+- Support precise and approximate location permission states; do not require precise location if approximate location is sufficient for the feature.
+- Check whether Android Location Services are enabled and handle the disabled state with a clear user-facing prompt/action.
+- Use a supported location provider/API and handle unavailable provider, timeout, stale fix, permission denial, permanent denial, device settings, network failure and provider errors.
+- Show a loading state while resolving location; do not leave the screen blank or spin indefinitely.
+- If permission is denied or location cannot be resolved, provide a clear manual location fallback and retry action. Do not fabricate coordinates or silently substitute a guessed location.
+- Avoid repeatedly requesting permission or location updates on every rebuild/screen visit.
+- Cancel location streams/requests and release listeners when the owning screen/service is disposed.
+- If location is used only to select weather wallpaper, allow time-based wallpaper fallback when location/weather is unavailable.
+
+### Investigation required
+1. Inspect AndroidManifest.xml and all location permission declarations; verify the runtime permission flow and target SDK behavior.
+2. Identify the exact code path that requests location, the provider used, timeout settings, and where the result is consumed.
+3. Capture full Logcat/Flutter console output and the first app-owned stack frame for both the location failure and the red assertion.
+4. Check device Location Services state, granted permission scope (precise/approximate/denied/permanently denied), and whether the provider returns a fresh location.
+5. Inspect route changes, Navigator/Router, inherited/provider scopes, overlays, GlobalKeys, and widget lifecycle around the location request. Do not call setState or use BuildContext after disposal.
+6. If a location stream or listener is used, ensure it is cancelled in dispose and cannot update a removed widget.
+7. Verify Flutter SDK version if the active implementation is Flutter; framework assertion line numbers vary by SDK version.
+8. Add tests for granted, approximate-only, denied, permanently denied, services-disabled, timeout, stale result, offline and screen-disposed-during-request cases.
+9. Fix the app-owned cause; do not patch Flutter framework source as a workaround.
+
+### Acceptance tests
+- With location permission granted and Location Services enabled, MMS obtains a valid current location within a bounded timeout.
+- Approximate-only permission works where the feature does not need precise coordinates.
+- Denied/permanently denied/services-disabled states show actionable guidance and a manual fallback.
+- Retry works without restarting the app.
+- Leaving the screen while a request is pending causes no crash or post-disposal UI update.
+- The Flutter red screen no longer occurs along the reproduced path; regression test passes.
+- If location is used for weather wallpaper, failure falls back safely to time-based wallpaper without blocking the rest of MMS.
+
+**Status: BLOCKED — location failure is reported; exact provider, permission state and root-cause stack trace have not yet been verified.**
+## 18. New-chat continuation instruction
+When this file is opened in a new conversation:
+1. Read this entire document and inspect current repository state. Do not ask user to repeat these requirements.
+2. Report which checklist items are implemented, partial, missing or broken in current code.
+3. Report current build/test status, including the Bangla/Hindi parser failure if it remains.
+4. Provide prioritized implementation plan with exact file paths and dependencies.
+5. Implement and verify in small coherent batches.
+6. Update this handover and commit status/evidence whenever requirements or verified implementation changes.
+
+Do not claim completion without repository and test evidence.
+
+
+## 20. Automatic location detection failure
+
+**User report (2026-12-01):** MMS cannot automatically detect the phone's current location. A red Flutter framework assertion screenshot was also supplied in this conversation, but it is not yet proven that the assertion is caused by the location flow.
+
+### Required behavior
+- With user permission, detect the device's current location automatically; do not require manual city entry for normal operation.
+- Request only the location permissions actually needed. Explain why permission is needed and handle denial, approximate-only access, and permission revoked in Android Settings.
+- Check whether device Location Services are enabled. If disabled, show a clear actionable message; do not crash or loop permission prompts.
+- Use a reliable Android location provider/API, handle last-known location and fresh location separately, and apply a bounded timeout.
+- Handle GPS/network provider unavailable, indoor/poor signal, airplane mode, offline state, stale cached coordinates, and provider exceptions.
+- Do not silently substitute an IP-estimated city for a precise GPS fix. If coarse/IP fallback is offered, label it clearly and let the user retry precise detection.
+- Keep coordinates and derived place name state consistent; prevent stale asynchronous responses from overwriting a newer location request.
+- Avoid continuous background location tracking unless a separately justified feature and explicit permission require it. For wallpaper weather selection, a foreground/current-location lookup with sensible refresh and caching should be sufficient.
+- If location is unavailable, allow a manual city fallback without blocking the rest of the app.
+
+### Investigation required
+1. Inspect the actual current repository architecture first. Confirm whether the failing location screen is Flutter, native Android, or a Flutter module embedded in the Android app.
+2. Trace the location-detection entry point, permission request, provider call, state management, loading/error UI, and weather/wallpaper consumer.
+3. Capture complete app-owned stack trace and logs for the failed detection attempt.
+4. If the red Flutter assertion is reproduced during location detection, identify the first app-owned stack frame and investigate the relevant InheritedWidget/provider, route lifecycle, async callback, and widget disposal. Do not assume the assertion is necessarily caused by GPS.
+5. Verify manifest/runtime permissions and Android SDK target behavior for the actual project version. Do not add background location permission unless required and justified.
+6. Add tests for permission granted, denied, approximate-only, permanently denied, location services off, timeout, provider failure, stale cached fix, offline, and successful fresh fix.
+
+### Acceptance tests
+- On a real device with Location Services enabled and permission granted, MMS obtains a location and displays a human-readable result.
+- Permission denial or disabled Location Services produces a clear recovery action and no crash.
+- Timeout/provider failure/offline cases are handled without an infinite spinner.
+- Manual city fallback remains available when automatic detection fails.
+- Repeated requests and screen navigation do not create stale updates, duplicate listeners, or lifecycle crashes.
+- If the Flutter red-screen assertion occurs in this flow, its root cause is fixed and a regression test prevents recurrence.
+
+**Status: BLOCKED / NOT VERIFIED — automatic detection failure is user-reported; implementation root cause and relation to Flutter assertion require repository/log inspection.**
+
+
+## 21. Visualizer rendering quality — severe pixelation / low-resolution upscaling
+
+**New user-reported issue (screenshot, 2026-12-01):** The Immersive Visual Worlds preview looks as if a very low-resolution (user estimates around 260p) visual has simply been enlarged to fill the phone screen. The spiral edges and background appear soft, blocky/grainy and visibly pixelated. The user does not accept this as the intended visualizer quality.
+
+### Required outcome
+- Visualizer must be rendered at a resolution appropriate to the actual device display and device pixel ratio. Do not upscale a tiny 260p preview/thumbnail to full-screen.
+- Full-screen scenes must have clean edges, smooth gradients, detailed textures and no obvious block/pixel artifacts.
+- Preserve the selected world's intended visual identity. For example, Cosmic Universe / Galaxy Universe must not be represented by a tiny low-resolution spiral stretched across the screen.
+- Prefer native real-time rendering (GPU shaders, particles, vector geometry or appropriately sized high-resolution assets) for procedural/animated worlds. If raster/video assets are used, provide source assets at adequate resolution and bitrate for the target display.
+- Use correct render-surface dimensions and density. Check whether the app renders to a small off-screen texture, low-resolution canvas, thumbnail, preview bitmap or reduced-resolution video and then scales it up.
+- Audit texture filtering, mipmaps, image sampling, canvas scaling, device-pixel-ratio handling, surface size, frame buffers and any quality/performance setting that may cap the render resolution.
+- Motion intensity and Reduced motion controls must affect animation speed/intensity only; they must not silently reduce spatial resolution or image quality.
+- If dynamic resolution is used to protect frame rate, set a sensible high-quality minimum and scale deliberately; never fall back to visibly pixelated 260p output on the user's device.
+- Test with the actual phone screen dimensions and 8 GB RAM device. Optimize frame time and memory without sacrificing the required visual quality.
+- Inspect every visualizer world, not only the Cosmic/Galaxy spiral, for low-resolution source assets or low-resolution render targets.
+
+### Acceptance tests
+- Capture the visualizer at native device resolution and inspect at 100% scale; no obvious enlarged pixel blocks or blurry low-resolution texture.
+- Confirm render target dimensions are appropriate for the device's physical pixel dimensions / density.
+- Confirm no hidden 260p/thumbnail render path is used for full-screen output.
+- Check gradients, fine edges, particles and textures for banding/aliasing; apply appropriate antialiasing and filtering.
+- Verify quality remains high during motion and while audio reactivity is active.
+- Verify all visualizer worlds meet the same minimum quality bar.
+- Record device model, display resolution/density, renderer/backend, render target resolution, frame rate and memory use during validation.
+
+**Status: NOT VERIFIED — screenshot demonstrates visible quality failure; exact source of resolution loss requires renderer/source inspection.**
+
+
+## 22. Visualizer quality target — vizz.fm is the visualizer reference, not the Equalizer
+
+**User clarification (2026-12-02):** The user corrected the terminology: the vizz.fm reference is for visualization/visualizer quality. Do not call it “Vizz EQ” or treat vizz.fm as the Equalizer.
+
+- vizz.fm is a reference for a high-quality real-time audio visualizer: scene variety, reactive rendering, responsive motion and polished presentation.
+- Build MMS's own visualizer engine with comparable quality and responsiveness, using original MMS code, shaders, scene designs, assets and UI.
+- Do not copy vizz.fm proprietary source code, compiled bundles, artwork, exact scene designs or branding. Use public-facing product behavior as a quality reference only.
+- Keep this requirement separate from Section 5, which defines MMS's actual 10-band EQ, Auto EQ and adaptive Bass Boost.
+- The 30 visualizer experiences in Section 24 must be truly different worlds, not one spiral recolored. Bass/mid/treble should drive distinct scene properties from real analysis where available.
+- The visualizer is available as a full-screen canvas behind the floating player controls. The global GIF wallpaper remains the Opening/Home and cross-screen background; player visualizer behavior must follow the unified player specification and must not be confused with the global GIF system.
+- Do not claim the vizz.fm code was copied or that MMS is affiliated with vizz.fm.
+
+**Status: TERMINOLOGY CORRECTED / original MMS visualizer implementation not verified.**
+
+## 23. Missing immersive listening modes — separate from Genre Profile and 10-band EQ
+
+**User's screenshot review (2026-12-01):** The current MMS Adaptive EQ Assist screen shows a Genre Profile selector (Pop, Rock, Hip-Hop, Classical, Jazz, EDM, Acoustic, Podcast/Vocal, Lo-fi/Chill, Workout), Auto EQ and a 10-band equalizer. The user asks where the following listening experiences are: IMAX, Dolby, Dolby Theater, Dolby Atmos, IMAX Theater, Large Hall and Live Concert. They are not present in the supplied screenshots.
+
+### Required product distinction
+- Genre Profile answers: “What type of content am I listening to?” and selects an appropriate tonal EQ curve.
+- Listening Mode answers: “What acoustic/spatial presentation do I want?” and selects an appropriate processing chain/room simulation.
+- These must be separate controls and must not be represented as extra genre options.
+- Add a dedicated, clearly named **Immersive Listening Modes** section or tab within the audio experience. It must be easy to find from the player and EQ screen.
+- The mode selector must display supported/unsupported status for the current device and playback route.
+
+### Required mode catalogue and behavior
+1. **Flat / Original** — bypass MMS's optional spatial/room processing; preserve the source as much as the output route permits.
+2. **Cinema Theater** — original MMS DSP preset targeting cinematic impact, dialogue intelligibility and controlled low-frequency weight. Do not call it Dolby.
+3. **Large Hall** — original room/acoustic simulation with adjustable early reflections and reverb decay; avoid muddying vocals.
+4. **Live Concert** — original live-venue presentation with controlled room reflections, stereo ambience and dynamic preservation.
+5. **Studio / Headphones** — controlled, relatively neutral headphone presentation with optional crossfeed if implemented.
+6. **IMAX / IMAX Enhanced** — show as a true format/device mode only when the content, decoder, output route and required licensed/certified platform support it. Otherwise show “Not supported on this device/content” or offer a clearly separate original “Cinema Wide” MMS preset without the IMAX trademark.
+7. **Dolby Atmos** — expose/activate the actual system/vendor Dolby Atmos processing or supported Atmos content path only when the device and output route support it. Do not simulate or claim licensed Dolby Atmos with a generic EQ/reverb preset.
+8. **Dolby Theater / Dolby Cinema-style** — if no licensed Dolby technology is available, this must be renamed to an original MMS mode such as “Cinema Immersive”; never label it as official Dolby Theater/Cinema or claim Dolby certification.
+9. **IMAX Theater-style** — if no licensed IMAX/DTS:X processing/content/device support exists, provide an original MMS mode such as “Cinema Wide” or “Grand Cinema”, clearly marked as MMS DSP rather than IMAX-certified.
+10. **Dolby Surround / spatial upmix** — expose only if the device/system actually provides a supported licensed decoder/upmixer. Otherwise omit or label an original MMS spatial effect distinctly.
+
+### Technical and legal requirements
+- Inspect Android AudioEffect support, audio session, output device, current route, media format/codec, channel count and device/vendor effects before enabling any mode.
+- Use the device's genuine system/vendor Dolby or DTS/IMAX processing when available and authorized; do not attempt to bypass OEM licensing or device restrictions.
+- Dolby Atmos is object-based/spatial audio technology and requires supported content, playback chain and device; a 10-band EQ or artificial reverb is not Dolby Atmos. See Dolby's official requirements and description: https://www.dolby.com/experience/home-entertainment/faqs/what-is-dolby-atmos/
+- IMAX Enhanced sound is tied to DTS:X, supported content and compatible devices/platforms; it is not simply an EQ preset. See https://dts.com/imax-enhanced/ and https://www.disneyplus.com/welcome/imax-enhanced
+- Official Dolby branding/technology requires appropriate licensing and approval. Do not put Dolby logos or claims in MMS unless licensed: https://professional.dolby.com/licensing
+- Build MMS-owned presets (Cinema Immersive, Grand Cinema, Large Hall, Live Concert, Studio) using lawful DSP such as carefully designed EQ, stereo widening/crossfeed, convolution or algorithmic reverb, dynamic EQ and limiter. Explain that these are MMS audio effects, not Dolby/IMAX-certified modes.
+- Do not apply fake multi-channel/spatial processing to mono or unsupported routes in a way that damages compatibility. Include a bypass and compare toggle.
+- Prevent clipping, excessive bass boost, harsh treble and phase cancellation. Apply headroom/limiting and validate with headphones and phone speakers.
+- Keep these listening modes independent of Genre Profile. A user may choose EDM + Live Concert, Classical + Large Hall, or Pop + Cinema Immersive; combine curves safely and avoid double-applying the same gain.
+- Presets must modify actual audio processing parameters, not only the UI label. Show active processing chain and current device support honestly.
+
+### UI requirements
+- Add a dedicated **Listening Experience** selector separate from the existing Genre Profile dropdown.
+- Group options into “MMS Sound Modes” and “Device / Licensed Formats”.
+- Clearly mark modes as Active, Available, or Unsupported for this device/content.
+- Provide a short description of the audible effect and a preview/demo where legally and technically possible.
+- Provide strength/intensity controls for MMS-owned room modes, plus Reset and Original/Bypass.
+- Keep the existing 10-band EQ and Genre Profile; do not remove them to make room for the new modes.
+
+### Acceptance tests
+- User can find all MMS-owned listening modes without opening Genre Profile.
+- Genre and Listening Mode can be combined and both affect actual audio output.
+- Cinema Immersive, Grand Cinema/Large Hall and Live Concert are distinguishable in controlled listening tests.
+- Dolby Atmos appears as active only on genuinely supported device/content/output paths; otherwise it is clearly unavailable.
+- IMAX Enhanced/DTS:X appears as active only on supported content/device/platform; otherwise no false certification/branding claim is made.
+- Unsupported modes never crash or disable ordinary playback.
+- Bypass returns to the original/unprocessed path.
+- Audio processing does not clip or introduce severe distortion/phase issues.
+- Unit/instrumentation tests verify mode selection, capability detection, parameter application and persistence.
+
+**Status: NOT VERIFIED — screenshots show no dedicated listening-mode selector; current implementation and device capabilities must be inspected.**
+
+
+## 24. Thirty premium real-time audio-reactive visualizer experiences
+
+**User requirement (2026-12-01):** User wants thirty beautiful, high-quality reactive visualizer experiences in MMS, inspired by the breadth and polish of vizz.fm. User specifically asks for many distinct reactive looks, not a handful of low-quality variants. The phrase “hand reaction” is interpreted in context as live audio-reactive visual reactions; if the user later clarifies hand-gesture/camera tracking, treat that as a separate feature requiring explicit camera permission and a distinct design.
+
+### Reference facts from vizz.fm public pages
+- Its public gallery currently describes 11 scene engines and over 70 presets; each scene has its own geometry, controls and presets, and reacts to bass, mids and treble independently.
+- Its public pages describe live FFT audio analysis, GPU/WebGL rendering, per-scene customization, and post-processing effects such as bloom and kaleidoscope.
+- Its gallery scene families include Mesh Grid, Equalizer Rings, Wavy Form, Textured Sphere, Dot Grid, Particle Dance, Audio Tunnel, Frequency Hallway, Polar Curves, Light Fall and Bug Eyed.
+- Public sources: https://vizz.fm/visualizers/ ; https://vizz.fm/ ; https://vizz.fm/sound-visualizer/ ; https://vizz.fm/app/
+- These are capability/design references only. Do not copy proprietary source, bundled code, shaders, artwork, exact presets, UI assets or branding. Third-party catalogue listing describes vizz.fm as proprietary: https://www.wares.gg/apps/vizz-fm
+### MMS target: 30 original scene experiences
+Build thirty genuinely distinct original scene engines/experiences. They must not be one low-resolution spiral with thirty color variations. Each scene needs its own geometry/composition, animation model, audio mapping, parameters and original presets.
+
+1. **Aurora Mesh Horizon** — 3D wireframe terrain with aurora ribbons; bass drives terrain height, mids ripple, treble adds shimmer.
+2. **Prismatic Equalizer Rings** — layered 3D rings; bass expands outer rings, mids rotate segments, treble sparks fine particles.3. **Nebula Particle Cathedral** — volumetric particle clouds forming deep cathedral-like arches; frequency bands control density, drift and light.
+4. **Quantum Audio Tunnel** — perspective tunnel with reactive geometry and camera travel; bass controls depth pulses, mids rotate, treble streaks.
+5. **Liquid Mercury Sphere** — reflective procedural sphere; bass deforms the surface, mids create traveling waves, treble produces fine highlights.
+6. **Fractal Supernova Bloom** — radial fractal geometry; bass controls expansion, mids branch patterns, treble adds sparks.
+7. **Cosmic Dust Galaxy** — layered starfields and orbital particle arms; bands control orbital speed, density and star glints.
+8. **Bioluminescent Deep Ocean** — volumetric underwater particles, drifting luminous organisms and wave caustics; bands control currents and glow.
+9. **Electric Plasma Veil** — fluid shader ribbons and energy filaments; bands control turbulence, color and branching.
+10. **Kaleidoscope Prism Chamber** — mirrored geometric chambers with evolving symmetry; bands control rotation, facets and pulses.
+11. **Wavelength Silk Ribbons** — multiple smooth 3D waveform ribbons; bass moves broad ribbons, mids bend them, treble adds fine threads.
+12. **Frequency Lightfall** — cascading light columns and particle rain; separate frequency bands drive different layers.
+13. **Polar Rose Observatory** — 3D polar curves/spirograph structures tracing melodic movement; bands control petals, radius and glow.
+14. **Crystal Cavern Resonance** — faceted crystal formations with refractive lighting; bass vibrates large structures, treble lights small facets.
+15. **Volcanic Magma Grid** — molten terrain and glowing fissures; bass drives eruptions, mids heat waves, treble embers.
+16. **Stellar Warp Flight** — star streaks and depth parallax rushing toward the viewer; bass controls warp bursts, treble controls star trails.
+17. **Digital Rain Cathedral** — vertical luminous data streams and architectural depth; bands modulate stream density, height and color.
+18. **Fractal Coral Reef** — procedural branching coral forms with floating particles; bands drive growth pulses, sway and bioluminescence.
+19. **Mirrored Liquid Twin Worlds** — paired reflective landscapes with evolving wave interference; bands independently control both surfaces.
+20. **Solar Flare Corona** — layered plasma arcs around a luminous core; bass drives corona expansion, mids rotate arcs, treble sparks.
+21. **Butterfly Nebula Garden** — original animated butterflies, flowers and glowing foliage; bass controls wing/body motion, mids sway plants, treble fireflies.
+22. **Enchanted Forest Canopy** — deep 3D forest layers, leaves, mist and light shafts; bands drive canopy waves, drifting leaves and glints.
+23. **Firefly Meadow at Night** — layered meadow, fireflies and distant horizon; bass pulses ground glow, mids sway grass, treble controls firefly flicker.
+24. **Geometric Sound Sculpture** — evolving 3D polyhedra and nested forms; bands drive rotation, morphing and facet illumination.
+25. **Holographic Wave Ocean** — layered translucent wave surfaces and caustic light; bands control swell, interference and sparkle.
+26. **Orbital Atom Symphony** — orbiting particle paths and nested energy shells; bass controls orbit radius, mids orbital phase, treble particle trails.
+27. **Chromatic Impact Chamber** — dynamic 3D light planes and refractive shockwaves; bass drives impact waves, mids distort planes, treble creates micro flashes.
+28. **Infinite Mirror Corridor** — recursive mirror depth with reactive architectural frames; bands control corridor geometry, perspective and light pulses.
+29. **Neutron Star Pulse Field** — rotating compact star, magnetic field lines and polar jets; bass controls pulse amplitude, mids field rotation, treble plasma sparks.
+30. **Dreamscape Fluid Garden** — original fluid-like shader forms, floating petals and luminous particles; bands control flow, folds and fine detail.
+
+### Shared real-time audio-reactivity contract
+- Analyze MMS's active playback audio in real time, preferably tapping the app's own playback pipeline/audio session. Do not require microphone permission for ordinary in-app music playback.
+- Produce a stable FFT/spectrum feed and smoothed feature values for bass, low-mid, mid, high-mid and treble, plus overall RMS/peak/transient/onset information where feasible.
+- Map different bands to different scene properties. Do not make all scenes merely pulse in scale to overall volume.
+- Smooth and normalize features, handle silence and low-volume audio, and avoid jitter/clipping.
+- Allow scene controls to bind parameters to frequency bands (e.g. bass → geometry depth; mids → rotation; treble → particles/glow).
+- Support live customization of palette, speed, intensity, sensitivity, geometry/depth, camera and applicable effects.
+- Provide a coherent preset library and allow user presets to be saved/restored. Thirty scenes are the scene catalogue; preset variants can expand beyond thirty.
+- Provide original optional post-processing layers (e.g. bloom/glow, kaleidoscope, vignette, CRT-like treatment) where performance allows. Effects must be composable and not reduce render resolution unexpectedly.
+- Scene changes must be immediate and must not interrupt audio playback.
+- In Now Playing, the active scene fills the background canvas behind track metadata, seek bar and floating transport controls (Section 19). The gallery screen is for choosing/customizing scenes, not a separate mandatory visualization destination.
+- Render at device-appropriate native resolution; no 260p preview upscaled to full screen.
+- Use GPU acceleration and profile the actual phone. Target smooth 60fps where supported; use measured graceful frame pacing on lower-capability devices rather than claiming universal 60fps.
+- Keep global animated GIF wallpaper as a graceful fallback if renderer/audio analysis fails; playback must continue.
+- Reduced Motion affects movement, not resolution/texture quality.
+- If the user later explicitly asks for hand gesture reaction, treat it separately: optional camera-based hand tracking, explicit permission, on-device processing where feasible, clear privacy disclosure, and no camera activation by default.
+
+### Delivery strategy
+- Do not attempt thirty untested scenes in one unreviewable code dump.
+- First implement shared renderer architecture, high-quality baseline scene, native-resolution pipeline and real FFT feature feed.
+- Then deliver scenes in tested batches (e.g. 5–6 at a time), ensuring each batch contains distinct geometry and passes device QA.
+- Maintain a scene registry with scene ID, renderer module, audio mapping, controls, default preset, asset/license metadata and minimum quality profile.
+- Add automated tests for feature extraction/mapping, parameter bounds, preset serialization and scene registry completeness.
+- Device-test GPU frame time, render resolution, memory, thermal behavior, audio latency and lifecycle. Test with actual playback and no microphone permission.
+- Do not mark all thirty complete until each has been implemented and individually verified.
+
+### Acceptance tests
+- All thirty catalogue entries map to thirty distinct original scene engines/compositions; no repeated generic spiral with palette swaps.
+- Each scene has a clear audio mapping and visibly reacts to live bass/mids/treble.
+- Scene switching and preset switching do not interrupt playback.
+- Now Playing displays the chosen scene full-screen behind floating controls.
+- Native-resolution output is crisp at 100% scale.
+- No microphone permission is requested for ordinary playback visualization.
+- Renderer/audio-analysis failure falls back gracefully to global GIF wallpaper and does not stop audio.
+- Per-scene tests and real-device QA are recorded for all thirty.
+
+**Status: NOT STARTED / NOT VERIFIED — requirement and original scene catalogue documented; MMS implementation remains to be inspected and built.**
+
+
+## 25. Corrected unified player layout — visualizer background + one floating glass control dock; Equalizer is inline
+
+**User correction (2026-12-01):** Do not create separate Genre/Immersive Listening sections or make the user navigate to a separate Equalizer destination just to access playback EQ. The previous proposal for a separate “Immersive Listening Modes” section (Section 23) is superseded where it conflicts with this corrected player/navigation layout. Keep actual genre profile and EQ functionality as appropriate, but place access in the unified player experience.
+
+### One unified Now Playing experience for online AND offline audio
+- The same Now Playing/player screen is used for local/offline tracks and online tracks.
+- The selected visualizer occupies the full available screen behind everything. It is the main visual canvas, not a separate small widget or a separate screen the user must open.
+- All 30 visualizer scenes from Section 24 are available from this same player experience.
+- The visualizer remains visible behind the controls, with live audio reactivity during playback.
+
+### Bottom blurred-glass dock
+- Place one wide, translucent blurred-glass panel/dock across the lower part of the screen.
+- The panel must have a genuine backdrop blur (frosted-glass effect), while the visualizer remains visibly recognizable through it. Do not replace the background with a flat opaque rectangle.
+- Put the glass “EQUALIZER” label/entry inside this dock, visually clear and tappable.
+- Put track information/album artwork and the main transport controls in the same unified lower control area, arranged compactly and responsively.
+- Include Play/Pause as a prominent circular button, with Previous and Next alongside it. Include other playback controls only where they fit without clutter.
+- The album artwork may appear as a compact thumbnail within the glass dock; it must not become a huge opaque album-art card that hides the full-screen visualizer.
+- Tapping the Equalizer entry/icon opens the Equalizer controls directly as an inline glass overlay, bottom sheet, or in-place expansion over the same Now Playing screen. It must not navigate to a separate top-level Equalizer page or remove the visualizer background.
+- When the EQ panel is open, the user can adjust the existing 10 bands and Genre Profile without losing playback context. Dismiss/close returns to the compact glass dock.
+- Keep the current track playing continuously while opening/closing EQ and switching visualizer scenes.
+- The user must not need separate navigation for Equalizer during normal playback. Remove Equalizer as a standalone primary home destination if it exists only for this playback control; route its functionality through the player dock. Do not remove the underlying DSP/equalizer engine.
+- Do not add an extra “Live Concert” listening-mode category as a separate top-level section based on the previous misunderstanding. If Live Concert is desired as a visualizer scene, it belongs in the visualizer scene gallery/catalog, not as a separate Genre Profile or separate EQ destination. Keep acoustic sound processing claims distinct from visual scenes.
+
+### Visual hierarchy
+1. Full-screen live visualizer background.
+2. Bottom translucent, blurred-glass dock overlay.
+3. Compact track title/artist and optional album thumbnail inside dock.
+4. Prominent circular Play/Pause with Previous/Next controls.
+5. Clearly tappable EQUALIZER entry within the same dock.
+6. EQ adjustment overlay opens above/within the dock while the visualizer remains visible behind it.
+
+### Functional requirements
+- Same player UI and controls for online and offline playback.
+- Real playback actions: Play/Pause, Previous, Next, seek, shuffle/repeat/favorite where shown.
+- Equalizer entry opens the working EQ panel; sliders/presets affect actual audio DSP.
+- Preserve current playback position, queue, selected visualizer scene and EQ values while opening/dismissing EQ.
+- Use blur efficiently; maintain text contrast and touch targets.
+- Handle devices where backdrop blur is expensive with a visually similar translucent fallback, but keep the visualizer visible and do not use an opaque panel.
+- Do not let the panel cover the entire screen by default. The compact player dock should be the default; expanded EQ is on demand.
+- This is the main player interaction model, not an optional alternate theme.
+
+### Acceptance tests
+- Play an online track and an offline/local track; both use the same full-screen visualizer + bottom blurred-glass dock.
+- The visualizer is visible across the entire background, including behind the dock.
+- The dock has a real frosted/backdrop blur effect with visible scene color/detail underneath.
+- Circular Play/Pause, Previous and Next work.- Tapping EQUALIZER opens the EQ controls inline without navigating away or interrupting playback.
+- EQ changes alter actual audio output; dismissing EQ returns to the dock and preserves playback state.
+- No separate top-level Equalizer navigation is required for normal listening.
+- Visualizer scene selection is accessible from the player and changes the background in place.
+- No huge album-art panel or opaque block hides the visualizer.
+
+**Status: NOT VERIFIED — this section records the user's corrected intended design; implementation and device verification remain outstanding.**
+
+## 26. Online Music must be one-tap playable — hide provider diagnostics from listeners
+
+**User report from Online Music screenshot (2026-12-01):** Searching “kaminey” returns long provider/error/rights diagnostics, info-only rows and no playable stream. User explicitly says they do not want to see all this information. They want to tap a song and have it play. “I only click; the song plays.”
+
+### Required listener experience
+- Online Music must be a simple, artwork-led, one-tap listening experience.
+- Search results should show only useful listener-facing information: song title, artist, album/artwork and a clear Play action/state.
+- Tapping a genuinely playable result starts playback immediately in MMS's unified Now Playing screen (Section 25), with the full-screen visualizer and glass control dock.
+- Do not require a second “info” tap, provider selection, source selection, rights explanation or manual stream URL entry.
+- Do not show raw provider exceptions, HTTP status codes, mirror URLs, stack traces, API hostnames, internal IDs, license strings or lengthy rights diagnostics in the normal listener UI.
+- Do not show technical provider sections such as “JioSaavn mirror unavailable”, “Aud(i)us 4 results”, or “Internet Archive 4 results” as the primary user experience. Provider/source details belong in internal diagnostics or a secondary details screen only when useful.
+- Show a compact, understandable state only when necessary: “Playing”, “Unavailable”, “Try again”, or “Not available in your region”. Avoid clutter.
+- Artwork should be shown for results when real artwork is available; otherwise use a polished consistent fallback. Never use a generic music-note icon for every result if artwork can be retrieved.
+- Keep the search box, but populate discovery sections before search (Section 3).
+
+### Critical playback and rights requirements
+- Do not falsely make every search result playable. A result may be played with one tap only after MMS has a valid, authorized stream/playback source and the provider's terms permit playback.
+- Search metadata alone is not a playable stream. A metadata-only result must not display an active Play button as if it will work.
+- Do not bypass provider authentication, paywalls, region restrictions, DRM, hotlink protection or licensing. Do not scrape private mirrors or present failed mirror endpoints as a playback source.
+- Build a source resolver that checks available providers and selects a valid, authorized playable source behind the scenes. The listener should not have to choose the provider.
+- If one source fails, try another permitted source automatically within reasonable limits. Do not expose mirror-by-mirror errors.
+- If no authorized playable stream exists, show one concise unavailable message and omit/disable Play. Do not show a long technical report.
+- Clearly distinguish online stream from local/offline file playback. Do not claim an info-only or rights-unverified catalog entry is playable.
+- Download action must only appear when the provider explicitly permits downloads and MMS can perform them lawfully. Do not offer a download button for info-only results.
+
+### Backend and diagnostics
+- Inspect current provider adapters and the exact failing search/playback path, including the screenshot's HTTP 402 from the JioSaavn mirror endpoint and metadata-only Aud(i)us / Internet Archive results.
+- Determine whether HTTP 402 indicates a provider/payment/access restriction; do not repeatedly retry or bypass it.
+- For every provider adapter, model search metadata separately from playable media source and separately from download permission.
+- Add a resolver result type with explicit states such as PLAYABLE, METADATA_ONLY, UNAVAILABLE, REGION_RESTRICTED, AUTH_REQUIRED and PROVIDER_ERROR.
+- Log technical diagnostics privately for developers (redacting tokens/URLs as appropriate); never put raw exceptions into ordinary user-facing rows.
+- Add provider health/backoff/circuit-breaker behavior so a broken provider does not flood the UI or stall search.
+- Add timeouts, cancellation and stale-search protection.
+- Make the resolver fast enough for a direct tap experience; use loading feedback and a concise retry state.
+
+### Acceptance tests
+- Search results UI contains no raw stack traces, HTTP codes, provider endpoint URLs or verbose license diagnostics.
+- Tapping a PLAYABLE track starts audio in one tap and opens unified Now Playing without another confirmation step.
+- Source resolver selects an authorized stream automatically; user does not choose a provider.
+- Metadata-only results are not presented as playable and show a concise unavailable state.
+- Provider failure triggers permitted fallback sources and does not expose raw diagnostics.
+- HTTP 402/auth/region errors are handled without endless retries or bypass attempts.
+- No download option is shown unless download rights and provider capability are confirmed.
+- Test successful stream, expired URL, unavailable source, auth required, region restriction, offline, timeout and provider outage.
+- Playback works for supported online sources and continues through scene/EQ overlays without interruption.
+
+**Status: BLOCKED / NOT VERIFIED — screenshot shows no playable source for the searched query; provider resolver and playback path require code inspection.**
+
+
+## 27. Online Music home — Spotify-style browse-first experience, not a search-results/diagnostics page
+
+**User's explicit design confirmation (2026-12-01):** Online Music must look and behave like a polished Spotify-style music home from the moment it opens. The user should not have to search for every song. They should browse visible music collections, tap an item once and have it play. The current provider-debug/search-results-heavy screen shown in the screenshot is explicitly rejected as cluttered and unacceptable.
+
+### Default landing screen (before any search)
+- Open Online Music to a fully populated, artwork-led discovery home. Do not show a blank search page or a page that only becomes useful after searching.
+- The visual hierarchy should feel like a premium mainstream streaming app: large featured playlist/album artwork, personalized/recently played row, popular albums, trending/popular tracks, artist collections, curated mixes, genre/mood collections and new/recommended collections where real catalogue data is available.
+- Use large, high-quality cover art and artist imagery with consistent cropping, rounded corners, restrained labels and clear section headings.
+- Use horizontal carousels for album/playlist/artist collections and well-designed track rows for songs; provide smooth scrolling and responsive layout.
+- Search remains easy to access near the top, but it is not the entire screen and does not replace browse content.
+- Show real catalog-backed collections, not decorative fake cards or invented song names. Populate with supported providers and lawful catalogue data.
+- Show recently played items based on the user's actual playback history when available. For a new user with no history, replace that section with a curated/popular collection rather than a blank placeholder.
+- Keep the user's global animated GIF wallpaper behind the translucent/glass content surfaces (Section 2). It must remain visibly animated; do not replace it with a static gradient.
+- Maintain premium MMS visual identity (blue/purple/gold glass styling) without copying Spotify logos, trademarks or pixel-exact proprietary UI.
+
+### One-tap listening
+- A tap on a genuinely playable track starts playback immediately in MMS's unified Now Playing experience (Section 25).
+- A tap on an album/playlist opens its track list/detail view; tapping a playable track there starts playback immediately.
+- A tap on a playable artist/collection opens a browsable collection of tracks.
+- User must not choose a provider, inspect mirror results, copy stream URLs, or confirm technical playback sources.
+- Online playback uses the same full-screen visualizer and bottom blurred-glass player dock as local/offline playback.
+- Preserve queue, current track, history and playback state when navigating back to browse.
+- Clearly show which items are playable; do not mark metadata-only content as playable. If content is not available, use a compact honest state rather than a technical error dump.
+
+### Remove from listener-facing design
+- Do not render raw provider names/mirror sections as the primary discovery UI.
+- Do not render raw HTTP error codes, API endpoint URLs, stack traces, rights-verification strings, source IDs or verbose diagnostics in song cards.
+- Do not make the user browse Aud(i)us/Internet Archive/JioSaavn mirror result groups to find a playable stream.
+- Do not fill the page with generic music-note icons when real cover artwork is available.
+- Do not make the default screen a search field plus a technical results list.
+- Developer diagnostics belong in logs or a developer-only diagnostics screen, not the normal Online Music experience.
+
+### Backend truth and catalog requirements
+- Build a provider-agnostic catalog/aggregation layer that returns normalized tracks, albums, artists, playlists, images and availability states.
+- Separate metadata discovery from authorized stream resolution and download permission.
+- Only show playable controls when a valid authorized playback path exists. Do not bypass DRM, authentication, paywalls, region restrictions or provider terms.
+- Resolve the source automatically behind the scenes and use another permitted source if one fails.
+- If no authorized stream is available, show a brief “Unavailable” state and do not fake playback.
+- Respect provider attribution, caching and rate limits.
+- Use real provider catalog data and real artwork. Clearly identify any curated/demo content if real catalog access is not yet configured; never pass a static mock catalog off as live music.
+- If provider access is unavailable, still build the finished browse-first layout and graceful empty/retry states, but do not invent playable tracks.
+
+### Acceptance tests
+- Opening Online Music immediately shows multiple populated artwork-led discovery sections without typing a search.
+- The screen resembles a premium Spotify-style browsing experience in information architecture and polish, while retaining MMS's own branding and design.
+- Search is present but secondary to browsing content.
+- Real artwork and real catalog metadata load; placeholders/fallbacks appear only when necessary.
+- Tapping a playable song starts playback in one tap.
+- Album/playlist/artist navigation works and leads to playable track rows where rights permit.
+- Returning from Now Playing preserves browse scroll position and playback.
+- The global animated GIF wallpaper is visible and animated behind glass surfaces.
+- No raw provider errors, mirror lists, HTTP status codes or verbose rights text appear in ordinary UI.
+- No fake playable cards or false claims when provider streams are unavailable.
+- Test loading, empty catalog, offline, provider outage, auth required, region restriction and successful playback.
+
+**Status: NOT VERIFIED — design requirement is explicit; current screen is rejected and implementation must be audited/rebuilt to this specification.**
+
+
+## 28. Final player artwork/actions + automatic lyrics + MMS voice control
+
+**User's explicit correction (2026-12-01):** The user wants the same premium artwork-led design shown in the Online Music reference, carried into the unified player. They also reports that microphone permission is not requested and voice commands such as “MMS, play the music” and “MMS, play next” are not recognized.
+### 28A. Now Playing artwork and controls — exact placement
+- The full-screen live visualizer remains the moving background.
+- Inside the bottom frosted/blurred glass dock, show the actual current track's album artwork in the artwork area. Do not leave a generic photo, placeholder visual or unrelated decorative image when real cover art exists.
+- Keep the artwork compact and visually integrated with the glass dock; it must not become a huge opaque card that hides the full-screen visualizer.
+- The main Play/Pause control is a prominent circular button. Play and Pause states must be visually distinct and correctly wired to the player.
+- Previous and Next sit beside the circular Play/Pause control.
+- Replace the plus/add icon in the upper player action position with a clear Equalizer sliders icon. Tapping it opens the inline Equalizer panel over the same player screen; do not navigate to a separate top-level EQ page.
+- Replace the three-vertical-dots/overflow action in the corresponding player action position with a Lyrics icon. Tapping it opens the lyrics panel/overlay on the same player screen.- Preserve a clean hierarchy and do not show duplicate Equalizer/Lyrics entry points unless a clear accessibility reason requires it.
+- Keep the visualizer visible behind the dock and panels. The glass surface should blur the background behind it while allowing the moving visual scene to remain recognizable.
+- The same design applies to online and offline/local tracks.
+
+### 28B. Automatic lyrics
+- Lyrics should be fetched automatically for the currently playing track using normalized title, artist, album and duration metadata.
+- Search/lookup must happen in the background without requiring the user to type the song name.
+- Match lyrics against track metadata and duration where provider APIs support it; avoid displaying lyrics for the wrong version/remix/live recording.
+- Cache permitted lyrics/metadata and refresh when track identity changes.
+- Show synchronized line-by-line lyrics only when reliable timing data is available. Otherwise show ordinary full lyrics without pretending they are synchronized.
+- Respect lyrics-provider licensing, attribution, API limits and caching terms. Do not scrape restricted sources or redistribute unlicensed lyrics.
+- If lyrics cannot be found, show a concise “Lyrics unavailable” state. Do not show a raw API error.
+- Opening/closing Lyrics must not interrupt playback or reset position.
+- Support scrolling and readable typography; maintain the visualizer/glass player context behind the lyrics overlay.
+
+### 28C. Microphone permission and “MMS” voice commands
+**Reported issue:** On app launch/voice use, the microphone permission is not requested and commands such as “MMS, play the music” and “MMS, play next” are not recognized.
+
+Required behavior:
+- Audit the actual voice-command implementation, AndroidManifest microphone permission, runtime permission flow, speech/wake-word service, audio focus, foreground-service declarations and Android version restrictions.
+- When the user first enables voice control or invokes the voice feature, explain why microphone access is needed and request RECORD_AUDIO at the appropriate time. Do not silently fail when permission is missing.
+- If permission is denied, show a clear explanation and a Settings route when permanently denied. The rest of the app and manual playback must continue working.
+- Provide an explicit Voice Control setting/toggle so the user knows whether the wake-word service is enabled.
+- When enabled and technically supported, detect the wake word “MMS” and then parse commands, including at minimum:
+  - “MMS, play music” / “MMS, play the music” → start or resume playback.
+  - “MMS, pause” / “MMS, pause music” → pause.
+  - “MMS, stop” / “MMS, stop music” → stop playback completely (Section 7).
+  - “MMS, next” / “MMS, play next” / “MMS, next song” → next track.
+  - “MMS, previous” / “MMS, play previous” → previous track.
+  - “MMS, play [song name]” → search the user's local library and/or authorized online catalog and play the best valid match, with sensible ambiguity handling.
+- Accept natural phrase variants and supported English/Bangla/Hindi command forms. Keep parser behavior deterministic and unit-tested. Do not regress the known Bangla/Hindi parser test (Section 12).
+- Commands must dispatch through the same authoritative playback service/session used by touch and notification controls; do not create a second player.
+- Voice commands should work while the app is open. Background wake-word behavior may be enabled only through a compliant, user-visible Android foreground service with persistent notification and the permissions/restrictions required by the Android version and distribution policy.
+- Do not secretly record, upload or continuously retain microphone audio. Prefer on-device wake-word/command processing where feasible; clearly disclose if any audio is sent to a remote service.
+- Show a visible listening/voice-control state and a way to disable it immediately.
+- Handle microphone busy, audio focus conflicts, Bluetooth/headset routing, low-power mode, app process death and service restart safely.
+- Do not promise always-on background wake word if the device/OS or app distribution policy does not permit it. Explain the supported state honestly.
+- Avoid requesting microphone permission merely because the app launches if the user has not enabled or invoked voice control; request it contextually at first use, then clearly show why the feature is unavailable until permission is granted.
+
+### Acceptance tests
+- Online and offline tracks both show the correct album artwork inside the compact glass dock.
+- Circular Play/Pause, Previous and Next work.
+- The plus icon is replaced by Equalizer; tapping opens EQ inline and playback continues.
+- The overflow/three-dot position is replaced by Lyrics; tapping opens lyrics without navigating away.
+- Correct lyrics are automatically fetched for a known track; wrong-version lyrics are rejected where metadata allows; unavailable lyrics show a concise fallback.
+- First voice-control use requests microphone permission with a clear rationale.
+- Permission granted: wake word and listed commands are recognized in foreground; background behavior is tested only where supported.
+- Permission denied/permanently denied: clear recovery UI, no crash, manual controls still work.
+- “MMS, play the music”, “MMS, play next”, pause, stop and previous command variants dispatch correctly.
+- Voice actions use the same playback queue/session; no duplicate playback service.
+- Unit tests cover English, Bangla and Hindi variants, punctuation, spacing, partial/noisy phrases and ambiguous song names.
+- No microphone audio is secretly uploaded or stored.
+
+**Status: NOT VERIFIED — user-reported voice failure and requested player action mapping documented; code, permission flow and on-device behavior still require audit.**
+
+
+## 29. Sound Environment control — visible/discoverable but reported non-functional
+
+**User report (2026-12-01):** The user found the “Sound Environment” feature/control in MMS, but says the Sound Environment did not work. The exact observed failure mode has not yet been specified. Do not mark this feature as working merely because its screen/control is visible.
+
+### Required investigation
+- Locate the exact Sound Environment screen, entry point, state model, controls, persistence and audio-processing implementation.
+- Trace each visible selection/toggle/slider from UI callback through state management to the active playback audio session/DSP chain.
+- Confirm the intended behavior from existing code and UI; do not invent a replacement feature.
+- Verify that changing a Sound Environment option changes real audio output, not just its label, selected state or animation.
+- Verify processing attaches to the active player/audio session and remains active after track changes, service recreation, route changes and app navigation.
+- Check initialization order, audio session ID, effect lifecycle, unsupported-device behavior, permissions, audio focus, effect conflicts and cleanup.
+- Check whether the selected mode is silently bypassed, disabled, overwritten by Genre EQ/Auto EQ, or not persisted.
+- If unsupported by the current device/output route, show a concise truthful unavailable state; do not show it as active.
+- Do not claim Dolby/IMAX certification unless the device/content/route genuinely supports the licensed technology. Identify MMS-owned DSP as MMS processing.
+- Add developer diagnostics for selected environment, active processing chain, audio session and failure reason, without exposing raw diagnostics in ordinary listener UI.
+
+### Acceptance tests
+- Every Sound Environment option has a documented, testable audio-processing effect.
+- Selecting an option changes actual audio output in a controlled A/B comparison.
+- Selected state matches the active processing chain.
+- Playback continues safely if an effect cannot initialize; unsupported modes are reported honestly.
+- Switching tracks, navigating, changing output route and recreating playback service does not silently disable or duplicate the effect.
+- Reset/Original bypass returns to the unprocessed playback path.
+- Unit/instrumentation tests cover option-to-DSP mapping, lifecycle, persistence and unsupported-device fallback.
+- Real-device listening verification is recorded before marking complete.
+
+**Status: REPORTED BROKEN / NOT VERIFIED — user says the Sound Environment feature is present but does not work. Exact symptom and current implementation must be inspected.**
+
+
+## 30. Sound Environment modes must genuinely work — cross-device software DSP, not decorative UI
+
+**User escalation (2026-12-01):** The user says all Sound Environment options are currently decorative/non-functional: they appear in the UI but do not change the sound. The user explicitly wants every advertised environment to be implemented and usable, with the broadest practical Android-device compatibility.
+
+### Non-negotiable product requirement
+- No Sound Environment option may be shown as available/active unless it is connected to a real processing implementation.
+- Every environment that MMS advertises must make an audible, measurable change to playback when enabled.
+- Do not ship decorative cards, fake toggles, label-only selections or simulated “active” animations.
+- Implement a MMS-owned software DSP path so core environments do not depend entirely on optional vendor effects that may be missing on some phones.
+- The experience should work across a broad range of supported Android phones and output routes, including devices without Dolby/DTS/OEM audio effects. Do not claim identical sound on every phone: hardware, speaker/headphone response, Android version and route differ. Instead provide a consistent MMS processing path with capability-aware tuning and a safe bypass.
+- Do not falsely label MMS DSP as official Dolby Atmos, IMAX, DTS:X or other licensed technology. Activate those names only when genuine supported/licensed system/content paths are detected; otherwise offer clearly named MMS-owned equivalents.
+
+### Required implementation architecture
+1. Audit all Sound Environment UI options and map each to an explicit DSP processing chain. Produce a table of mode ID → filter/effect graph → parameters → supported output routes → fallback.
+2. Build a shared software audio-processing engine attached to MMS's actual playback pipeline/audio session. Prefer processing decoded PCM before output where the player architecture permits, rather than relying only on device-specific Android audio effects.
+3. Use modular DSP building blocks with bounded parameters, such as:
+   - Parametric EQ / biquad filters (low/high shelf, peaking)
+   - Stereo width and carefully controlled crossfeed
+   - Algorithmic room reverb with early reflections and adjustable decay/damping
+   - Convolution reverb only where resource/performance permits and impulse responses are licensed/created for MMS
+   - Multiband dynamics / compressor with safe thresholds and makeup gain
+   - Bass enhancement with headroom protection
+   - Dialogue/vocal clarity shaping where relevant
+   - Limiter/soft clipping protection and output gain normalization
+4. Each mode must have a distinct documented processing graph and parameter set; do not implement every environment as the same EQ curve with a different label.
+5. Provide MMS-owned profiles such as Original/Bypass, Small Room, Studio, Large Hall, Live Venue, Cinema Immersive and Headphone Space only if their actual DSP chains are implemented and tested.
+6. If the UI retains Dolby Atmos / IMAX / Dolby Theater / IMAX Theater labels, they must be capability-gated and truthful. On unsupported devices, show an original MMS alternative such as Cinema Immersive or Grand Cinema; never imply certification.7. Separate Genre Profile EQ from Sound Environment spatial/room processing. They may be combined safely without double gain or clipping.
+8. Make processing route-aware: built-in speaker, wired headphones, USB audio and Bluetooth. Where Android/system routing prevents MMS DSP from processing a route, clearly report the limitation and bypass safely. Do not claim universal Bluetooth processing if the platform route bypasses the app's PCM path.
+9. Keep one authoritative active processing graph per playback session; prevent stacking duplicate effects on track changes, service recreation or screen navigation.
+10. Persist selected environment and per-mode intensity settings. Provide instant Original/Bypass and reset.
+11. Do not request microphone permission for ordinary Sound Environment processing. This is playback DSP, not microphone-based room measurement.
+12. Add a developer diagnostics page/log for route, sample rate, channel count, DSP active state, processing graph, latency and fallback reason; hide technical logs from normal listeners.
+
+### Expected mode behavior (only expose after implementation)
+- **Original / Bypass:** exact MMS processing bypass; preserve source as far as playback path allows.- **Studio / Headphones:** restrained tonal correction and optional subtle crossfeed; no exaggerated reverb.
+- **Small Room:** short early reflections and short decay, controlled low-frequency buildup.
+- **Large Hall:** longer diffuse reverb/early reflections with damping and wet/dry control; preserve vocal clarity.
+- **Live Venue / Concert:** room reflections and stereo ambience with dynamic preservation; no fake crowd noise unless a separate user-requested ambience feature is deliberately added.
+- **Cinema Immersive / Grand Cinema:** controlled low-end impact, dialogue clarity, dynamic management and optional spatial presentation where safe; label as MMS DSP.
+- **Bass / Club** (if retained): controlled bass shelf/dynamics with headroom and limiter protection.
+- Every mode must have an actual DSP graph and A/B-verifiable audible result. Do not show unimplemented modes.
+
+### Compatibility and performance
+- Target a broad Android API/device range based on the app's actual minSdk/targetSdk and supported player stack; first inspect the repository's declared range.
+- Implement software DSP independent of optional OEM Dolby/DTS effects for core MMS modes.
+- Detect audio format, sample rate, channel count and output route; resample or select a supported DSP configuration where needed.
+- Avoid excessive latency, buffer underruns, clipping, phase cancellation and audio dropouts.
+- Use bounded memory/CPU and avoid per-sample allocations. Test on lower-, mid- and high-tier devices where available.
+- When a route/device cannot support a particular spatial feature, keep ordinary playback and supported EQ/reverb working, and clearly mark only that feature unavailable.
+- Do not silently turn off processing. If initialization fails, report a concise status and log a diagnostic reason.
+
+### Verification plan — mandatory before claiming fixed
+- Inspect all current Sound Environment options and identify which are currently no-op/decorative.
+- Write unit tests for filter coefficients, frequency response, reverb parameter bounds, stereo-width safety, limiter behavior and mode graph construction.
+- Add audio-pipeline tests with deterministic test signals (sine sweeps, impulses, pink noise) to verify that each mode changes the output as designed.
+- Measure frequency response, impulse response, output peak/clipping, latency and CPU cost for each mode.
+- Run real-device listening A/B tests with built-in speakers, wired headphones and Bluetooth where available.
+- Test play/pause, track changes, seek, audio focus loss/gain, route changes, service recreation, app background/foreground and rapid mode switching.
+- Confirm Original/Bypass is transparent and returns to the unprocessed path.
+- Confirm Genre EQ + Sound Environment combine without clipping or unintended double processing.
+- Test at least one lower-tier and one mid/high-tier Android device if available; record model, Android version, route and results. If only one device is available, report that limitation honestly.
+- Add regression tests proving every visible enabled mode has a non-empty, active DSP graph.
+
+### Acceptance criteria
+- Every visible Sound Environment mode has a real DSP implementation, not a label-only toggle.
+- Selecting a mode produces the expected audible and measurable output change.
+- Core MMS modes work through MMS's software DSP on supported playback routes even when OEM Dolby/DTS effects are absent.
+- Device/route limitations are detected and communicated honestly.
+- No fake Dolby/IMAX claims.
+- No crashes, severe distortion, clipping or persistent audio dropouts.
+- Mode persists and remains active correctly across track changes and service lifecycle.
+- Original/Bypass works immediately.
+- User can use the feature without microphone permission.
+- Completion is supported by test logs and real-device verification, not just a successful build.
+
+**Status: REPORTED NON-FUNCTIONAL / NOT IMPLEMENTED OR NOT VERIFIED — user explicitly says Sound Environment modes are decorative and do not work. Must be treated as a functional blocker, not a cosmetic enhancement.**
+
+---
+
+## 31. MMS Hybrid AI Assistant — user-selected BOTH providers, Hybrid Brain and Hybrid Voice
+
+**User confirmation (2026-12-01):** The user explicitly selected **BOTH Gemini and OpenAI** as online AI providers. The previously discussed Hybrid AI Brain + Hybrid Voice direction is approved. This is a product requirement, not a suggestion.
+
+### 31A. User experience — understand natural requests and operate MMS
+The assistant must understand ordinary conversational requests in supported English, Bangla and Hindi. It must not require the user to memorize rigid command syntax.
+
+Examples of required behavior:
+- “I want to watch a movie” / “মুভি দেখতে চাই” / “मुझे मूवी देखनी है” → navigate directly to the existing Movies screen. Do not merely reply with instructions.
+- “Open my books” / “আমার বই খুলে দাও” → navigate to the existing Mind Space/audio-book experience. This is not permission to turn Mind Space into an EPUB reader or manual-import workflow; Section 4 remains authoritative.
+- “Open online music” → navigate directly to the existing Online Music browse home (Sections 3, 26 and 27).
+- “Play music”, “pause”, “stop”, “next”, “previous” → operate the existing authoritative playback service (Sections 7–9 and 28C).
+- “Change the theme/look” → open or apply only a real supported theme. If the requested appearance is ambiguous, ask a short clarification instead of guessing.
+- “Change this visualizer” / “show the next visualizer” → change the actual rendered visualizer scene in the unified player (Sections 6, 24 and 25).
+- “Make the sound special / cinema sound” → apply a real implemented MMS Sound Environment DSP profile, with a truthful success/failure result (Sections 29–30).
+- “Set IMAX” or “Dolby Atmos” → do not falsely claim official IMAX/Dolby processing or certification. Activate an official mode only if a genuine supported/licensed device/content path is detected. Otherwise offer MMS's own clearly named Cinema Immersive / Grand Cinema DSP equivalent and explain the distinction.
+- If the requested movie/song/book/profile is ambiguous, ask only the one necessary question. Never fabricate a selection or claim an action succeeded before it has been confirmed.
+
+The assistant is an app operator as well as a conversational helper: when the user asks to open a MMS destination, it must perform navigation through the app's real navigation system.
+
+### 31B. Hybrid AI brain
+- Local/offline deterministic command parsing must continue to work without internet for supported MMS actions: navigation, playback controls, visualizer scene selection and supported local settings.
+- Online conversational reasoning uses the secure backend and selected AI provider. Do not advertise full offline conversational AI if only deterministic local command parsing is available.
+- Support **both Gemini and OpenAI** behind one provider-independent interface.
+- Provide a provider setting/configuration that can select a primary provider and a fallback provider. Default behavior should call one provider per request and fail over only for retryable failures; do not call both for every prompt by default, which adds cost and latency.
+- Provider selection, model identifiers, timeouts and quotas must be configurable server-side. Do not hardcode assumptions that a particular model name will remain available.
+- Map provider errors into stable app-level states; keep raw provider diagnostics out of listener UI.
+- When internet/backend/providers fail, use local deterministic command parsing where possible and clearly explain when a request requires online reasoning.
+
+### 31C. Secure backend — mandatory
+- All Gemini/OpenAI calls must go through a backend service. The Android APK, Dart source, assets, public repository, remote config and client logs must never contain provider API secrets.
+- Backend must authenticate the app/user/session; validate request size and content; apply per-user/IP rate limits, quotas and spend limits; use strict timeouts and bounded retry/backoff; and expose only the minimum required endpoint surface.
+- Store secrets in backend secret management/environment configuration. Never commit .env files containing credentials, API keys, access tokens, signing keys or private user data.
+- Send text transcript and minimum required app context by default. Do not upload raw microphone recordings unless the user separately opts in with clear disclosure and a documented purpose.
+- Define a documented privacy/retention policy. Minimize logs; redact prompts/identifiers/tokens where possible; never log credentials or raw audio.
+- Add provider health/error mapping, request IDs that are not exposed as track metadata, cancellation, timeout and usage monitoring.
+- Keep the backend provider abstraction testable without live API credentials by using mock provider implementations in automated tests.
+
+### 31D. Safe structured actions — AI proposes, MMS validates and executes
+- Require structured, schema-validated action proposals rather than arbitrary generated code or free-form device instructions.
+- Define a typed action enum and strict argument schemas. Initial allowlist is limited to app-scoped actions: open existing MMS destinations; play/pause/stop/next/previous/seek through the existing player bridge; select a real visualizer scene; open/apply a real supported theme; set an implemented EQ/Sound Environment profile; search/select a catalog item only through authorized catalog/playback APIs.
+- Validate every action again inside the Android app before execution. Server-side validation is not a replacement for client-side validation.
+- Do not expose arbitrary shell, terminal, file-system, contacts, SMS, calls, payments, account changes, system settings, unrestricted browser navigation or general device-control tools to the AI.
+- Actions with meaningful consequences or ambiguous targets require user confirmation. Simple navigation and ordinary playback controls can execute directly.
+- The app must return an execution result to the assistant. The assistant may say “done” only after the corresponding action reports success. If the screen/feature is unavailable or DSP cannot initialize, say so honestly.
+- Navigation actions must use the actual app route/screen registry. Do not hardcode fragile widget-context hacks or instantiate duplicate screens/services.
+
+### 31E. Hybrid voice input and wake phrase
+- Support English, Bangla and Hindi command variants. The local parser must have unit tests for natural phrase variants, punctuation, spacing and common recognition errors.
+- Request microphone permission contextually when the user explicitly enables or first uses voice control, with a clear rationale. Do not request it on app launch when voice has not been invoked.
+- Provide an explicit Voice Control setting/toggle, visible listening/processing/error states, and immediate disable/stop control.
+- Begin with foreground speech recognition and push-to-talk/voice session. Handle permission denied/permanently denied, recognizer unavailable, no speech, timeout, busy microphone, audio focus, headset/Bluetooth route changes, app lifecycle and process death.
+- Wake phrase “MMS” may use an on-device SDK (for example, evaluate Porcupine or alternatives) only after checking SDK compatibility, licensing/cost, Android ABI/minSdk support and privacy.
+- Background wake-word listening is not considered implemented until a user-visible compliant microphone foreground service, required Android foreground-service type/permissions, persistent notification, lifecycle recovery, battery behavior and current Android distribution-policy checks are complete.
+- Never secretly record, upload or retain microphone audio. Prefer on-device wake-word detection and local command parsing. Clearly disclose any remote speech recognition.
+- If background wake-word is unavailable, foreground voice control must still work and the UI must state the real limitation.
+
+### 31F. Hybrid voice output
+- Use Android on-device TTS through the existing flutter_tts dependency as the local fallback. Test actual installed/offline voice availability for English, Bengali and Hindi; do not promise a language voice on every handset.
+- Optional natural cloud TTS may be offered only with explicit opt-in and backend protection. Do not block playback/navigation actions waiting for generated speech.
+- Queue speech responses, prevent overlapping announcements, respect audio focus and provide safe music ducking/voice volume behavior.
+- A failed/unavailable TTS voice must not break the app or playback; show text feedback instead.
+
+### 31G. Repository architecture already observed — preserve it
+Repository audit on 2026-12-01:
+- Flutter/Dart app with Kotlin Android integration.
+- pubspec.yaml already includes flutter_tts, http, shared_preferences, just_audio and webview_flutter; no speech-recognition or AI client dependency was found in that audit.
+- lib/audio/mms_playback_bridge.dart exposes the existing playback bridge: play, queue, pause, resume, next, previous, seek and stop.
+- android/app/src/main/kotlin/com/themms/the_mms/MMSPlaybackService.kt owns Media3 ExoPlayer/MediaSession. It remains the single playback authority; do not create a second player.
+- MainActivity.kt already registers platform channels for existing audio, EQ, environment, library and playback functionality. Keep assistant orchestration out of MainActivity and UI widgets.
+- The tracked main branch did not contain android/app/src/main/AndroidManifest.xml; docs/BUILD.md says CI generates the standard Android wrapper using flutter create --platforms=android. Inspect generated Manifest/Gradle/minSdk/targetSdk during implementation instead of assuming a source Manifest exists.
+- Dedicated assistant code should live in a maintainable lib/assistant/ module with typed parser, action, executor, provider client and state interfaces; backend code belongs in a separately secured backend project/service, not in the Android client.
+
+### 31H. Mandatory tests and release acceptance
+- Unit tests for English/Bangla/Hindi local intent parsing and supported phrase variants.- Allowlist/schema tests: unknown action, malformed JSON, invalid arguments, unauthorized action and prompt-injection-like text must never execute arbitrary behavior.
+- Navigation integration tests for Movies, Mind Space, Online Music and other existing destinations; verify correct back-stack and no duplicate screen/player.
+- Playback tests for play/pause/stop/next/previous through the existing service, including service recreation and explicit Stop.
+- Theme/visualizer/EQ/environment tests must verify actual state/renderer/DSP changes, not just labels.
+- Backend tests for Gemini success, OpenAI success, primary provider timeout, retryable failover, non-retryable errors, both providers unavailable, malformed provider output, quota/rate limit, authentication failure and cancellation.
+- Verify no API secrets are present in APK, repository, logs, assets or client configuration.
+- Voice tests for permission granted/denied/permanently denied, recognizer unavailable, no speech, microphone interruption, foreground/background lifecycle and immediate disable.
+- TTS tests for unavailable offline language, cloud opt-in/opt-out, speech queue and playback ducking.
+- End-to-end acceptance: user speaks a natural request → MMS understands → validates action → navigates/operates the real subsystem → confirms actual result → responds truthfully by text/voice.
+- Do not mark a feature IMPLEMENTED or DEVICE VERIFIED merely because code compiles or a screen is visible.
+
+**Status: USER APPROVED / SPECIFICATION CAPTURED — implementation not yet verified.**
+
+## 32. Flutter red-screen assertion — screenshot-backed crash report
+
+**User supplied screenshot on 2026-12-01.** The visible Flutter error is:
+
+```
+'package:flutter/src/widgets/framework.dart':
+Failed assertion: line 6286 pos 12:
+'_dependents.isEmpty': is not true.
+See also: https://docs.flutter.dev/testing/errors
+```
+
+### Required investigation and fix
+- Treat this as a confirmed user-visible crash, not as a cosmetic issue.
+- Capture the complete Flutter stack trace and exact interaction/route immediately preceding the failure. The screenshot alone does not identify the root cause.
+- Inspect app-owned widget lifecycle and inherited dependencies: InheritedWidget/InheritedNotifier dependents, Provider/listener subscription lifecycle, deactivate/dispose order, GlobalKey reuse/reparenting, Navigator route removal, overlays, asynchronous callbacks after dispose and lifecycle-bound streams.
+- Audit relevant Home, Movies/WebView, player, visualizer, Mind Space/audio-story and settings transitions. Do not assume it is a GPS/location-only failure.
+- Fix the app-owned widget/state lifecycle. Do not edit Flutter SDK framework source and do not hide the assertion with broad try/catch.
+- Add a minimal regression widget test reproducing the failing route/widget transition.
+- Run flutter analyze, targeted widget tests, full flutter test and Android debug build after root-cause correction.
+- Acceptance: the same sequence no longer crashes; route push/pop, app background/resume, overlay open/close and playback event updates leave no stale dependents; report root cause, exact files, tests and build result.
+
+**GitHub bug record:** [Issue #16 — Fix Flutter framework assertion: _dependents.isEmpty at framework.dart:6286](https://github.com/mmms1994-web/The-MMS-Android/issues/16)
+
+**Status: CRASH CONFIRMED BY SCREENSHOT / ROOT CAUSE NOT YET IDENTIFIED.**
+
+## 33. Mandatory single-source-of-truth and cross-chat continuity protocol
+
+This section is a binding workflow requirement for every future assistant, developer, agent or new chat working on MMS.
+
+1. This file, HANDOVER/THE_CUBE_COMPLETE_IMPLEMENTATION_HANDOVER.md, is the **one canonical, complete product specification**. Do not create a competing "new master", "latest handover", "handover v2", summary-only spec or another partial source of truth.
+2. HANDOVER/START_HERE.md is only a short entry pointer. It must always direct the next chat to this complete file and must never replace, summarize away or contradict the requirements here.
+3. Before asking the user any MMS-related question, read this entire canonical file from beginning to end, including all sections and acceptance criteria. Also inspect the current GitHub issues/implementation records when they are relevant.
+4. Never ask the user to repeat a requirement already recorded here. If a detail is genuinely missing or contradictory, first inspect all existing sections and the actual code. Ask only the single essential unresolved question.
+5. Preserve the user's intended behavior and exact corrections. Do not silently reinterpret, simplify, omit, replace or invent product requirements. If two requirements conflict, identify the conflict and apply the later explicit user correction; record the superseded rule clearly.
+6. Keep the entire app in scope. Do not fix only the newest screen/request while ignoring known incomplete or broken requirements elsewhere.
+7. Maintain an app-wide implementation matrix in this canonical file: each requirement must be marked NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED or DEVICE VERIFIED, with evidence (commit/PR, file paths, test command/result, device/OS/route where applicable). A requirement is not complete just because a plan, issue, UI or placeholder exists.
+8. After every meaningful user correction or new requirement, update this canonical file and commit the change. Update START_HERE only when its pointer, latest commit or critical new-chat instruction needs refreshing.
+9. After each implementation batch, compare the actual code with all relevant requirements, run targeted tests, then the appropriate full tests/build. Record failures honestly; do not repeatedly rerun CI without diagnosing the latest failure.
+10. Do not create fake buttons, placeholder functionality, decorative-only sound modes, fake catalog entries, fake AI success messages or claims of Dolby/IMAX capability without a genuine supported/licensed path.
+11. Do not degrade the requested premium visual quality or remove requested functionality merely to reduce APK size or simplify implementation.
+12. The first response in every new chat must confirm that this file was read and give a concise, evidence-based status. It must not ask the user to restate the app.
+
+## 34. User's current priority and execution expectations
+
+- The user is dissatisfied that previous partial implementations and fragmented handovers have left the overall app incomplete. The goal is a coherent, complete MMS application matching all recorded requirements, not a series of disconnected screens or decorative prototypes.
+- Do not claim that the app is complete or "almost ready" based on isolated successful tests.
+- First establish a full app-wide gap audit against Sections 1–33. For every requirement, inspect real source files and tests and report: IMPLEMENTED, PARTIAL, MISSING, BROKEN or BLOCKED, with evidence and blockers.
+- Group work into dependency-aware batches: (1) build/repository baseline and crash blockers; (2) app shell/navigation/global wallpaper; (3) one unified playback service/player and metadata/notification/Stop; (4) online catalog/discovery and lawful playback resolver; (5) Mind Space audio catalog; (6) real EQ and MMS-owned DSP; (7) all distinct visualizer worlds and audio reactivity; (8) voice/Hybrid AI and secure backend; (9) performance/accessibility/lifecycle; (10) complete regression and real-device QA.
+- The batch order may be adjusted only when repository evidence shows a dependency or urgent blocker. Do not omit any recorded feature.
+- Implement complete vertical slices, not just UI shells: visible control → state/action → actual subsystem → truthful result → tests.
+- Keep a running change log in this canonical file, with date, commit/PR, files changed, tests, failures and remaining work.
+- The user expects their instructions to persist across chats without repeated explanation. The assistant/developer is responsible for maintaining this document; do not ask the user to manage handovers manually.
+
+**Status: PROCESS REQUIREMENT / USER-APPROVED.**
+
+---
+
+## 35. Anime / Movies browser screenshots — broken logos, empty cards and third-party directory embedding
+
+**User supplied two screenshots (2026-12-01).** The Anime screen displays a third-party directory page with categories including Movies & Shows, Anime, Manga and Live TV.
+
+### Confirmed visual defects
+- Many cards show broken-image icons and raw alt text instead of logos (examples visible include THUGTV, 1TUBE, 1 Show, 1FLEX, SHUTTLE TV, GAIAFLIX, YOUSHOWS, PrimeShows, Vuflix, 7reels and others).
+- Several cards are blank/near-black or only partially render their logo/artwork.
+- The screen has inconsistent large empty/partially loaded content regions.
+- The three-column card grid and labels are crowded on the user's narrow phone screen.
+- The displayed third-party site directory is not a MMS-designed Movies/Anime catalogue.
+
+### Current source-code evidence
+- `lib/screens/anime_browser_screen.dart` embeds a WebView rooted at `https://www.allsitehub.site/`.
+- `lib/screens/movie_browser_screen.dart` embeds a WebView rooted at `https://m1.multimovies.courses/`.
+- Both screens enable unrestricted JavaScript and inject scripts to disable text selection/context menu/copy; their navigation delegate permits HTTPS URLs and blocks other schemes.
+- The visible broken images belong to content rendered by the embedded third-party directory. The screenshots do not identify the technical root cause: possible causes include remote image/CDN failure, host-side missing assets, hotlink/CSP restrictions, TLS/network errors or WebView compatibility. Do not guess or apply broad insecure WebView permissions without inspecting failing requests.
+
+### Required work
+1. Reproduce on the user's Android device and capture relevant WebView console/resource errors, image request status and failing hosts without collecting private browsing data.
+2. Check whether the directory root and each linked destination are reachable, trustworthy, lawful, age-appropriate and available in the user's region. Do not bypass DRM, paywalls, authentication, malware warnings or access restrictions.
+3. Prefer a MMS-owned Movies & Shows / Anime / Manga / Live TV browsing UI consistent with the premium MMS design rather than embedding an uncontrolled third-party directory page.
+4. Use verified catalog metadata and legitimate artwork. Never invent logos, site names, movie listings or playable content.
+5. If external destinations remain, identify them as external sites, validate URLs safely, provide useful loading/error/unavailable states and preserve correct back navigation.
+6. Replace broken image placeholders with a designed fallback only when the actual image is unavailable; never display raw alt text or empty cards as if loaded.
+7. Fix responsive layout for the user's phone width; test category scrolling, card dimensions, text wrapping, safe areas and system navigation bar overlap.
+8. Verify all visible controls and site cards have working, truthful actions. No fake buttons.
+9. Align with the canonical global animated wallpaper and premium translucent/glass design; do not sacrifice visual quality for convenience.
+
+### Acceptance
+- No broken-image glyphs or raw image alt text in the listener-facing UI.
+- No empty cards presented as loaded services.
+- Responsive and readable layout on the user's Android phone.
+- Each card opens a verified destination or shows a clear unavailable state.
+- No false claim that an external directory entry guarantees a playable movie/anime stream.
+- Relevant widget/integration tests and real-device verification are recorded.
+
+**GitHub issue:** [#17 — Fix Anime/Movies browser: broken site logos, empty cards and third-party directory UI](https://github.com/mmms1994-web/The-MMS-Android/issues/17)
+
+**Status: SCREENSHOT-BACKED DEFECT / ROOT CAUSE OF REMOTE IMAGE FAILURES NOT YET DETERMINED.**
+
+
+---
+
+## 36. User priority — genuinely free Movies, Anime and Music access; no paid subscription required
+
+**User clarification (2026-12-01):** The user strongly prefers MMS to let people watch movies/anime and listen to music without paying a subscription or per-title fee. Their priority is a beautiful, simple experience with no forced payment. They explicitly want free listening and free viewing wherever genuinely free access exists.
+
+### Product requirements
+- No paid subscription should be required to use MMS's core Movies/Anime/Music discovery experience.
+- Prioritize genuinely free-to-watch and free-to-listen sources: official free catalogues, ad-supported free tiers, official broadcaster/studio/creator channels, public-domain works, Creative Commons/openly licensed content and creator-authorized uploads.
+- Clearly distinguish: Free, Free with ads, Library/institution access, Paid, Region unavailable and Not available. Do not label paid content as free.
+- Do not surprise the user with a payment prompt after tapping Play. If a provider requires payment, do not present it as a free playable result.
+- Aim for a premium, polished experience: real posters/artwork, responsive browse-first catalogue, fast search, one-tap playback where a verified free source exists, unified MMS player for supported music, and concise unavailable states.
+- Free music listening should not require a paid music subscription. Use sources that explicitly authorize free listening, including ad-supported services and creator-authorized tracks.
+- Ads may support free access where the provider's model requires them, but never use deceptive ad overlays, fake download buttons, malicious redirects or invasive tracking.
+- Respect regional catalogues. Check availability in the user's intended countries instead of assuming a free service works globally.
+- Do not implement piracy, unauthorized copies/streams, DRM/paywall bypass, credential sharing or access-control circumvention. The user wants no-cost access and good UX; this does not authorize bypassing rights restrictions.
+- Do not promise that every new theatrical release, premium original, or requested track will be free. If no verified free source exists, say so concisely and offer a genuinely free alternative if one exists.
+
+### Technical implementation
+- Build a provider-agnostic free-catalogue resolver for movies, shows, anime and music.
+- For each item track provider/source, territory, free-access type, rights/authorization evidence, playback capability, sign-in requirement and ad-supported status.
+- Prioritize official broadcaster/studio/creator catalogues, legitimate free/ad-supported services, public-domain and open-license collections.
+- Treat Internet Archive user uploads carefully: an item appearing in the Archive does not automatically establish public-domain or redistribution rights. Inspect each item's rights/license metadata before using it.
+- Separate metadata discovery, free-access eligibility, authorized playback resolution and download permission.
+- Only show an active Play control when an authorized free playback route is confirmed. Do not offer downloads unless separately permitted.
+- Preserve MMS's one-tap experience: provider selection and technical diagnostics remain hidden from the listener; show only a concise Free / Free with ads / unavailable state where needed.
+
+### Acceptance
+- Core Movies/Anime/Music browsing is usable without payment or subscription.
+- Search and discovery prioritize verified free results.
+- Free-with-ads is clearly disclosed; no surprise paywall after Play.
+- One-tap Play starts a real authorized stream when available.
+- Paid-only content is not falsely presented as free or playable.
+- Region restrictions and unavailable content are handled honestly.
+- No unauthorized stream resolution, DRM/paywall bypass or fake availability.
+
+**GitHub issue:** [Free Movies, Anime and Music experience](https://github.com/mmms1994-web/The-MMS-Android/issues/undefined)
+
+**Status: USER PRIORITY RECORDED / implementation not yet verified.**
+
+
+---
+
+## 37. Distribution scope — private personal use for the owner and one trusted friend
+
+**User clarification (2026-12-01):** MMS is intended for the user's own personal use and one close friend's use only. The user does not intend to publish it publicly, distribute it to millions of people, or make it an international public app. Do not assume public launch or mass-market distribution.
+
+### Product and engineering scope
+- Treat MMS as a private/personal Android app for the owner and one explicitly trusted friend unless the user later changes this.
+- Do not add unnecessary public registration, mass-market onboarding, marketing flows, public community features, public app-store release requirements or ten-million-user scaling.
+- Prioritize straightforward private installation, updates, backup and configuration suitable for two trusted users.
+- Do not force public-facing licensing explanations, public marketing copy or mass-user notices into the app. Any necessary availability or playback status should be concise and private within the app.
+- Avoid unnecessary public backend infrastructure. For Gemini/OpenAI, use a minimal secure private backend or equivalent server-side secret management; never embed API keys in the APK, Dart code, assets or public repository.
+- Support local media files, user-owned/authorized media, user-provided authorized URLs/accounts and genuinely free sources. Keep personal credentials and private URLs secure; do not leak them into source control or logs.
+- Do not implement DRM/paywall/authentication/access-control circumvention or unauthorized redistribution. Personal/private use does not itself grant permission to bypass those controls.
+- If the user later expands distribution beyond the owner and one trusted friend, revisit security, licensing, privacy, backend capacity and distribution requirements before making that change.
+
+**GitHub issue:** undefined
+
+**Status: USER CLARIFICATION RECORDED / private installation and implementation not yet verified.**
+
+
+---
+
+## 38. Distribution intent correction — private-first now, shareable later; do not hard-limit MMS to two users
+
+**User clarification (2026-12-01), correcting the overly narrow wording in Section 37:**
+- The user is currently building and testing MMS for personal use and may share the APK with one friend or other interested people later.
+- They do not intend to launch a mass-market public service, run a public app-store campaign, or build for millions of users at this stage.
+- However, MMS must NOT be architecturally locked to exactly two users. If someone likes the app, the user may choose to share the APK with them.
+- Treat the distribution strategy as **private-first and shareable**, not "owner plus exactly one friend only."
+- Do not add public user registration, public marketing, public community features, or mass-scale infrastructure unless the user later requests them.
+- Keep the app self-contained where practical, with a straightforward APK install/update workflow and no unnecessary account requirement for local/offline features.
+- If a future feature requires a backend (e.g., Gemini/OpenAI), design the minimum secure backend for the expected small/private rollout, but avoid assumptions that only two accounts will ever exist.
+- Do not add intrusive telemetry, public user tracking, or unnecessary identity collection. Keep any diagnostics privacy-respecting and opt-in where appropriate.
+- Do not add in-app claims or labels about where MMS was built or who built it unless the user explicitly asks. The product should present its own MMS branding and polished experience.
+- If the user later chooses wider distribution, assess applicable platform, privacy, licensing and security requirements at that time. Do not make legal guarantees or assume a specific jurisdiction's rules from the user's location alone.
+- Content source restrictions remain unchanged: shareability does not authorize piracy, unauthorized streaming, DRM/paywall bypass or redistribution of copyrighted content.
+
+**Correction to Section 37:** Interpret "private personal-use app" as the initial rollout preference only. It does not impose a hard two-user cap. The app should be easy to share with additional interested people if the owner chooses, without requiring a public-scale service architecture.
+
+**Status: USER INTENT CLARIFIED / architecture and APK distribution workflow not yet verified.**
+
+
+---
+
+## 39. Core product vision — one affordable all-in-one offline + online entertainment app
+
+**User clarification (2026-12-01):** MMS is intended for ordinary users with limited budgets, not wealthy users who can afford multiple separate paid subscriptions/apps. The core value is to combine capabilities that normally require several apps into one reasonably sized Android app (user mentioned roughly 300–400 MB as an illustrative acceptable download size, not a strict cap).
+
+### Product purpose
+- One app should combine:
+  1. Offline music playback from files on the phone.
+  2. Online music discovery and streaming where a usable free/authorized source exists.
+  3. Audio books / Vedic and other audio-story listening.
+  4. Movies and shows browsing/viewing.
+  5. Anime and Manga discovery/reading or supported viewing.
+  6. Full-screen visualizers and audio-reactive scenes.
+  7. A real Equalizer and MMS-owned sound processing usable during local and online audio playback where Android/provider playback architecture permits.
+  8. Offline and online modes, with clear differences in what requires internet.
+- The user wants users to avoid downloading multiple separate 300–400 MB apps and switching among them. MMS should bring the experiences together in one coherent app.
+- The product is designed for budget-conscious users, especially people in India and similar markets who may have very limited disposable income. Avoid assuming that users can pay for several monthly subscriptions or expensive services.
+- Prioritize free access, low data consumption options, offline/local playback, sensible caching, and an efficient single-app experience.
+- A 300–400 MB package is an approximate user-stated tolerance/illustration; do not treat it as a hard APK target or reduce visual quality solely to hit it. Measure actual app size and optimize intelligently.
+- The app should work without internet for local music, downloaded/legally stored media, offline audio stories, visualizers driven by local playback and locally available DSP. Online catalogues and streaming necessarily need connectivity.
+- For online content, use provider integrations and sources that are legitimately accessible. The user has expressed interest in pirate websites, but do not build piracy scraping, unauthorized stream resolution, DRM/paywall bypass or access-control circumvention. Instead, support user-opened websites only within applicable platform/security rules, lawful/free catalogues, official free/ad-supported sources, user-owned content and authorized links. Do not misrepresent third-party sites as verified or safe.
+- Where a third-party website is embedded or opened, clearly distinguish website browsing from MMS's own authorized playback integration. Do not claim MMS's EQ can process audio from every external app or protected WebView stream; test actual audio-session/device limitations.
+- The user does not want the app's affordability mission diluted into a paid-subscription-first product. Paid sources must never be the default assumption; show free/authorized options first and do not surprise users with payment prompts.
+- Keep the UI unified and premium while remaining practical on budget Android devices: one unified player, shared library, one EQ/DSP experience, common navigation and consistent artwork/catalog presentation.
+
+### Acceptance criteria
+- One MMS installation exposes the major music, audio-book, movie/show, anime/manga, visualizer and EQ capabilities without requiring separate apps for each category.
+- Local/offline music and supported local media continue working without internet.
+- Online browsing/streaming clearly indicates when connectivity is required and gracefully handles offline state.
+- EQ/visualizer work on MMS-controlled playback; limitations for external/protected playback are stated accurately.
+- Free/authorized sources are prioritized; no fake free/playable claims.
+- UI is coherent, polished, accessible and usable on ordinary mid-range/budget Android phones.
+- App size, memory, battery and data usage are measured; visual quality is not arbitrarily degraded.
+- No piracy scraping, DRM/paywall bypass, unauthorized stream extraction or security circumvention.
+
+**Status: PRODUCT VISION CAPTURED / full integration and device verification not yet complete.**
+
+
+---
+
+## 40. Absolute user pricing requirement — MMS itself is free to use; no money needed
+
+**User's explicit clarification (2026-12-01):** The user is making MMS as a free app for people to use. The user does not want to charge people for using MMS. The core promise is: "Free app, free to use, no money needed."
+
+### Mandatory product rules
+- MMS itself must not charge users to download, install, open or use the app.
+- No MMS subscription, paid tier, premium upgrade, in-app purchase, paywall or mandatory payment.
+- Do not add "Premium Upgrade Now", subscription prompts, paid unlocks or artificial feature locks.
+- Core MMS features must remain free: offline music player, library, playlists, player UI, Equalizer, MMS-owned DSP, visualizers, lyrics UI/lookup where legally available, audio-book library where content rights permit, Movies/Shows/Anime/Manga discovery, and assistant controls where operating costs allow.
+- No account or payment method should be mandatory for ordinary local/offline use.
+- Do not imply that third-party paid services or licensed content become free merely because MMS is free. Clearly distinguish MMS's own free functionality from a third-party source that independently requires payment. Do not surprise users with a third-party payment prompt after claiming MMS content is free.
+- Prefer free/open-source software, self-hostable components and legitimate free/ad-supported content sources to keep operating costs low.
+- Any optional third-party ad-supported source must be clearly identified as that provider's free-with-ads offering; MMS must not require users to pay MMS.
+- If a capability has unavoidable infrastructure/provider costs (for example, online AI API calls or cloud TTS), do not silently add a paywall. Prefer local/offline alternatives, free quotas or owner-configured service limits; disclose genuine availability limits honestly.
+- Keep the app usable offline for supported local features without network, account or payment.
+- The user's stated purpose is affordability and access for ordinary people, including users with very limited budgets. Do not redesign MMS as a premium subscription business.
+
+### Acceptance criteria
+- No MMS subscription, premium upgrade, in-app purchase, mandatory payment or paid feature lock exists in UI or code.
+- A fresh install can open and use supported local/offline features without signing up or entering payment details.
+- Core MMS functionality is not artificially disabled behind a paywall.
+- Third-party service charges are not misrepresented as MMS charges or as free content.
+- Verify through source search, UI audit and installation testing.
+
+**Status: USER'S EXPLICIT FREE-APP REQUIREMENT RECORDED / code audit and implementation verification pending.**
+
+
+
+---
+
+## 41. MMS — আমার স্বপ্নের অ্যাপটা আমি যেভাবে চাই (আমার নিজের কথায়, 2026-12-02)
+
+আমি এমন একটা অ্যাপ বানাতে চাই যেটা খুললে মনে হবে একটা মানুষের অনেক দিনের স্বপ্নের প্রজেক্ট সামনে এসে দাঁড়িয়েছে। এটা শুধু গান চালানোর অ্যাপ না, শুধু মুভি দেখার অ্যাপ না, শুধু বই পড়ার অ্যাপও না। আমি চাই একই অ্যাপের মধ্যে গান, বই, মুভি, ভিজুয়ালাইজেশন, সাউন্ড, অনলাইন আর অফলাইন—সবকিছু সুন্দরভাবে একসঙ্গে থাকবে। সাধারণ মানুষ যেন একেকটা কাজের জন্য আলাদা আলাদা অ্যাপ খুঁজে বেড়াতে বাধ্য না হয়। MMS নিজে ফ্রি থাকবে; MMS ব্যবহার করার জন্য কাউকে টাকা দিতে হবে না।
+
+### 41.1 প্রথমবার অ্যাপ খুললে কী হবে
+
+অ্যাপ্লিকেশন প্রথমবার ওপেন করার পরে ব্যবহারকারীর কাছে চারটি permission group চাইবে। এগুলো হলো:
+
+1. **Notifications** — মিউজিক চলার সময় notification, lock-screen controls, playback status এবং দরকারি app notification দেখানোর জন্য।
+2. **Internal Storage / Music & Media** — ফোনের মধ্যে আগে থেকে থাকা গান এবং অনুমোদিত local media খুঁজে library-তে দেখানোর জন্য। Android-এর version অনুযায়ী যে media permission দরকার, সেটাই চাইবে; অকারণে broad storage access চাইবে না।
+3. **Microphone** — MMS voice assistant-এর মাধ্যমে “MMS, play”, “MMS, pause”, “MMS, play next” ইত্যাদি বলার জন্য।
+4. **Location** — বর্তমান জায়গার আবহাওয়া ও স্থানীয় সময় অনুযায়ী global live GIF background বেছে নেওয়ার জন্য।
+
+Permission-গুলো ব্যবহারকারীকে পরিষ্কারভাবে বোঝাতে হবে কেন লাগছে। প্রথম setup-এ চারটি permission group দেখানো হবে, কিন্তু ব্যবহারকারী কোনো permission না দিলে পুরো অ্যাপ আটকে রাখা যাবে না। যে feature-এর permission দেওয়া হয়নি, শুধু সেই feature সীমিত থাকবে; পরে Settings থেকে permission চালু করার পথ থাকবে। Android যদি কোনো permission-এর জন্য system dialog বা OS-specific আলাদা ধাপ দেখায়, সেটাকে সম্মান করতে হবে। একই permission প্রতিবার অ্যাপ খোলার সময় আবার চাইবে না।
+
+### 41.2 Permission শেষ হলে Opening Screen
+
+Permission setup-এর পরে MMS-এর আসল Home/Opening Screen আসবে। এই স্ক্রিনটাই অ্যাপের প্রথম পরিচয়। এখানে মাঝের অংশে চারটি বড় glass/prism card থাকবে, চারদিকে চারটি আলাদা gateway-এর মতো সাজানো থাকবে:
+
+- **Online Song**
+- **Offline Song**
+- **eBook**
+- **Movie**
+
+চারটি card-ই সুন্দর glassmorphism/glass-of-prism look-এর হবে। Card-এর ভিতর content পরিষ্কার দেখা যাবে, বাইরে polished glow/reflection থাকবে, আর card-এর পেছনে live GIF background চলবে। এগুলো যেন চারটি আলাদা অ্যাপের shortcut না মনে হয়; একই MMS-এর চারটি প্রধান অভিজ্ঞতা মনে হয়।
+
+অন্যান্য MMS feature—Visualizer, Anime & Manga, Mind Space/audio books, Player, Lyrics, Settings, Voice, Sound/EQ—নিজ নিজ জায়গা থেকে এবং app menu/navigation থেকে খুঁজে পাওয়া যাবে। কিন্তু Opening Screen-এর মাঝখানের মূল design হবে এই চারটি gateway।
+
+আমি যে photo/reference image দিয়েছি, appearance, color, lighting, glass effect, card design এবং audio/player styling সেই reference ধরে তৈরি করতে হবে। Reference image দেখে design করতে হবে; নিজের ইচ্ছামতো unrelated stock design বসিয়ে দেওয়া যাবে না। কোনো supplied image যদি repository বা নতুন developer session-এ না পাওয়া যায়, তাহলে সেটাকে implemented বলে দাবি করা যাবে না—প্রথমে সেই reference asset উদ্ধার/সংযুক্ত করতে হবে।
+
+### 41.3 Opening Screen থেকে একই Global Live GIF
+
+আমি চাই live GIF wallpaper অ্যাপ খোলার প্রথম স্ক্রিন থেকেই শুরু হোক। পরে Music-এ গেলাম, Online Song-এ গেলাম, eBook-এ গেলাম, Movie-তে গেলাম, Player খুললাম, Equalizer খুললাম, Lyrics খুললাম, Settings-এ গেলাম—সব জায়গায় পেছনে একই global live GIF চলতে থাকবে।
+
+প্রতিটি page-এর জন্য আলাদা static background চলবে না। Home-এর GIF-টাই navigation-এর সময় অকারণে বন্ধ হবে না, reset হবে না, আবার প্রথম frame থেকে শুরু হবে না। একটাই global wallpaper host থাকবে, যাতে পুরো app একই wallpaper state ব্যবহার করে।
+
+এই GIF সত্যিকারের animated GIF হতে হবে। প্রথম frame-এর static ছবি, সাধারণ gradient, video still বা শুধু রঙ বদলানো background দিয়ে কাজ চালানো যাবে না। Glass card-এর ভিতর দিয়ে background দেখা যাবে। Background-কে এত dark বা opaque করা যাবে না যে GIF-টাই আর দেখা যায় না।
+
+### 41.4 লোকেশন, আবহাওয়া, সময় এবং দুই ঘণ্টার refresh
+
+Location service ব্যবহার করে MMS বুঝবে ব্যবহারকারী মোটামুটি কোন জায়গায় আছে। সেই জায়গার weather এবং local time অনুযায়ী GIF scene বেছে নেবে।
+
+দিনের ছয়টি সময়ের ভাগ থাকবে:
+
+1. Morning
+2. Noon
+3. Afternoon
+4. Evening
+5. Night
+6. Midnight
+
+আবহাওয়ারও আলাদা scene থাকবে—Sunny/Clear, Cloudy, Rain, Thunderstorm, Fog/Mist, Snow এবং পাওয়া যায় এমন অন্যান্য condition। Location/landscape অনুযায়ী seaside, mountain, city, forest, desert, snowy forest, rainy window/ocean ইত্যাদি আলাদা পরিবেশ থাকবে।
+
+প্রতি দুই ঘণ্টা পরপর location/weather refresh check করবে। কিন্তু দুই ঘণ্টা হলেই GIF বদলে যাবে—এটা আমি চাই না। দুই ঘণ্টার check শুধু তথ্য আপডেট করার জন্য। যদি একই জায়গা, একই weather এবং একই time period থাকে, তাহলে যে GIF চলছে সেটাই চলতে থাকবে। অকারণে নতুন GIF download/reload করবে না।
+
+যখন বড় weather change হবে, তখন scene বদলাবে। যেমন:
+- Sunny থেকে Rainy হলে rainy GIF।
+- Cloudy থেকে Thunderstorm হলে storm GIF।
+- Clear থেকে Foggy হলে fog/mist GIF।
+- Rain থেকে Snow হলে snowy GIF।
+
+যখন সত্যিকারের location change হবে, তখন নতুন location-এর দৃশ্যের সঙ্গে weather ও time মিলিয়ে নতুন GIF আসবে। GPS-এর সামান্য coordinate drift হলে scene বদলাবে না। Time period Morning থেকে Noon, Noon থেকে Afternoon, Afternoon থেকে Evening, Evening থেকে Night, Night থেকে Midnight বা Midnight থেকে Morning হলে সেই সময়ের উপযুক্ত scene আসবে; কিন্তু weather-এর সঙ্গে মিল রেখে আসবে। যেমন rainy evening হলে rainy-evening scene, clear sunset নয়।
+
+নতুন GIF দেখানোর আগে preload/cache করবে, তারপরে smooth crossfade হবে। Blank screen, flash বা হঠাৎ কালো হয়ে যাওয়া চলবে না। Weather service না চললে last cached weather, last location এবং local GIF library ব্যবহার করবে। Location permission না থাকলে manual location/last known permitted location বা neutral local scene ব্যবহার করবে।
+
+### 41.5 Screen Off হলে GIF বন্ধ থাকবে
+
+GIF foreground-এ app screen দেখা যাওয়ার সময় চলবে। Mobile screen off হলে GIF animation/rendering pause হবে; screen off অবস্থায় অপ্রয়োজনীয়ভাবে CPU/GPU চালিয়ে battery শেষ করা যাবে না। Screen আবার on করে app সামনে এলে আগের selected GIF ফিরে আসবে, background blank হবে না। App-এর ভেতরে এক screen থেকে আরেক screen-এ গেলে GIF বন্ধ হবে না—কিন্তু ফোনের display বন্ধ থাকলে animation চলবে না।
+
+Android Doze/background restrictions মানতে হবে। Background-এ প্রতি দুই ঘণ্টায় exact minute-এ কাজ হবেই—এমন মিথ্যা guarantee দেওয়া যাবে না। Android কাজ suspend করলে app resume হওয়ার সময় refresh catch up করবে।
+
+### 41.6 Music — Online Song এবং Offline Song
+
+**Offline Song:** ফোনে আগে থেকে থাকা music/media permission অনুযায়ী গান নিজে থেকে scan করে MMS library-তে দেখাবে। ব্যবহারকারী নিজের ফোনের গান চালাবে, playlist করবে, album/artist অনুযায়ী দেখবে। Internet না থাকলেও local playback চলবে।
+
+**Online Song:** এটা শুধু একটা search box হবে না। Spotify-এর মতো browse-first experience চাই—artwork, featured, trending, popular songs, albums, artists, mixes, genres, recently played, new releases ইত্যাদি দেখা যাবে। Search থাকবে, কিন্তু search না করলেও গান খুঁজে পাওয়ার মতো populated home থাকবে। Authorized/free বা legitimately accessible source থেকে গান চালানো যাবে। এক tap-এ Play করলে real stream/playback route থাকতে হবে। Provider error, raw URL বা technical diagnostics user-কে দেখানো যাবে না।
+
+Online-এ যে গানটি চলছে, সেই গান শেষ হওয়ার আগে queue-এর পরের গান যতটা সম্ভব আগে থেকে resolve/preload/cache করে প্রস্তুত রাখবে, যাতে Next চাপার পরে অযথা loading/buffering না হয়। Provider/network/authorization বাধা থাকলে সেটা সৎভাবে handle করবে; কোনো stream fake করে দেখাবে না।
+
+### 41.7 বই — MMS নিজেই খুঁজে ক্যাটালগে এনে রাখবে
+
+eBook-এ ঢুকে আমাকে কোনো website-এ গিয়ে বই search করতে হবে না। বাইরে থেকে EPUB/PDF download করে হাতে upload/import করতে হবে না। MMS নিজেই online catalogue/API/feed থেকে অনুমোদিত বই খুঁজে আনবে এবং cover, title, author, language, category দিয়ে সাজিয়ে রাখবে।
+
+আমি Gita, Mahabharata, Ramayana, Upanishads বা অন্য বইয়ের card-এ click করব। বইয়ের detail খুলবে। যে edition সত্যিকারের download করা যায়, সেখানে **Download** button থাকবে। Download চাপলে MMS-এর ভিতরেই download হবে, progress দেখাবে, শেষ হলে MMS library-তে থাকবে এবং offline-এ পড়তে পারব। Audiobook version থাকলে Play করব। আমাকে আলাদা browser খোলা, URL খোঁজা, copy/paste করা, file upload করা বা manually import করতে হবে না।
+
+এখানে “কিছুই download করতে হবে না” বলতে আমি বোঝাচ্ছি ব্যবহারকারীকে বাইরে গিয়ে নিজে file খুঁজে download/import করতে হবে না। ব্যবহারকারী MMS-এর ভিতরে বই নির্বাচন করবে এবং চাইলে MMS-এর Download button চাপবে—MMS নিজেই download করে library-তে রাখবে। Content যদি শুধু online reading/streaming-এর জন্য অনুমোদিত হয়, Download button দেখাবে না; সত্যিকারের যা পাওয়া যায় সেটাই দেখাবে।
+
+### 41.8 Movie এবং supplied site
+
+Movie gateway থেকে movie catalogue/browser experience খুলবে। আমার দেওয়া All Site Hub-এর movie destination-টিও Movies area-তে বিবেচনা করতে হবে, যাতে ব্যবহারকারী MMS-এর Movies section থেকেই সেটি খুলতে পারে। Siteটি user-supplied third-party destination হিসেবে আলাদা করে handle করতে হবে; সেটিকে MMS-এর নিজস্ব licensed catalogue বা verified stream বলে দেখানো যাবে না।
+
+Third-party site-এর নিজের access, ads, login, region এবং playback controls-কে সম্মান করতে হবে। Unauthorized stream extraction, DRM/paywall bypass, restricted content download বা অন্য access control ভেঙে দেওয়া যাবে না। Siteটি খুলছে কি না, logo/artwork/card ঠিকমতো আসছে কি না, WebView/browser controls কাজ করছে কি না—এসব সত্যিকারের device/browser test করতে হবে।
+
+### 41.9 Player এবং Visualizer — vizz.fm হলো visualizer reference
+
+আমি vizz.fm-এর কথা বলেছি Visualizer-এর জন্য, Equalizer-এর জন্য নয়। vizz.fm-কে visualizer quality reference হিসেবে ধরতে হবে। MMS-এ ৩০টি distinct visualizer world থাকবে; সবগুলো এক spiral shader-এর রং পাল্টে বানানো যাবে না।
+
+Galaxy, Black Hole, Neutron Star, Starflight, Ocean, Aurora, Butterfly Garden, Enchanted Forest, Firefly Meadow এবং অন্য scene-গুলোর composition সত্যি আলাদা হবে। যে নাম দেখাবে scene-ও সেই নামের সঙ্গে মিলবে। Audio চলছে এমন সময় bass, mid এবং treble আলাদা আলাদা ভাবে visual properties বদলাবে। Analysis initialize না হলেও গান চলবে; প্রয়োজনে ambient animation চলবে এবং audio-reactivity unavailable থাকলে সেটা সত্যি করে বোঝাবে।
+
+Unified player-এ visualizer full-screen background হিসেবে থাকবে। নিচে compact blurred/frosted glass dock থাকবে। সেখানে current song title/artist, ছোট album art, Previous, বড় circular Play/Pause, Next এবং Equalizer icon থাকবে। Lyrics icon থাকবে। Online ও offline—দুই ধরনের playback-এ একই player experience চাই। EQ বা Lyrics overlay খুললেও গান থামবে না, GIF/visualizer background হারাবে না।
+
+vizz.fm-এর proprietary source code, compiled code, exact artwork বা branding কপি করা হবে না। আমি যে quality ও experience চাই, সেটার সমমানের original MMS visualizer code/scene তৈরি করতে হবে।
+
+### 41.10 Equalizer — আলাদা বাস্তব sound engine
+
+Equalizer vizz.fm নয়। এখানে সত্যিকারের 10-band equalizer থাকবে। Bass Boost, Treble, Vocal/Clarity, Auto EQ, Genre Profile, Preset ইত্যাদি থাকবে। Hardware পাঁচটি band দিলেও software DSP দিয়ে বাকি band বাস্তবে কাজ করাতে হবে, যেখানে MMS playback architecture সেটা support করে। শুধু UI-তে দশটি slider দেখিয়ে পাঁচটি band duplicate করলে হবে না।
+
+আমার default পছন্দ Bass Boost selected থাকা। কিন্তু গানভেদে bass আলাদা হয়। তাই Dynamic Bass Control সবসময় চলবে—Auto EQ/Dynamic Bass enabled অবস্থায় গান চলাকালীন low-frequency signal বিশ্লেষণ করবে। কোনো গানে bass কম হলে boost ধীরে বাড়াবে; কোনো গানে bass এমনিতেই বেশি হলে extra boost কমাবে। গানের মধ্যে bass কমা-বাড়া করলে সেই অনুযায়ী smooth করে gain বাড়াবে-কমাবে। এটা শুধু গান শুরুতে একবার কাজ করে থেমে থাকবে না; পুরো playback চলাকালীন adaptive হবে।
+
+এতে clipping, distortion, অতিরিক্ত volume বা sudden pumping হবে না। Headroom/limiter, smoothing এবং safe gain limit থাকবে। ব্যবহারকারী চাইলে Auto EQ/Dynamic Bass বন্ধ বা manual adjust করতে পারবে। MMS-এর বাইরে অন্য app-এর protected audio-তে EQ কাজ করবে বলে মিথ্যা দাবি করা যাবে না; MMS-controlled playback route-এ কী supported সেটি পরীক্ষা করতে হবে।
+
+### 41.11 Special Sound / Listening Experience
+
+MMS-এর ভিতরে আলাদা sound experience থাকবে—Cinema Immersive, Grand Cinema/Cinema Wide, Large Hall, Live Studio/Live Concert, Studio/Headphones, Bass-focused mode ইত্যাদি। এগুলো শুধু নাম বা button হবে না; select করলে audio processing chain সত্যিই বদলাবে।
+
+Dolby Atmos বা IMAX Enhanced যদি ফোন, content, decoder, output route এবং licensed system support করে, তাহলে সেই real system feature ব্যবহার করা যাবে। Support না থাকলে MMS নিজের original Cinema Immersive/Grand Cinema DSP mode দেবে। Generic EQ/reverb-কে Dolby Atmos বা certified IMAX বলে দেখানো যাবে না। কোনো brand/logo বা certification claim অনুমতি ছাড়া ব্যবহার করা যাবে না।
+
+### 41.12 MMS AI Voice — কথা বললে কাজ করবে এবং উত্তরও দেবে
+
+আমি MMS-কে বলব:
+- “MMS, play”
+- “MMS, pause”
+- “MMS, stop”
+- “MMS, play next”
+- “MMS, previous”
+- “MMS, open online music”
+- “MMS, open books”
+- “MMS, open movies”
+
+MMS command বুঝে actual app/player action execute করবে। শুধু text দেখিয়ে বা fake voice reply দিয়ে কাজ শেষ হয়েছে বলা যাবে না। Play Next বললে next song queue-তে প্রস্তুত আছে কি না সেটা নিশ্চিত করবে; কাজ সফল হলে natural voice/text reply দেবে, যেমন “Play next” বা “পরবর্তী গান চালাচ্ছি।” Action ব্যর্থ হলে মিথ্যা success বলবে না।
+
+Gemini এবং OpenAI—দুটো provider-এর integration আগের সিদ্ধান্ত অনুযায়ী থাকবে, কিন্তু API key কখনো APK বা public repository-তে রাখা যাবে না। Local/offline deterministic playback/navigation commands internet ছাড়াও কাজ করার চেষ্টা করবে। Online conversational AI-এর জন্য secure backend লাগবে। Microphone user-visible permission/state ছাড়া secret listening বা recording হবে না। Background wake word চাইলে Android foreground-service, visible notification, current Android policy এবং battery/privacy restrictions ঠিকভাবে মেনে করতে হবে।
+
+### 41.13 MMS ফ্রি থাকবে
+
+MMS app download/install/open/use করার জন্য কোনো subscription, premium upgrade, paywall বা mandatory payment থাকবে না। Local/offline features account বা payment ছাড়া ব্যবহার করা যাবে। Third-party provider বা কোনো specific copyrighted title আলাদা payment চাইলে সেটাকে MMS free বলে লুকানো যাবে না। Free/open/public-domain/authorized source আগে দেখাতে হবে। Free app বানানোর উদ্দেশ্য নষ্ট করে MMS-কে subscription business বানানো যাবে না।
+
+### 41.14 কাজ শেষ বলার নিয়ম
+
+শুধু design বানালে বা button দেখালে feature complete নয়। Code, actual playback, audio output, location/weather refresh, GIF animation, download, permission, voice action, provider access, tests এবং real Android device verification দিয়ে কাজ প্রমাণ করতে হবে। যেটা করা হয়নি সেটাকে NOT STARTED/BLOCKED/NOT VERIFIED বলতে হবে। কোনো API key, token, password বা private data GitHub-এ commit করা যাবে না।
+
+**Status: USER'S DREAM-PROJECT EXPERIENCE CAPTURED IN FULL DETAIL / all new behavior remains implementation- and device-verification-pending unless separately evidenced.**
+
+
+
+---
+
+## 42. Late Night Radio — আমার বই শোনার, গল্প শোনার এবং ঘুমানোর সম্পূর্ণ অভিজ্ঞতা (আগের কথাগুলোসহ)
+
+আমি চাই না eBook মানে শুধু একটা বই খুলে স্ক্রিনে লেখা দেখাবে। আমি বই শুনব। বইয়ের লেখা MMS নিজে গল্পের মতো করে মুখে বলে শোনাবে। সাধারণ robot-এর মতো text-to-speech নয়—একটা মানুষ যেমন গল্প বলে, সেরকম স্বাভাবিক pacing, pause, emotion, emphasis, sentence flow দিয়ে narrator-এর মতো শোনাবে। আমি বই শুনতে শুনতে Home page-এ থাকতে পারব; Home-এ একটা ছোট Now Listening/book player থাকবে, সেখানে বইয়ের নাম, progress, Play/Pause এবং আবার বইয়ের animation-এ ফিরে যাওয়ার control থাকবে। Home-এ ফিরে গেলেই বইয়ের audio বন্ধ হবে না।
+
+### 42.1 বই নিজে থেকে MMS-এ থাকবে
+
+আমি বাইরে কোথাও গিয়ে বই search করব না, PDF/EPUB download করে upload করব না, নিজে text import করব না। MMS নিজেই অনুমোদিত catalogue থেকে বই খুঁজে সাজিয়ে রাখবে। আমি বইতে click করব। Download করার অনুমতি থাকলে MMS-এর ভিতরে Download button চাপব; MMS নিজেই download করে নিজের library-তে রাখবে। তারপর offline-এ পড়তে বা শুনতে পারব। যে edition/audio সত্যিই পাওয়া যায় না, সেটা fake করে দেখানো যাবে না।
+
+### 42.2 Late Night Radio আলাদা একটা Trend হবে
+
+Late Night Radio শুধু eBook-এর আরেকটা নাম নয়। এটা আলাদা category/trend হবে। এখানে Ramayana, Mahabharata, Quran, Upanishads এবং অন্যান্য available book/story এমনভাবে শোনাবে যেন রাতে একটা radio presenter/storyteller গল্প বলছে। শান্ত, আরামদায়ক, natural narration, ধীরে ধীরে গল্প বলা, দরকারি pause—একটা Late Night Radio programme-এর মতো feel হবে।
+
+Late Night Radio-তে আলাদা radio-style visual presentation থাকবে। সব বই একই storytelling style-এ শোনা যাবে, কিন্তু বইয়ের নাম, edition এবং chapter আলাদা থাকবে।
+
+### 42.3 Brainwave-style background ambience
+
+গল্প বলার সময় background-এ brainwave-inspired ambience চলবে। Delta, Theta, Alpha এবং Ambient-এর মতো আলাদা sound option থাকবে। Narration-এর voice এবং background sound-এর volume আলাদা control থাকবে, যাতে background music কখনো গল্পের গলা ঢেকে না দেয়। চাইলে background sound বন্ধ করে শুধু গল্পও শোনা যাবে। এগুলো audio ambience হিসেবে দেখাতে হবে; চিকিৎসা বা brainwave পরিবর্তনের প্রমাণহীন দাবি করা যাবে না।
+
+### 42.4 একটা একই Animated Book — সব বইয়ের জন্য
+
+সব বইয়ের জন্য একই design language-এর একটা সুন্দর animated book থাকবে। বই চালু করলে বইটা animation দিয়ে খুলবে। মাঝখান থেকে একটা কাগজের bookmark বেরিয়ে আসবে—যেখানে গল্প পড়া/শোনা শুরু হবে ঠিক সেই জায়গাটা bookmark দেখাবে।
+
+ফোনের screen on থাকলে বইয়ের পাতা narration-এর সঙ্গে সঙ্গে উল্টাবে। পৃষ্ঠার লেখা আর narrator যে অংশ বলছে, সেটা মিলতে হবে। এটা শুধু random page-turn animation হবে না।
+
+ফোন lock থাকলে বা screen off থাকলে বইয়ের page-turn animation চলবে না। Screen off অবস্থায় visual renderer বন্ধ থাকবে, কিন্তু audio playback service চালু থাকলে গল্প শোনা চলবে। আবার screen on করে MMS-এ ফিরলে বইয়ের current অবস্থান ও bookmark দেখা যাবে।
+
+### 42.5 Bookmark এবং Resume
+
+আমি যেখানে গল্প শুনতে শুনতে থামব, ঠিক সেই sentence/word বা যতটা precise position প্রযুক্তিগতভাবে সম্ভব, সেটাই save হবে। Timer শেষ হলে বা আমি Stop দিলে bookmark ওই জায়গায় বসে যাবে, তারপর বই বন্ধ হবে।
+
+পরে আবার ওই বই খুললে আগে বইটা animation দিয়ে খুলবে, তারপর bookmark-টা বেরিয়ে আসবে। Bookmark যে জায়গায় আছে সেখান থেকেই গল্প আবার শুরু হবে। Chapter-এর শুরু থেকে নয়, বইয়ের শুরু থেকে তো নয়ই। প্রতিটি বইয়ের আলাদা bookmark এবং last-listened position থাকবে।
+
+### 42.6 Sleep / Listening Timer — ১৫ মিনিটে জোর করে বন্ধ নয়
+
+আমি অনেক সময় গল্প শুনতে শুনতে কাজ করি, খাই, তারপর ঘুমাতে যাই। তাই ১৫ মিনিট পরে সবার বই বন্ধ করে দেওয়া যাবে না। Timer user নিজে বেছে নেবে।
+
+- ৫ মিনিট থেকে ৬০ মিনিট পর্যন্ত ৫ মিনিট করে timer option থাকবে।
+- ৯০ মিনিট / দেড় ঘণ্টা থাকবে।
+- ২ ঘণ্টা থাকবে।
+- Custom timer থাকলে নিজের সময় দিতে পারব।
+- **No Timer / পুরো বই শেষ হওয়া পর্যন্ত** option থাকবে।
+
+আগের ১৫ মিনিটের behavior থাকবে short timer option/checkpoint হিসেবে; কিন্তু সেটা default forced cutoff হবে না। আমি দেড় ঘণ্টা দিলে দেড় ঘণ্টা চলবে। Timer না দিলে পুরো বই শেষ না হওয়া পর্যন্ত চলবে, অথবা আমি নিজে Stop করব।
+
+Timer শেষ হলে narration এবং background ambience দুটোই থামবে। ঠিক যে জায়গায় থামল সেখানে bookmark বসবে, animated book বন্ধ হবে, এবং progress save হবে। আবার খুললে book open animation হবে, bookmark বেরিয়ে আসবে, এবং ঠিক সেই জায়গা থেকে narration শুরু হবে। Screen lock বা Home-এ থাকা timer reset করবে না।
+
+### 42.7 ভাষা, কণ্ঠ ও শব্দের control
+
+Bengali, Hindi, English narration থাকবে—যে language/voice সত্যিই available। Male/Female voice selection যেখানে supported থাকবে। Narration speed control থাকবে। Story voice-এর volume আর brainwave/background ambience-এর volume আলাদা থাকবে। ফোনের installed voice বা authorized narration service যে language support করে না, সেটাকে available বলে দেখানো যাবে না।
+
+### 42.8 Home-এ ফিরে গেলেও বই চলবে
+
+আমি বই চালিয়ে Home page-এ থাকতে চাই। Home screen-এ ছোট book player থাকবে। অন্য screen-এ গেলেও audio playback চলবে। Notification/lock-screen controls দিয়ে Play/Pause/Stop করা যাবে। তবে screen lock হলে বইয়ের animation বন্ধ থাকবে; শুধু audio এবং দরকারি playback state চলবে।
+
+**এই Late Night Radio, animated book, bookmark, sleep timer, brainwave-style ambience, screen-lock behavior এবং exact resume—সবই MMS-এর Mind Space/eBook experience-এর বাধ্যতামূলক অংশ। এগুলোকে বাদ দিয়ে শুধু সাধারণ eBook reader বা generic TTS বানালে requirement পূরণ হবে না।**
+
+**Status: USER'S EARLIER AND LATEST REQUIREMENTS RESTORED TO THE CANONICAL HANDOVER / implementation not verified.**
+
+
+---
+
+## 43. Permanent cross-chat continuity, automatic handover maintenance, and ZERO FAKE FEATURE policy
+
+This section is a permanent instruction for every developer/assistant/chat that works on MMS. It exists so the user never has to teach the same requirements again, remember a special phrase, or separately ask for the handover to be updated.
+
+### 43.1 Zero Fake Feature Policy — applies to every screen and every feature
+
+**The user's absolute rule: MMS must contain ZERO fake features and ZERO fake buttons. Not even one.**
+
+- Every visible button, card, menu item, slider, switch, tab, icon-control and other interactive-looking element must perform its advertised real action.
+- No fake playback, fake streaming, fake download, fake progress, fake content, fake navigation, fake AI response, fake success message, fake visualizer reactivity, fake EQ, fake sound processing or decorative control presented as functional.
+- Never populate a catalogue with invented songs, books, movies, anime, artists, availability, artwork or provider results and present them as real.
+- A Download control may appear only when a real, authorized downloadable edition/file exists and the download flow is implemented. A Play control may appear only when a real playable source or supported, clearly disclosed handoff exists.
+- Visualizer audio-reactivity may be claimed only when actual audio analysis drives the visuals. If analysis is unavailable, playback may continue with ambient animation, but the limitation must be honestly shown.
+- EQ bands, Bass Boost, Dynamic Bass Control and every Special Sound mode must change the real MMS audio-processing chain. A slider or mode that only changes its UI state is fake and forbidden.
+- AI/voice commands must execute the requested real app/player action. Confirm success only after the action succeeds and is verified; on failure, report failure honestly.
+- No placeholder, mock, demo, sample or preview may be presented as a real production feature or real content. If a mock is necessary during development, label it conspicuously as MOCK/DEMO and ensure it cannot be mistaken for a working release feature.
+- If a feature is not implemented, do not ship or expose it as a working control. Hide it, or show a clearly non-interactive and honest status such as NOT IMPLEMENTED / IN PROGRESS / BLOCKED. Do not leave a tappable dead button.
+- Every interactive element needs a verified action and a test. Unit tests alone do not prove Android behavior; perform real-device tests for playback, audio output, screen lock, wake word, notifications, downloads, wallpaper animation and other device-dependent behavior.
+- Before release, audit every screen and every interactive element. Any dead, misleading, decorative-only or fake control is a release blocker.
+- If something does not work, say so plainly. Never simulate success or pretend implementation is complete.
+
+### 43.2 Automatic handover update — the user never has to ask twice
+
+Whenever the user adds, changes, corrects, removes or clarifies any MMS requirement, the assistant/developer must automatically maintain this canonical handover. The user does not need to say “add this to the handover,” “remember this,” “update the master file,” or identify the section. **The user’s own description must be preserved in full substance and detail, in the same manner and level of detail in which the user expressed it—not reduced to a heading, title, short label, one-line note, generic summary or vague paraphrase.**
+
+Required workflow for every meaningful new requirement:
+1. Read the latest canonical handover from the repository before editing. Do not rely on an old chat copy, cached content or memory when the repository can be checked.
+2. Understand the new requirement in the context of the entire existing specification, including earlier decisions and later corrections.
+3. Find the most appropriate existing numbered section and subsection. Update that location in place so the requirement lives beside the related feature, behavior and acceptance criteria.
+4. If no existing section fits, add a clearly titled subsection under the closest relevant section. If it is a genuinely new independent feature, create the next numbered section. Never scatter the same requirement into unrelated sections.
+5. Preserve all existing requirements, details, user wording/intent, acceptance criteria and historical corrections unless the user explicitly replaces or removes them. Do not silently shorten, overwrite, reinterpret or delete earlier requirements. **When recording a new request, retain the user's full explanation and concrete detail: what they asked for, how it should behave, when/where it should happen, examples they gave, constraints, exceptions, preferences and distinctions. Do not record only the heading or feature name. Do not compress the user's request into a generic summary. Use the user's original wording where practical; organize it into the relevant handover section without changing its meaning or losing detail.**
+6. Update related acceptance tests, implementation status rules, cross-references and the START_HERE entry summary when the new requirement changes what a new chat must know.
+7. Keep this file as the single canonical master. Do not create a competing master document or make the user choose between duplicate specifications.
+8. Commit the change to the canonical file and update START_HERE when repository write access is available and the user has asked for the project/handover to be maintained. Then fetch both files again and verify the committed content. Report the commit and exact changed sections. Never claim an update or commit unless it actually succeeded and was verified.
+9. If repository access or write permission is unavailable, preserve the requirement in the current working response and explicitly tell the user that the GitHub handover was not updated. Do not imply that it was saved.
+10. Ask the user a question only when a genuine ambiguity prevents a correct placement or implementation. Do not ask them to repeat information already present in the handover.
+11. Before committing, compare the proposed handover text against the user's actual request and check that every meaningful detail, example, condition, exception and intended behavior is preserved. A heading-only or summary-only entry fails this check and must not be committed.
+
+### 43.3 New-chat continuity protocol
+
+At the beginning of every new MMS chat:
+- Open and read START_HERE.md, then fetch and read the latest complete THE_CUBE_COMPLETE_IMPLEMENTATION_HANDOVER.md from the default branch.
+- Read all sections, including the latest numbered sections and corrections. Do not assume the short START_HERE summary replaces the master.
+- Treat the canonical handover as the user's persistent product memory and single source of truth. Do not ask the user to re-explain MMS, repeat feature requirements or restate the no-fake rule.
+- Before proposing work, compare the request against existing requirements and identify the exact affected section(s).
+- Clearly distinguish SPECIFIED, IMPLEMENTED, TESTED and DEVICE VERIFIED. A written requirement is not proof of implementation.
+- If the user's new instruction conflicts with an older requirement, follow the user's latest explicit correction and update the canonical file so the conflict is resolved and traceable.
+- Continue from the actual repository state and current tests, not from assumptions in an old conversation.
+
+**Permanent acceptance rule:** A new chat must be able to understand the MMS project, its complete requirements, the zero-fake rule and the automatic handover-maintenance rule by reading START_HERE.md and the canonical handover alone. The user must not have to teach these rules again.

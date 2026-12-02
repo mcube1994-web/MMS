@@ -2639,3 +2639,9 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Source commit: `d2501db2de5ac1f4a28d9799519dda281e8ad798`.
 - This connects the existing Open-Meteo weather adapter to granted device location; it does not resolve the still-empty licensed scenic GIF manifest.
 - Source-only. No formatter, analyzer, tests, build, app run or device verification performed.
+
+
+## 68. Wallpaper daypart palette follow-up (2026-12-02)
+- The animated fallback painter's palette order now matches the six-period enum: midnight, morning, noon, afternoon, evening and night. Midnight/night use dark palettes, moonlight and stars instead of inheriting the previous dawn/sunrise palette.
+- Source commit: `bdb2bcd561bf83e2e2537075af919b0b69e43834`.
+- Source-only; not formatted, analyzed, tested, built or device-verified.

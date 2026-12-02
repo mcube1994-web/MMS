@@ -297,6 +297,17 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   );
 }
 
+Widget _trackArtworkFallback() => DecoratedBox(
+  decoration: const BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF5D5AA5), Color(0xFF263C70), Color(0xFF171C3C)],
+    ),
+  ),
+  child: const Center(child: Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 23)),
+);
+
 class _ProviderSection extends StatelessWidget {
   const _ProviderSection({required this.provider, required this.onPlay, required this.onAdd, required this.onDownload});
   final ProviderSearchResult provider;
@@ -326,9 +337,19 @@ class _ProviderSection extends StatelessWidget {
           ),
           child: ListTile(
             dense: true,
-            leading: const CircleAvatar(
-              backgroundColor: Color(0xFF303B78),
-              child: Icon(Icons.music_note_rounded, color: Colors.white),
+            leading: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: track.artworkUrl != null
+                  ? Image.network(
+                      track.artworkUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _trackArtworkFallback(),
+                    )
+                  : _trackArtworkFallback(),
+              ),
             ),
             title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _musicInk, fontSize: 12, fontWeight: FontWeight.w700)),

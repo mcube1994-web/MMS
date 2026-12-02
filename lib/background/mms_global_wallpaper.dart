@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'scenic_city_location.dart';
@@ -25,13 +26,41 @@ class MmsGlobalWallpaper extends StatelessWidget {
 
 Future<ScenicWeatherSnapshot?> _loadSelectedScenicWeather() async {
   final locationStore = ScenicCityLocationStore();
-  final ScenicCityLocation? location;
+  ScenicCityLocation? location;
   try {
+    // A manually selected city always takes priority over device coordinates.
     location = await locationStore.read();
   } finally {
     locationStore.dispose();
   }
+
+  // Never trigger a permission prompt from the wallpaper. Use device location
+  // only when the user has already granted it in MMS Permission Setup.
+  if (location == null) {
+    try {
+      final permission = await Geolocator.checkPermission();
+      final allowed = permission == LocationPermission.always ||
+          permission == LocationPermission.whileInUse;
+      if (allowed && await Geolocator.isLocationServiceEnabled()) {
+        Position? position = await Geolocator.getLastKnownPosition();
+        position ??= await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.low,
+            timeLimit: Duration(seconds: 8),
+          ),
+        );
+        location = ScenicCityLocation(
+          name: 'Current location',
+          latitude: position.latitude,
+          longitude: position.longitude,
+        );
+      }
+    } catch (_) {
+      // Permission, GPS and network failures use the cached/neutral scene.
+    }
+  }
   if (location == null) return null;
+
   final preferences = await SharedPreferences.getInstance();
   final provider = ScenicWeatherProvider(preferences: preferences);
   try {

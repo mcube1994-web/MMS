@@ -112,6 +112,32 @@ class ScenicCityLocationStore {
     );
   }
 
+  Future<ScenicCityLocation> saveCoordinates({
+    required String name,
+    required double latitude,
+    required double longitude,
+  }) async {
+    final normalizedName = name.trim().isEmpty ? 'Current location' : name.trim();
+    if (!latitude.isFinite || !longitude.isFinite ||
+        latitude < -90 || latitude > 90 ||
+        longitude < -180 || longitude > 180) {
+      throw ArgumentError('The location coordinates are invalid.');
+    }
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setString(_recordKey, jsonEncode({
+      'name': normalizedName,
+      'latitude': latitude,
+      'longitude': longitude,
+    }));
+    if (!saved) throw StateError('Could not save the selected location.');
+    await _removeLegacyKeys(preferences);
+    return ScenicCityLocation(
+      name: normalizedName,
+      latitude: latitude,
+      longitude: longitude,
+    );
+  }
+
   ScenicCityLocation? _locationFromValues(
     Object? rawName,
     Object? rawLatitude,

@@ -175,10 +175,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _MmsGatewayCard(
               icon: Icons.auto_stories_rounded,
               title: 'eBook',
-              subtitle: 'eBook features excluded from this build',
+              subtitle: 'Books · Bengali · Hindi · English · Night Radio',
               accent: const Color(0xFFFFD69A),
-              onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                content: Text('eBook features are outside this delivery scope.'))),
+              onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+                builder: (_) => const MindSpaceScreen())),
             ),
             _MmsGatewayCard(
               icon: Icons.movie_creation_outlined,

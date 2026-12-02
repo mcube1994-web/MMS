@@ -33,7 +33,7 @@ class NotevibesTtsService {
   Future<bool> hasApiKey() async => (await _secure.read(key: _keyName))?.isNotEmpty == true;
   Future<void> saveApiKey(String value) async {
     final key = value.trim();
-    if (key.length < 12 || key.contains(RegExp(r'\s'))) {
+    if (!key.startsWith('nvb_') || key.length < 12 || key.contains(RegExp(r'\s'))) {
       throw const FormatException('Enter a valid Notevibes API key.');
     }
     await _secure.write(key: _keyName, value: key);

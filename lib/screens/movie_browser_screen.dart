@@ -15,6 +15,7 @@ class _MovieBrowserScreenState extends State<MovieBrowserScreen> {
   String _selectedSite = 'Discover';
   static const _sites = <(String, String)>[
     ('Discover', 'https://www.justwatch.com/'),
+    ('All Site Hub', 'https://www.allsitehub.site/'),
     ('Netflix', 'https://www.netflix.com/'),
     ('Prime Video', 'https://www.primevideo.com/'),
     ('Disney+', 'https://www.disneyplus.com/'),

@@ -122,52 +122,81 @@ void main(){
    float rays=pow(max(0.,cos(a*12.+t*.2)),12.)*exp(-r*1.3);
    c=mix(vec3(.025,.012,.09),vec3(.85,.55,.18),rays*(.7+b));
    c+=vec3(.4,.25,.9)*exp(-abs(p.x-sin(p.y*5.+t)*.12)*18.)*.35;
+   c+=vec3(1.0,.72,.35)*pow(max(0.0,cos(a*24.0+t*.08)),18.0)*exp(-r*1.8)*(.18+b*.35);
+   c+=vec3(.42,.24,.95)*exp(-abs(sin(r*34.0-t*.12))*.18)*.12;
  }else if(uWorld<6.5){ // Nature World
    float hills=sin(p.x*5.+t*.15)*.12+sin(p.x*11.)*.04;
    float sun=exp(-length(p-vec2(.2,.22))*8.);
    c=mix(vec3(.005,.035,.04),vec3(.04,.28,.12),smoothstep(-.2,.2,p.y-hills));
    c+=vec3(1.,.65,.22)*sun;
    c+=vec3(.1,.5,.18)*n*.25;
+   float canopy=fbm(p*9.0+vec2(t*.025,-t*.018));
+   c+=vec3(.04,.22,.09)*canopy*.42;
+   c+=vec3(1.0,.82,.48)*pow(max(0.0,cos(p.x*17.0+p.y*4.0)),22.0)*sun*.35;
  }else if(uWorld<7.5){ // Neon Dimension
    float grid=pow(max(0.,sin(p.x*28.)*sin(p.y*28.)),18.);
    float rings=pow(max(0.,sin(r*34.-t*2.)),10.);
    c=vec3(.015,.005,.06)+vec3(.1,.9,1.)*grid*(.4+h)+vec3(1.,.05,.65)*rings*(.4+b);
+   float scan=pow(max(0.0,1.0-abs(fract(p.y*48.0-t*.2)-.5)*18.0),7.0);
+   c+=vec3(.1,.45,1.0)*scan*.18;
+   c+=vec3(.8,.12,.75)*fbm(p*11.0+vec2(t*.08))*grid*.3;
  }else if(uWorld<8.5){ // Liquid Dreams
    float flow=sin(p.x*8.+sin(p.y*7.+t)*2.)+cos(p.y*11.-t*1.3);
    c=mix(vec3(.015,.02,.08),vec3(.35,.12,.8),smoothstep(-1.,1.5,flow));
    c=mix(c,vec3(.08,.8,.9),smoothstep(.7,1.7,flow+h*.4));
+   float refraction=fbm(p*7.0+vec2(sin(t*.4),cos(t*.3)));
+   c+=vec3(.2,.65,1.0)*pow(max(0.0,1.0-abs(fract(flow*.22+refraction*.12)-.5)*7.0),6.0)*.22;
+   c+=vec3(.55,.3,1.0)*exp(-abs(p.y-sin(p.x*3.0+t)*.16)*13.0)*.12;
  }else if(uWorld<9.5){ // NeuroFocus
    float kale=abs(sin(a*8.+t*.15)*cos(r*34.-t*.5));
    float rings=abs(sin(r*42.+kale*5.-t));
    c=mix(vec3(.01,.015,.05),vec3(.18,.55,.8),pow(kale*rings,3.));
    c+=vec3(.8,.3,.9)*pow(max(0.,1.-abs(fract(r*8.)-.5)*8.),8.)*(.3+h);
+   float synapse=pow(max(0.0,sin(a*17.0+t*.35+fbm(p*5.0))),14.0)*exp(-r*1.4);
+   c+=vec3(.25,.85,1.0)*synapse*(.2+h*.4);
+   c+=vec3(.35,.2,.75)*fbm(p*14.0-t*.04)*.16;
  }else if(uWorld<10.5){ // Aurora Borealis
    float curtain=sin(p.x*5.+sin(p.x*2.+t)*2.+t*.25);
    float veil=exp(-abs(p.y-.12-curtain*.18)*5.)*(.5+.5*sin(p.x*3.-t));
    c=mix(c,vec3(.04,.65,.48),veil*(.6+b));
    c+=vec3(.25,.3,.95)*exp(-abs(p.y+.1-sin(p.x*3.+t)*.12)*9.)*.45;
+   float auroraFold=fbm(vec2(p.x*3.0+t*.05,p.y*4.0-t*.07));
+   c+=vec3(.12,.95,.62)*exp(-abs(p.y-.28-sin(p.x*4.0+t*.2)*.2-auroraFold*.12)*15.0)*(.25+m*.4);
+   c+=vec3(.35,.5,1.0)*exp(-abs(p.y+.24-cos(p.x*5.0-t*.18)*.14)*20.0)*.22;
  }else if(uWorld<11.5){ // Nebula Drift
    float cloud=noise(p*4.+vec2(t*.08,-t*.13));
    float dust=noise(p*19.-t*.3);
    c=mix(vec3(.015,.008,.055),vec3(.42,.12,.58),smoothstep(.25,.8,cloud));
    c+=vec3(.15,.55,.95)*dust*.28+vec3(.9,.35,.65)*pow(cloud,3.)*(.4+m);
+   float nebulaFilament=fbm(p*15.0+vec2(t*.03,-t*.02));
+   c+=vec3(.3,.45,1.0)*pow(max(0.0,nebulaFilament-.56),3.0)*1.1;
+   c+=vec3(1.0,.35,.6)*starLayer(uv+vec2(.03,-t*.0003),360.0)*(.25+h*.4);
  }else if(uWorld<12.5){ // Quantum Tunnel
    float tunnel=abs(sin(a*9.+1./(r+.04)*.35-t*2.));
    float glow=exp(-r*2.)*(.3+.7*tunnel);
    c+=vec3(.12,.8,1.)*glow*(.5+h);
    c+=vec3(.7,.18,1.)*pow(tunnel,8.)*(.3+b)*smoothstep(1.,.05,r);
+   float tunnelRings=pow(max(0.0,cos(1.0/(r+.04)*1.8-t*3.0)),18.0);
+   c+=vec3(.2,.85,1.0)*tunnelRings*exp(-r*1.1)*(.2+h*.45);
+   c+=vec3(.55,.2,1.0)*exp(-abs(fract(a/6.28318*12.0)-.5)*55.0)*.12;
  }else if(uWorld<13.5){ // Crystal Cave
    vec2 cell=abs(fract(p*7.)-.5);
    float facet=1.-max(cell.x,cell.y);
    float edge=smoothstep(.42,.49,facet);
    c=mix(vec3(.015,.025,.08),vec3(.18,.52,.72),facet*.7);
    c+=vec3(.65,.8,1.)*edge*(.4+h)+vec3(.5,.22,.9)*n*.22;
+   float crystalFacet=fbm(p*18.0+vec2(t*.02));
+   c+=vec3(.2,.85,1.0)*pow(max(0.0,crystalFacet-.58),3.0)*1.1;
+   c+=vec3(.65,.4,1.0)*exp(-abs(sin(a*6.0)*r-.17)*55.0)*.22;
  }else if(uWorld<14.5){ // Electric Storm
    float bolt=pow(max(0.,sin(p.x*17.+sin(p.y*13.+t*2.)*4.)),22.);
    float cloud=noise(p*5.+vec2(0.,-t));
    c=mix(vec3(.012,.01,.045),vec3(.12,.12,.35),cloud*.65);
    c+=vec3(.2,.65,1.)*bolt*(.5+h);
    c+=vec3(.5,.2,.9)*pow(max(0.,sin(a*13.-t)),12.)*.35;
+   float branching=pow(max(0.0,sin(p.x*31.0+fbm(p*12.0-t)*7.0)),30.0);
+   c+=vec3(.45,.8,1.0)*branching*(.25+h*.6);
+   c+=vec3(.16,.24,.55)*pow(cloud,2.0)*.3;
  }else if(uWorld<15.5){ // Solar Flare
    float corona=exp(-abs(r-.22-sin(a*7.+t)*.025)*18.);
    float flare=pow(max(0.,cos(a*6.+t*.4)),14.)*exp(-r*1.4);

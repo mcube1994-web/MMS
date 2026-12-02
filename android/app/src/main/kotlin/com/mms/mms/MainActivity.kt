@@ -536,6 +536,7 @@ class MainActivity : FlutterActivity() {
             AudioDeviceInfo.TYPE_BLE_HEADSET
         ) } ?: external.firstOrNull()
             ?: outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            ?: outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
         if (selected == null) {
             return mapOf("kind" to "unknown", "label" to "Audio output unavailable", "stereo" to false, "channels" to 1)
         }

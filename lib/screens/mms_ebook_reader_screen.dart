@@ -205,12 +205,24 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       return;
     }
 
+    final cachedParts = await _notevibes.cachedBookNarrations(
+      title: widget.book.title,
+      text: widget.text,
+      voice: voice,
+    );
+    if (cachedParts != null) {
+      if (mounted) setState(() =>
+          _generationStatus = 'Playing saved narration · no extra credits');
+      await _playNarration(cachedParts);
+      return;
+    }
+
     final approved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Send this book for Night Radio narration?'),
         content: Text(
-          'MMS will upload the full text of “${widget.book.title}” to Notevibes and generate audio using ${_resolvedVoiceName.isEmpty ? _preferredVoiceName : _resolvedVoiceName}. '
+          'MMS may upload uncached text parts of “${widget.book.title}” to Notevibes and generate audio using ${_resolvedVoiceName.isEmpty ? _preferredVoiceName : _resolvedVoiceName}. '
           'This API uses one voice for the whole book. Large books are split into multiple jobs; each job may consume credits. '
           'The documented API has no pre-generation balance/quote check, so estimated usage appears only after each job is created. Continue?',
         ),

@@ -311,8 +311,9 @@ class _ProviderSection extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(provider.provider, style: const TextStyle(
-            color: _musicInk, fontWeight: FontWeight.w800, fontSize: 14))),
+          Expanded(child: Text(
+            provider.provider == 'Audius' ? 'Independent Artists' : 'Open Audio Library',
+            style: const TextStyle(color: _musicInk, fontWeight: FontWeight.w800, fontSize: 14))),
           if (provider.error != null) const Text('Unavailable', style: TextStyle(color: Colors.orangeAccent, fontSize: 10)),
           if (provider.error == null) Text('${provider.tracks.length} results', style: const TextStyle(color: _musicMuted, fontSize: 10)),
         ]),
@@ -335,7 +336,7 @@ class _ProviderSection extends StatelessWidget {
             ),
             title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _musicInk, fontSize: 12, fontWeight: FontWeight.w700)),
-            subtitle: Text(track.artist + (track.isPlayable ? ' · Playable' : ' · Info only'),
+            subtitle: Text(track.artist + (track.isPlayable ? ' · Open licence' : ' · Information only'),
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _musicMuted, fontSize: 10)),
             trailing: track.isPlayable

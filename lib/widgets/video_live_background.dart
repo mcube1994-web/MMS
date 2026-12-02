@@ -308,12 +308,18 @@ class _DaypartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     const palettes = <List<Color>>[
-      [Color(0xFF4B527E), Color(0xFFFFB77C), Color(0xFF315A78)],
-      [Color(0xFFFFC28C), Color(0xFF9DC9E8), Color(0xFF245C83)],
-      [Color(0xFF65B9E9), Color(0xFFB7E1ED), Color(0xFF17658A)],
-      [Color(0xFF263F69), Color(0xFF477D9A), Color(0xFF092B49)],
-      [Color(0xFFFF9B78), Color(0xFF8067A4), Color(0xFF193B66)],
+      // Midnight
       [Color(0xFF07132F), Color(0xFF172B55), Color(0xFF061B35)],
+      // Morning
+      [Color(0xFFFFC28C), Color(0xFF9DC9E8), Color(0xFF245C83)],
+      // Noon
+      [Color(0xFF65B9E9), Color(0xFFB7E1ED), Color(0xFF17658A)],
+      // Afternoon
+      [Color(0xFF263F69), Color(0xFF477D9A), Color(0xFF092B49)],
+      // Evening
+      [Color(0xFFFF9B78), Color(0xFF8067A4), Color(0xFF193B66)],
+      // Night
+      [Color(0xFF101A3D), Color(0xFF1A315B), Color(0xFF06142D)],
     ];
     final colors = palettes[_index.clamp(0, palettes.length - 1)];
     canvas.drawRect(rect, Paint()..shader = const LinearGradient(
@@ -350,7 +356,7 @@ class _DaypartPainter extends CustomPainter {
       }
     }
 
-    final sunColor = period == ScenicDayPeriod.night
+    final sunColor = period == ScenicDayPeriod.night || period == ScenicDayPeriod.midnight
         ? const Color(0xFFE7EDFF) : const Color(0xFFFFE4B1);
     final sunCenter = Offset(size.width * .72, size.height * .25);
     canvas.drawCircle(sunCenter, size.width * .105,
@@ -359,7 +365,7 @@ class _DaypartPainter extends CustomPainter {
     canvas.drawCircle(sunCenter, size.width * .047,
       Paint()..color = sunColor.withOpacity(.88));
 
-    if (period == ScenicDayPeriod.night) {
+    if (period == ScenicDayPeriod.night || period == ScenicDayPeriod.midnight) {
       final stars = Paint()..color = Colors.white.withOpacity(.75);
       for (var i = 0; i < 58; i++) {
         final x = (((i * 79 + 23) % 997) / 997 * size.width + phase * size.width * .025) % size.width;

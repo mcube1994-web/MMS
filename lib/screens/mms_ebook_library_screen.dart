@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../audio/mms_ebook_repository.dart';
 import 'mms_ebook_reader_screen.dart';
 
 class MmsEbookLibraryScreen extends StatefulWidget {
-  const MmsEbookLibraryScreen({super.key});
+  const MmsEbookLibraryScreen({
+    super.key,
+    this.resumeCurrentBook = false,
+  });
+
+  final bool resumeCurrentBook;
   @override
   State<MmsEbookLibraryScreen> createState() => _MmsEbookLibraryScreenState();
 }
@@ -16,6 +22,7 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
   bool _loading = false;
   String? _error;
   final Set<String> _downloading = {};
+  bool _resumeAttempted = false;
 
   static const _genres = ['Mystery', 'Adventure', 'Classics', 'Mythology', 'Poetry'];
   String get _query {
@@ -41,7 +48,28 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
     try {
       final items = await _repository.downloads();
       if (mounted) setState(() => _downloads = items);
-    } catch (_) {}
+      if (widget.resumeCurrentBook && !_resumeAttempted) {
+        _resumeAttempted = true;
+        final preferences = await SharedPreferences.getInstance();
+        final currentId = preferences.getString('mms.ebooks.currentBookId');
+        MmsEbook? current;
+        for (final book in items) {
+          if (book.id == currentId) {
+            current = book;
+            break;
+          }
+        }
+        if (current != null && mounted) {
+          await _openBook(current);
+        } else if (mounted) {
+          _message('No saved Night Radio book is available to resume. Choose a book from the library.');
+        }
+      }
+    } catch (e) {
+      if (mounted && widget.resumeCurrentBook) {
+        _message('Could not restore the last book: $e');
+      }
+    }
   }
 
   Future<void> _searchBooks() async {

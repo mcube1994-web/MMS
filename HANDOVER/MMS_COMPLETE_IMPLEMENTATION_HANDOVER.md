@@ -2819,3 +2819,27 @@ This section records the latest actual user/assistant exchange in a conversation
 - No formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build, CI or device test was run.
 - Open next implementation work includes: real licensed scenic GIF catalogue + robust two-hour scene refresh/preload/crossfade; genuine offline Hey Joy wake-word engine and Android microphone foreground service; remaining incomplete MMS features listed in the preceding implementation status sections; then final verification and only then final Debug APK.
 - Do not tell the user that full app coding is complete. It is not complete.
+
+
+## 76. User clarification — handover must update automatically during every MMS conversation (2026-12-02)
+
+**User's exact clarification:**
+> “What theyer কর  এটা আমি বলার পরে না যখনই কথা হবে তখনই ওটা আপডেট হবে অটোমেটিক”
+
+**Interpretation (binding):**
+- The user is correcting the timing: do NOT wait until they remind us, ask for a handover update, or until the end of a long session.
+- Whenever the user and assistant exchange a message that adds, changes, clarifies, corrects or materially discusses MMS requirements/work, the assistant/agent must proactively update the canonical handover as part of handling that MMS exchange. This should happen automatically from the user's perspective, without the user having to say “update the handover”.
+- Capture the actual user wording and the assistant's response/decision in the conversational journal, in the same language/script where visible. Include source paths/commit/status/evidence/blockers when relevant. Update START_HERE's pointer/summary as well as the master.
+- Do not defer all messages to a single end-of-session summary. Add a dated journal entry promptly after each material MMS exchange. For very short consecutive messages that form one instruction, they may be recorded together as one exchange, but never omit a material correction or decision.
+- This rule applies to every future chat/agent working on MMS. Each new chat must read START_HERE and the complete master first, then follow this automatic update behavior.
+
+**Important capability boundary (honest disclosure):**
+- This is an assistant workflow commitment, not a continuously running background process. ChatGPT cannot silently monitor conversations or write to GitHub between turns when no assistant action/tool call is being executed. The handover is updated when the assistant processes each MMS-related turn and performs the repository update. If a future chat lacks GitHub access or a tool operation fails, it must tell the user and preserve the exact update as a pending action rather than falsely claim it synced.
+- This does not mean every unrelated casual message must be added to the MMS project journal; it means every MMS-related requirement, decision, correction, implementation or status exchange is captured automatically without a reminder.
+
+**Assistant response/commitment in this exchange:**
+- Confirmed that the user wants automatic per-exchange journaling, not a handover update only after being asked.
+- Updated both canonical handover files to make the timing rule explicit.
+- No application source code was changed. No tests/build/CI/device verification were run.
+
+**Status:** PROCESS REQUIREMENT SPECIFIED AND DOCUMENTED. Actual future compliance depends on each chat/agent performing the repository update during each MMS-related exchange; this is not an autonomous background sync service.

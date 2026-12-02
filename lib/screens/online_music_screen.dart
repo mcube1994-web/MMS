@@ -34,6 +34,9 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   List<AggregatedTrack> _favorites = [];
   List<AggregatedTrack> _recentlyPlayed = [];
 
+  static bool _meetsMinimumDuration(AggregatedTrack track) =>
+      track.duration != null && track.duration!.inMilliseconds >= 120000;
+
   Map<String, dynamic> _trackData(AggregatedTrack track) => <String, dynamic>{
     'id': track.id, 'title': track.title, 'artist': track.artist,
     'album': track.album, 'provider': track.provider,
@@ -57,9 +60,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       license: value['license'] as String?,
     );
     // Enforce the same two-minute minimum for persisted Favorites and History.
-    return track.id.isNotEmpty && (track.duration?.inSeconds ?? 0) >= 120
-        ? track
-        : null;
+    return track.id.isNotEmpty && _meetsMinimumDuration(track) ? track : null;
   }
 
   Future<void> _loadSavedMusic() async {
@@ -91,7 +92,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
     (item) => item.provider == track.provider && item.id == track.id);
 
   Future<void> _toggleFavorite(AggregatedTrack track) async {
-    if (!track.isPlayable) return;
+    if (!track.isPlayable || !_meetsMinimumDuration(track)) return;
     final next = List<AggregatedTrack>.from(_favorites);
     if (_isFavorite(track)) {
       next.removeWhere((item) => item.provider == track.provider && item.id == track.id);
@@ -107,6 +108,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   }
 
   Future<void> _recordRecentlyPlayed(AggregatedTrack track) async {
+    if (!track.isPlayable || !_meetsMinimumDuration(track)) return;
     final next = <AggregatedTrack>[
       track,
       ..._recentlyPlayed.where((item) => !(item.provider == track.provider && item.id == track.id)),
@@ -203,7 +205,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
 
   Future<void> _play(AggregatedTrack track) async {
     final uri = track.streamUrl;
-    if (uri == null || !track.isPlayable) {
+    if (uri == null || !track.isPlayable || !_meetsMinimumDuration(track)) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('This provider supplies search information only, not an authorized playable stream.')));
       return;
@@ -211,13 +213,16 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
     try {
       final playable = _results
           .expand((provider) => provider.tracks)
-          .where((item) => item.isPlayable)
+          .where((item) => item.isPlayable && _meetsMinimumDuration(item))
           .toList();
       var index = playable.indexWhere((item) =>
           item.provider == track.provider && item.id == track.id);
       // Saved Favorites/History remain playable even after a new search replaces
       // the discovery results. Keep the selected saved track in the new queue.
       if (index < 0) {
+        if (!track.isPlayable || !_meetsMinimumDuration(track)) {
+          throw StateError('Track duration is unknown or below 120 seconds.');
+        }
         playable.insert(0, track);
         index = 0;
       }
@@ -245,7 +250,8 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   }
 
   Future<void> _download(AggregatedTrack track) async {
-    if (!track.isPlayable || track.streamUrl == null || track.license == null) return;
+    if (!track.isPlayable || !_meetsMinimumDuration(track) ||
+        track.streamUrl == null || track.license == null) return;
     try {
       await _downloads.download(
         uri: track.streamUrl!,
@@ -265,7 +271,8 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   }
 
   Future<void> _addToPlaylist(AggregatedTrack track) async {
-    if (!track.isPlayable || track.streamUrl == null) return;
+    if (!track.isPlayable || !_meetsMinimumDuration(track) ||
+        track.streamUrl == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_playlistStorageKey);

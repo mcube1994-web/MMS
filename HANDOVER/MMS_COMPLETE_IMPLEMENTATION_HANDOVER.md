@@ -2120,3 +2120,39 @@ Where supported by the player engine, source and device: play/pause; seek and bu
 - Verify display-off rendering pauses while authorized narration playback continues; verify safe resume, timer, bookmark and exact-position restoration.
 - These requirements are SPECIFIED only. No book source, download, voice engine, background service, waveform, test or device behavior is claimed implemented or verified by this documentation update.
 - The user's no-code-execution instruction remains active. Do not run app code, scripts, tests, Flutter/Gradle builds, APK/AAB builds or GitHub Actions/CI until the user explicitly authorizes execution.
+
+
+---
+
+## 49. Lock-screen listening timer and “Hey Joy” voice wake assistant (2026-12-02)
+
+**Latest user correction:** While listening with the phone locked, the user wants a built-in timer selectable from 15 to 120 minutes. The timer must not shut down or exit MMS. The user also wants a hands-free lock-screen wake phrase, like “Hey Google,” named **“Hey Joy”**. When activated, Joy must answer with the exact acknowledgement **“Yes bro.”**
+
+### 49.1 Lock-screen listening timer — 15 to 120 minutes
+- Provide a built-in sleep/listening timer in the audio player and Night Radio/book listening controls. It must remain available while the screen is locked and narration/music is playing through the authorized foreground media-playback service.
+- Let the user choose a duration from **15 minutes through 120 minutes**. Provide clear minute values or a simple duration picker/slider with readable selected time, plus Start, Cancel and remaining-time display. Preserve the selected duration as a preference if appropriate, but require a deliberate Start action for each new countdown.
+- When the countdown reaches zero, stop or pause the current listening playback gracefully (including narration and any paired ambience/music bed), save the exact playback/bookmark position and update the media notification/player state. Do not abruptly cut audio if a short safe fade-out is supported.
+- **The timer must not shut down MMS, force-stop the app, close the current screen, clear the queue/library, kill the foreground service improperly, reboot the phone, or turn off the device.** It is a listening/sleep timer only. After playback stops, MMS remains installed and its app process/navigation state is not intentionally terminated; the user can reopen MMS and resume from the saved position. Android may independently reclaim background processes under OS memory management, so do not promise the process can be kept alive indefinitely.
+- If the user starts a new playback session while a timer is still active, define and implement a consistent policy: keep the same countdown by default and visibly show the remaining time; allow the user to cancel or reset it explicitly. Do not silently restart the timer.
+- Timer state must survive screen lock, navigation within MMS and ordinary lifecycle changes. Handle reboot/process recreation according to platform capability: persist enough state to restore or clearly reset an interrupted timer, and never resume a stale countdown without user-visible indication.
+- Provide timer status and Cancel action on the lock-screen/notification surface only where Android media notification/action rules permit; otherwise keep it in the MMS player and notification controls without inventing unsupported system UI.
+
+### 49.2 “Hey Joy” lock-screen wake phrase
+- Add a user-enabled hands-free voice assistant named **Joy**, activated by the exact wake phrase **“Hey Joy”**, with a familiar wake-and-respond flow comparable in convenience to “Hey Google.” This is an MMS assistant feature; do not imply integration with or replacement of Google Assistant.
+- After a valid wake phrase, Joy's first acknowledgement must be exactly: **“Yes bro.”** Use the user's requested wording, not a substitute such as “How can I help?”.
+- After the acknowledgement, accept supported commands for music/book playback, pause/resume/stop, next/previous, timer setting/cancellation, volume, opening MMS sections and other explicitly allowlisted MMS actions. Confirm ambiguous or consequential commands before acting.
+- The wake-word detector should preferably run on-device/offline so the wake phrase itself does not need to be continuously sent to a cloud service. Process the wake phrase locally; send no continuous microphone stream or ambient recording to external AI providers.
+- Microphone access is contextual: explain the feature, request permission when the user enables Voice Control, show a persistent/clear listening indicator and foreground-service notification when background microphone use is active, and provide an immediate disable/pause control. Never silently listen, secretly record or upload ambient audio.
+- Android background microphone and foreground-service rules vary by OS version and launch state. Implement only a platform-compliant service and be honest when Android restrictions prevent wake-word operation from a locked/background state. Do not claim reliable always-on wake-word detection on every handset unless device-tested.
+- Include battery-aware operation, microphone-route/privacy handling, lock-screen interaction limits, audio focus and headphone/Bluetooth disconnect behavior. A screen-off wake listener must not keep the display or high-power visual rendering awake.
+- If the on-device wake-word engine is unavailable or the OS denies background microphone use, provide a visible manual voice activation control or notification action as a fallback; do not fake wake-word detection.
+- The voice assistant's online AI providers (if configured elsewhere in MMS) may be used only after explicit activation and for a specific command; wake-word detection remains local. Keep API credentials on a secure backend, validate all actions against an allowlist, and never execute arbitrary code or device commands.
+
+### 49.3 Acceptance criteria and honest status
+- Set 15-, 30-, 60-, 90- and 120-minute timers; lock the screen; verify playback stops gracefully at the selected elapsed time, exact book/music position is saved, and the app is not deliberately shut down.
+- Verify timer remains accurate across screen lock, navigation, audio focus interruptions and supported process recreation; verify Cancel and explicit reset behavior.
+- Verify the exact wake phrase “Hey Joy” activates only when Voice Control is enabled and permitted; verify Joy responds audibly/textually with exactly “Yes bro.” before accepting the next command.
+- Verify wake phrase is detected locally, no ambient audio is continuously uploaded, microphone indicator/notification and disable control work, and battery use is measured on target devices.
+- Test Android 11+ background/locked-state behavior and document OS/device restrictions. Never promise universal always-on operation without evidence.
+- These are SPECIFIED only. No timer, wake-word model, voice response, foreground microphone service, lock-screen operation, tests or device verification is claimed implemented by this documentation update.
+- The user's no-code-execution restriction remains active. Do not run app code, scripts, tests, Flutter/Gradle builds, APK/AAB builds or GitHub Actions/CI until the user explicitly authorizes execution.

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'equalizer_screen.dart';
 import 'sound_environment_screen.dart';
 import 'anime_browser_screen.dart';
@@ -376,6 +377,48 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: const InputDecoration(
                   labelText: 'City name',
                   hintText: 'e.g. Kathmandu',
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: busy ? null : () async {
+                    setDialogState(() { busy = true; error = ''; });
+                    try {
+                      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+                      if (!serviceEnabled) {
+                        throw StateError('Turn on Location Services and try again.');
+                      }
+                      var permission = await Geolocator.checkPermission();
+                      if (permission == LocationPermission.denied) {
+                        permission = await Geolocator.requestPermission();
+                      }
+                      if (permission == LocationPermission.denied ||
+                          permission == LocationPermission.deniedForever) {
+                        throw StateError('Location permission was not granted. You can still choose a city manually.');
+                      }
+                      final position = await Geolocator.getCurrentPosition(
+                        locationSettings: const LocationSettings(
+                          accuracy: LocationAccuracy.low,
+                          timeLimit: Duration(seconds: 12),
+                        ),
+                      );
+                      current = await store.saveCoordinates(
+                        name: 'Current location',
+                        latitude: position.latitude,
+                        longitude: position.longitude,
+                      );
+                      locationChanged = true;
+                      if (dialogContext.mounted) Navigator.pop(dialogContext);
+                    } catch (e) {
+                      setDialogState(() {
+                        error = e.toString().replaceFirst('Bad state: ', '');
+                        busy = false;
+                      });
+                    }
+                  },
+                  icon: const Icon(Icons.my_location_rounded, size: 17),
+                  label: const Text('Use current location'),
                 ),
               ),
               if (error.isNotEmpty) ...[

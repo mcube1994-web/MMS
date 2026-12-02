@@ -2398,17 +2398,21 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - The reader's generated narration uses the native Media3 session, so the existing lock-screen/media notification controls are available. This still requires physical-device verification.
 
 
-### 58.3. API and reader correctness pass — 2026-12-02
-- Checked the current Notevibes TTS API reference. The dryRun: true estimate request is documented and returns estimatedCredits, currentBalance and sufficient; no job is created and no credits are charged during this estimate.
-- Replaced guessed static voice IDs with a live /api/tts/voices lookup. The app requests the selected language and narrator gender, prefers calm/slow audiobook-library voices, falls back to available catalog/library voices, and stores the selected real voice ID in encrypted storage.
-- The narrator direction now follows the selected language even when the provider returns a lib: voice ID.
-- Aligned both narration cache lookup and generated audio output on getApplicationSupportDirectory()/mms_narration, matching the native Android allowlist under the app's private files directory.
-- Added the provider's documented 1,047,552-byte request limit guard and stable idempotency key for safe retries.
-- Fixed reader references to removed temporary TTS fields, restored native sleep timer state on reader entry, and extended the native sleep timer minimum to 10 minutes.
-- Expanded Wikisource download to include linked child pages beneath the selected work title, with real paragraph separators between extracts.
+### 58.3. API and reader correctness pass — superseded 2026-12-02
+- The original implementation used an undocumented `dryRun: true` request and expected `currentBalance` / `sufficient` fields. A fresh review of the published Notevibes TTS API reference did not document that preflight contract. The app no longer relies on it and does not issue a second create request pretending to be a quote.
+- The current flow asks for explicit approval before uploading the full book text. The documented create response may return `estimatedCredits` after the job has been created; final usage is read from the completed job. The API does not expose a documented pre-generation balance/quote check in the reviewed TTS reference.
+- Voice lookup now uses only the documented `locale` and optional `gender` query parameters. Voice IDs, names, gender, descriptions, accent metadata and HTTPS preview samples are read from the live `/api/tts/voices` response rather than guessed.
+- The selected narrator is cached by locale and preferred name in encrypted storage. The reader can audition a returned HTTPS sample before choosing a voice.
+- The Bengali reader exposes Dhaka (`bn-BD`) and Kolkata (`bn-IN`) locale choices. Availability of each exact locale and voice still depends on the user's live Notevibes account/catalogue.
+- The API request now contains only the documented plain-text fields: title, content and one voice ID. Undocumented `style`, `dryRun`, emotion and SSML fields are not sent.
+- Added explicit consent explaining that the full book text is uploaded to Notevibes. Generated MP3 remains cached in MMS app-private storage and replaying the same text/voice does not create another job.
+- Added independent narration volume and playback-speed controls alongside the existing ambient-volume control.
+- The 1,047,552-byte UTF-8 request guard, stable idempotency key, signed audio URL host validation and app-private cache remain in place.
 
 ### Review / remaining limits
-- No live Notevibes API key was used; dynamic voice catalogue availability and generation remain unverified against the user's account.
+- Notevibes' published TTS API is explicitly a single-voice, plain-text endpoint. It does not expose character detection/casting, scene direction, music or SSML pause control. Do not claim character-specific voices or precise pause markup through this API. A separate documented multi-voice API or an explicitly user-operated Studio workflow is required for true per-character casting.
+- The website's Bengali page describes Kolkata and Dhaka regional voices; the app maps those choices to `bn-IN` and `bn-BD` locale requests. This mapping and actual available voices must be verified against a live account before calling either accent verified.
+- No live Notevibes API key was used; dynamic voice catalogue availability, sample playback, generation, billing and audio quality remain unverified against the user's account.
 - Wikisource chapter collection follows linked subpages returned by its API. It cannot guarantee every edition's table-of-contents order or discover every non-linked scan page; a work with no linked child pages remains a single-page extract.
 - A book exceeding Notevibes' single-job 1,047,552-byte UTF-8 limit is rejected with a clear message; automatic multi-file chapter narration/merging is not yet implemented.
 - No Flutter analyze, tests, Gradle build, APK/AAB build, CI or physical-device test was run.
@@ -2460,3 +2464,27 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 ### 59.2. Verification status
 - Source-level review only. The current dual-player crossfade implementation is still unverified on an actual Android build and handset. In particular, validate MediaSession controller continuity, focus transitions, Bluetooth/headset controls, shared audio-session effects, notification artwork, and queue/seek behavior before release.
 - No tests or builds were run. Verification budget remains **0 of 6**.
+
+
+---
+
+## 60. Night Radio voice selection, privacy and API-contract hardening — 2026-12-02
+
+### Source changes
+- Added a typed Notevibes voice model and a live voice catalogue loader for the documented `GET /api/tts/voices?locale=...` endpoint.
+- The eBook reader now lists the provider's returned voices, displays available voice/accent descriptions, and plays a voice's returned HTTPS sample when one exists.
+- Added Bengali region choices for Dhaka and Kolkata, mapped to `bn-BD` and `bn-IN` locale requests respectively. The returned catalogue, not hard-coded assumptions, determines whether a voice is available.
+- Aoede is the default preferred narrator; Sadachbia and all other voices returned for the selected locale remain selectable. The selected voice ID is used for cache identity.
+- Added an explicit pre-upload consent dialog. It states that the complete book text is sent to Notevibes and that credits may be consumed. It also explains that the documented API does not provide a pre-generation balance/quote check.
+- Removed the unsupported dry-run/estimate request and undocumented request fields. A single documented create request is made only after consent; any provider estimate is displayed only after the job is created.
+- Added separate narration-volume and narration-speed controls. Ambient volume remains independent.
+- Tightened API-key whitespace validation and retained encrypted API-key storage, app-private MP3 cache, HTTPS storage-host validation and idempotent job creation.
+
+### Provider capability boundary
+- The reviewed Notevibes TTS API describes itself as a single-voice, plain-text endpoint. It does not expose character detection, per-character voice assignment, SSML pause tags or music through this endpoint.
+- True dialogue casting therefore remains **not implemented** in the current API integration. Do not simulate it by randomly switching voices or claim that the API supports multi-cast books. A future implementation needs a documented multi-voice endpoint or a separately consented workflow built around supported provider functionality.
+- Sentence punctuation and paragraph breaks are preserved in the submitted text, but exact SSML pause timing is not controllable through the reviewed API.
+
+### Verification
+- These are source edits only. No Notevibes API request, Flutter analysis, test, build, CI run or device verification was performed.
+- Build/test attempts remain **0 of 6**.

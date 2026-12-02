@@ -303,7 +303,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         ]))),
     ]),
   ));
-}}
+}
 
 class _AmbientSource extends StreamAudioSource {
   _AmbientSource(this.mode) : bytes = _make(mode);

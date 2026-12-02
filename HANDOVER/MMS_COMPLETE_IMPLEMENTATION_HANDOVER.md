@@ -2233,3 +2233,29 @@ Where supported by the player engine, source and device: play/pause; seek and bu
 - Test Android 11–12 notification behavior and Android 13–16 system media-control restrictions, including at least the target handset/OEM when available.
 - **Status: SPECIFIED only.** This documentation records the requirement; no notification waveform source implementation, audio-analysis integration, tests, APK build or device verification is claimed. The user's no-code-execution restriction remains active until explicitly authorized.
 
+
+
+---
+
+## 54. User execution budget and delivery instruction (2026-12-02)
+
+**Latest user instruction:** Complete the full MMS source-code implementation for all previously agreed non-eBook features. The user explicitly says an APK does not need to be produced for this delivery.
+
+### 54.1 Scope and delivery
+- Continue implementation in the canonical `mcube1994-web/MMS` repository and the active migration branch.
+- Complete all previously specified features except the eBook scope that the user explicitly excluded.
+- Deliver the complete integrated source project and configuration. Do not spend the delivery budget on APK packaging unless the user later asks for it.
+- Do not describe a feature as complete merely because a screen, button, bridge, shader or configuration file exists. Track source implementation separately from integration, static inspection, build verification and device verification.
+- Preserve the user's no-code-execution restriction: do not run Flutter analysis, tests, Gradle builds, APK/AAB builds or CI until coding is complete and the user explicitly authorizes verification.
+
+### 54.2 Verification attempt limit
+- The user permits **at most six total build/test attempts** after implementation is complete.
+- Treat each deliberate build/test attempt as one budgeted attempt. Do not rerun the same build/test repeatedly to inflate the count.
+- Track the attempt number, exact command/task, date, result and blocking error. Never exceed six attempts.
+- A build/test attempt is not authorization to create an APK for delivery. The user has explicitly said an APK is not required.
+- No attempt has been used as of this instruction.
+
+### 54.3 Implementation status discipline
+- Current work remains IN PROGRESS and unverified.
+- Source changes may be committed while implementation continues. Do not claim a clean build, successful tests, APK readiness, physical speaker-driver detection, true independent stereo metering, always-on Hey Joy wake-word support or authorized All Site Hub internal playback without direct evidence.
+- The six-attempt limit is a ceiling, not a target. Use fewer attempts if the project is verified sooner.

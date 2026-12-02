@@ -160,10 +160,19 @@ class MmsPlaybackService : MediaSessionService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (player !== activePlayer) return
-                if (isPlaying && crossfadeDurationMs > 0L) startTicker()
-                else if (!isPlaying && crossfading && !pausedAtItemEnd) {
+                if (isPlaying && crossfadeDurationMs > 0L) {
+                    pausedAtItemEnd = false
+                    startTicker()
+                    return
+                }
+                if (isPlaying) return
+                val reachedItemEnd = player.pauseAtEndOfMediaItems &&
+                    player.duration > 0L && player.currentPosition >= player.duration
+                if (reachedItemEnd && preloading) {
+                    pausedAtItemEnd = true
+                } else if (crossfading || (preloading && !player.playWhenReady)) {
                     cancelCrossfadeInternal()
-                } else if (!isPlaying && !preloading && !crossfading) {
+                } else if (!preloading && !crossfading) {
                     stopTicker()
                 }
             }

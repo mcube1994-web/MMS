@@ -2349,3 +2349,35 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 ### Verification budget
 - Build/test attempts used: **0 of 6**.
 - Continue to honor the user's restriction: do not run analysis, tests or builds until all coding is complete and the user explicitly authorizes verification.
+
+
+---
+
+## 58. Night Radio narration upgrade — 2026-12-02
+
+### Source changes
+- Added lib/audio/notevibes_tts_service.dart for Notevibes neural narration:
+  - Uses the documented /api/tts/create and /api/tts/jobs/{jobId} endpoints.
+  - Uses a dry-run estimate before generation and requires explicit in-app confirmation of estimated credits.
+  - Requests a warm, slow, expressive bedtime-radio delivery style; offers Notevibes' Sadachbia male late-night DJ and Aoede female relaxed late-night DJ voice IDs for Bengali, Hindi and English.
+  - Downloads generated MP3 into MMS app-private storage and caches it by title/text/voice so replay does not generate or charge again.
+  - Stores the user's API token with flutter_secure_storage; never hardcodes the credential in source.
+- Updated lib/screens/mms_ebook_reader_screen.dart to remove device flutter_tts from the eBook narration path. It now uses Notevibes-generated speech, language and narrator selection, a credit estimate/approval step, saved-audio replay, and sleep timer that pauses reading/ambience without closing MMS.
+- Added optional gentle synthetic melody as another Night Radio ambience mode.
+- Added flutter_secure_storage dependency.
+
+### Account and cost requirements
+- The user supplied the Notevibes Bengali TTS page as the desired voice-quality reference.
+- Notevibes documentation says API key creation requires an active subscription; its current pricing page lists API access on Pro. Free voice preview is not the same as free API generation.
+- The reader asks the user to connect their own Notevibes API key and shows the dry-run credit estimate before generation. No API key was supplied or embedded.
+- API use is direct from the mobile app with encrypted-at-rest local storage. For a production release with stronger secret isolation, proxy requests through a private backend rather than shipping a reusable provider token in a client app.
+
+### Review / limits
+- Source-level review only. No Notevibes account/API request has been made because the user has not supplied a key; voice IDs, locale behavior, billing and generated audio quality remain unverified in a live account.
+- No guarantee of brain-speed, cognition or physical-energy improvements is made; ambient audio is a comfort feature, not a medical treatment.
+- Current ambience is procedurally synthesized audio, not a licensed field recording or a full composed soundtrack.
+- The API can reject unsupported/oversized text or insufficient credits. Long-book chunking beyond the provider's documented single-request byte limit is not yet implemented.
+- No Flutter analyze, tests, Gradle build, APK/AAB build or device test was run.
+
+### Verification budget
+- Build/test attempts used: **0 of 6**.

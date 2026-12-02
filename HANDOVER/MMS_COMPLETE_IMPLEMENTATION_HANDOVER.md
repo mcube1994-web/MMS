@@ -2259,3 +2259,34 @@ Where supported by the player engine, source and device: play/pause; seek and bu
 - Current work remains IN PROGRESS and unverified.
 - Source changes may be committed while implementation continues. Do not claim a clean build, successful tests, APK readiness, physical speaker-driver detection, true independent stereo metering, always-on Hey Joy wake-word support or authorized All Site Hub internal playback without direct evidence.
 - The six-attempt limit is a ceiling, not a target. Use fewer attempts if the project is verified sooner.
+
+
+---
+
+## 55. Continued implementation log — 2026-12-02
+
+Latest continuation work was committed on `migration/mms-native-app-port`; latest known branch head at this log update: `5f7260ff3bfe2453e06348ed32d626b4818e8e73` (subsequent source commits may advance it).
+
+### Implemented source changes in this continuation
+- Promoted `MmsInAppQuickBubble` from the Home-only stack to the app-level Navigator overlay so it remains present across MMS routes; connected the Library shortcut by allowing `HomeScreen(initialTab: 2)`.
+- Persisted bubble drag coordinates across app launches and made its enable/disable setting reactive immediately, without requiring an app restart.
+- Added the verified current All Site Hub directory URL as an explicit destination in Movies and Anime. The UI labels it as a third-party directory and warns that linked sites have their own ads, sign-in and content restrictions. It is not represented as an MMS-hosted or licensed catalogue.
+- Added rights-filtered weekly Audius discovery so the online music page can populate discovery results before the user searches.
+- Removed raw provider/HTTP exception strings from common music error messages; replaced music artwork placeholders with provider artwork when available and a branded fallback otherwise.
+- Fixed the pre-Android-13 notification permission result to use the same structured response as newer Android versions.
+- Fixed permission onboarding import duplication and made location permission independent of the device's Location Services toggle.
+- Corrected the wallpaper night palette index and changed saved-location refresh to preserve the running wallpaper animation state.
+- Required active playback before a sleep timer can be scheduled.
+- Aligned the EQ master-volume dial's initial value with the Media3 default volume.
+
+### Still not complete / not verified
+- Genuine dual-player audio crossfade with adjustable duration is still not implemented. Media3's current single-player setup cannot be described as crossfade; do not fake it with a UI animation.
+- Full All Site Hub internal video player with real Standard/Cinema/3D Spatial capabilities is not implemented. Only safe in-app WebView navigation to the third-party directory/provider destinations exists; do not claim genuine 3D, IMAX, decoder switching or stream extraction.
+- True independent left/right stereo waveform analysis remains unavailable; the EQ UI discloses that its L/R meters follow the shared output envelope.
+- Hey Joy remains push-to-talk / active-screen listening; no always-on locked-screen wake-word engine.
+- GIF catalogue manifest remains unpopulated; procedural weather/time wallpaper is the fallback.
+- The music discovery endpoint, All Site Hub navigation, WebView playback and all other code remain unbuilt and untested.
+
+### Verification budget
+- Build/test attempts used: **0 of 6**.
+- No Flutter analyze, unit/widget tests, Gradle build, APK/AAB build or CI has been run.

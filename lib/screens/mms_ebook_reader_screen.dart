@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:just_audio/just_audio.dart';
 import '../audio/mms_ebook_repository.dart';
 import '../audio/notevibes_tts_service.dart';
+import '../audio/mms_playback_bridge.dart';
 
 class MmsEbookReaderScreen extends StatefulWidget {
   const MmsEbookReaderScreen({super.key, required this.book, required this.text});
@@ -16,14 +17,13 @@ class MmsEbookReaderScreen extends StatefulWidget {
 }
 class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   final _notevibes = NotevibesTtsService();
-  final _narration = AudioPlayer();
+  final _playback = MmsPlaybackBridge();
+  StreamSubscription<MmsPlaybackState>? _playbackSubscription;
   final _ambience = AudioPlayer();
   Timer? _sleep;
   String _language = 'en-US', _sound = 'rain';
   bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false, _femaleVoice = false;
   String _generationStatus = '';
-  File? _narrationFile;
-  String? _narrationVoiceKey;
   int _sleepMinutes = 0;
   double _fontSize = 18, _volume = .13;
 
@@ -36,6 +36,11 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   Future<void> _prepare() async {
     try {
       await _loadSound();
+      _playbackSubscription = _playback.playbackState.listen((state) {
+        if (!mounted || state.title != widget.book.title) return;
+        if (_speaking != state.isPlaying) setState(() => _speaking = state.isPlaying);
+        if (!state.isPlaying && _ambience.playing) _ambience.pause();
+      });
       final connected = await _notevibes.hasApiKey();
       if (mounted) setState(() => _ready = connected);
     } catch (_) { if (mounted) setState(() => _ready = false); }
@@ -76,13 +81,8 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     final voice = _notevibes.voiceFor(languageCode, female: _femaleVoice);
     final cached = await _notevibes.cachedNarration(title: widget.book.title, text: widget.text, voice: voice);
     if (cached != null) {
-      _narrationFile = cached;
-      _narrationVoiceKey = voice;
-      await _narration.setFilePath(cached.path);
-      if (_ambienceOn) await _ambience.play();
-      if (mounted) setState(() { _speaking = true; _generationStatus = 'Playing saved narration · no extra credits'; });
-      await _narration.play();
-      if (mounted) setState(() => _speaking = false);
+      if (mounted) setState(() => _generationStatus = 'Playing saved narration · no extra credits');
+      await _playNarration(cached);
       return;
     }
     if (!_ready) { await _connectNotevibes(); if (!_ready) return; }
@@ -106,21 +106,26 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         title: widget.book.title, text: widget.text, voice: voice,
         onStatus: (status) { if (mounted) setState(() => _generationStatus = status == 'queued' ? 'Waiting in voice queue…' : 'Creating natural narration…'); },
       );
-      _narrationFile = rendered.file;
-      _narrationVoiceKey = voice;
-      await _narration.setFilePath(rendered.file.path);
-      await _narration.setVolume(1);
-      if (_ambienceOn) await _ambience.play();
-      if (mounted) setState(() { _generating = false; _speaking = true; _generationStatus = 'Playing · ${rendered.credits} credits'; });
-      await _narration.play();
-      if (mounted) setState(() => _speaking = false);
+      if (mounted) setState(() { _generating = false; _generationStatus = 'Playing · ${rendered.credits} credits'; });
+      await _playNarration(rendered.file);
     } catch (e) {
       if (mounted) setState(() { _generating = false; _speaking = false; _generationStatus = ''; });
       _toast('Notevibes narration failed: $e');
     }
   }
+  Future<void> _playNarration(File file) async {
+    await _playback.play(file.uri.toString(),
+      title: widget.book.title,
+      artist: 'Night Radio · $_language',
+      album: 'MMS eBook',
+    );
+    await _playback.setVolume(1);
+    if (_ambienceOn) await _ambience.play();
+    if (mounted) setState(() => _speaking = true);
+  }
+
   Future<void> _pause() async {
-    await _narration.pause();
+    await _playback.pause();
     await _ambience.setVolume(0);
     await _ambience.pause();
     await _ambience.setVolume(_volume);
@@ -152,7 +157,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
   @override
   void dispose() {
-    _sleep?.cancel(); _narration.dispose(); _ambience.dispose(); _notevibes.dispose(); super.dispose();
+    _sleep?.cancel(); _playbackSubscription?.cancel(); _ambience.dispose(); _notevibes.dispose(); super.dispose();
   }
   @override
   Widget build(BuildContext context) => Scaffold(

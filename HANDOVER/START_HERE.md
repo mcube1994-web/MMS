@@ -218,3 +218,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Continued coding after the user's “Next” instruction. `lib/audio/mms_ebook_repository.dart` now validates Gutenberg final redirect host/scheme, limits downloaded book text to 10 MiB, and verifies saved files remain within MMS's private eBook directory before listing/reading.
 - Source commit: `505bf7f59b498d7a1e1b5da2fbe7f7dea192771a` (source only; not formatted/analyzed/tested/built/device-verified).
 - eBook acceptance criteria still have open work; Hey Joy offline wake service, licensed wallpaper GIF catalogue and All Site Hub full internal player are still blockers. See master Section 78 and earlier detailed sections.
+
+## Latest continuation — full implementation then final Debug APK (2026-12-02)
+- User said: “Ja echha full banao then aph d bug” — continue the complete MMS implementation independently, then final debugging/verification and final Debug APK only; no interim APK.
+- User confirmed up to six additional test/build runs can be used at final verification. Inspect the six existing runs first; do not trigger extra runs during source implementation.
+- Fixed an eBook catalogue search compile defect in lib/screens/mms_ebook_library_screen.dart: changed the invalid _query.text access (String getter) to _search.text (TextEditingController), preserving genre fallback.
+- Source commit: 3d49b345989cb98f758da60c505c7d8db3d20977. Source-only; not formatted/analyzed/tested/built/device-verified.
+- Full exchange, exact implementation and final APK stage gate: master Section 79. Full MMS coding and final Debug APK are still pending.

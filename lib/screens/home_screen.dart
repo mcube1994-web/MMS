@@ -29,13 +29,19 @@ const pink = Color(0xFFF28CCF);
 const glass = Color(0x36FFFFFF);
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.initialTab = 0});
+  final int initialTab;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int tab = 0;
+  late int tab;
+  @override
+  void initState() {
+    super.initState();
+    tab = widget.initialTab.clamp(0, 2);
+  }
   int libraryInitialTab = 1;
   final search = TextEditingController();
 

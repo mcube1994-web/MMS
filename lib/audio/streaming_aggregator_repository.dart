@@ -88,8 +88,11 @@ class StreamingAggregatorRepository {
     if (q.isEmpty) return const [];
     final safeLimit = limit.clamp(1, 50).toInt();
     final futures = flacOnly
-        ? <Future<ProviderSearchResult>>[_searchArchive(q, safeLimit, flacOnly: true)]
+        ? <Future<ProviderSearchResult>>[
+            _searchArchive(q, safeLimit, flacOnly: true),
+          ]
         : <Future<ProviderSearchResult>>[
+            _searchSaavn(q, safeLimit),
             _searchAudius(q, safeLimit),
             _searchArchive(q, safeLimit),
           ];

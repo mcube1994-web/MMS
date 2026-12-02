@@ -73,7 +73,7 @@ class NotevibesTtsService {
   }
 
   Future<File?> cachedNarration({required String title, required String text, required String voice}) async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await getApplicationSupportDirectory();
     final folder = Directory('${directory.path}/mms_narration');
     final safeTitle = title.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
     final safeVoice = voice.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../online_music/online_music_page.dart';
 import '../offline_music/offline_music_page.dart';
-import '../weather/live_weather_backdrop.dart';
 import '../assistant/hey_joy_button.dart';
 import '../equalizer/equalizer_page.dart';
 import '../visualizer/visualizer_page.dart';
@@ -16,7 +15,7 @@ class ExplorePage extends StatelessWidget {
         ? 'NOON' : hour < 17 ? 'AFTERNOON' : hour < 20 ? 'EVENING' : 'NIGHT';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF080F1D),
+      backgroundColor: Colors.transparent,
       drawer: Drawer(
         backgroundColor: const Color(0xFF101B2B),
         child: SafeArea(child: ListView(padding: const EdgeInsets.all(18), children: [
@@ -35,8 +34,7 @@ class ExplorePage extends StatelessWidget {
           const Text('Unavailable destinations remain disabled until their real screens are implemented.', style: TextStyle(color: Colors.white54, fontSize: 11)),
         ])),
       ),
-      body: LiveWeatherBackdrop(
-        child: SafeArea(child: Builder(builder: (pageContext) => Column(children: [
+      body: SafeArea(child: Builder(builder: (pageContext) => Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
             child: Row(children: [
@@ -95,8 +93,7 @@ class ExplorePage extends StatelessWidget {
           ),
           const Spacer(),
           const SizedBox(height: 16),
-        ]))),
-      ),
+        ])),
       floatingActionButton: const HeyJoyButton(),
     );
   }

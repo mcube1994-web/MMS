@@ -57,3 +57,12 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Coordinate media session, notifications, audio focus, lifecycle and resource cleanup. Pause global animated wallpaper rendering while an opaque video player covers it to avoid GPU competition; resume smoothly on exit.
 - This is a premium differentiation goal, not a factual claim that no competitor has these features or permission to copy proprietary UI/code/assets. Respect All Site Hub terms, rights and playback protections; no scraping, stream extraction, DRM/paywall bypass or unauthorized downloads.
 - Full specification and acceptance criteria are in Section 47 of the canonical master. Status remains SPECIFIED until implementation/tests/device evidence. The no-code-execution instruction remains active.
+
+
+## Latest one-tap Books and Night Radio correction (2026-12-02)
+- eBook opens to an automatically populated MMS catalogue. MMS discovers/indexes books from legitimate public-domain, open-access and licensed catalogues/APIs/feeds. The user must not upload, import, paste files/URLs or manually search outside MMS.
+- For an edition with verified download permission, one tap on **Download** starts an MMS-managed download; after completion it appears in the MMS Library and works offline within its licence. Online-only items must be labelled honestly and must not show fake download controls. No hidden purchase, paywall bypass, piracy, scraping or DRM circumvention.
+- Books use expressive, natural storyteller narration / authorized recordings, not generic robotic system TTS as the promised experience. Voice/language availability and offline support must be truthful.
+- Narration continues on Home/background/lock screen with a synchronized Now Listening player and media notification. Gentle background ambience/music is independently adjustable and automatically ducked under speech. Show an audio-reactive waveform only when driven by real audio analysis; otherwise label it ambient animation.
+- Late Night Radio remains a separate discoverable storytelling category within Mind Space, with warm radio-style narration and ambience. Preserve exact bookmark/resume position and screen-off rendering rules.
+- Full details and acceptance criteria are in Section 48 of the canonical master. Status remains SPECIFIED until implementation, test and device evidence. The no-code-execution restriction remains active.

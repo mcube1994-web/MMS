@@ -138,6 +138,46 @@ class StreamingAggregatorRepository {
     );
   }
 
+  Future<List<ProviderSearchResult>> discover({int limit = 16}) async {
+    final safeLimit = limit.clamp(1, 30).toInt();
+    try {
+      final uri = Uri.https('discoveryprovider.audius.co', '/v1/tracks/trending', {
+        'time': 'week',
+        'limit': '$safeLimit',
+        'app_name': audiusAppName,
+      });
+      final json = await _getJson(uri);
+      final rows = _findList(json, const [['data']]);
+      final tracks = rows.map((row) {
+        final user = row['user'] is Map ? row['user'] as Map : const {};
+        final id = _string(row['id']) ?? '';
+        final license = _string(row['license']);
+        final allowed = id.isNotEmpty &&
+            row['is_streamable'] == true &&
+            _audiusLicenseAllowsPlayback(license);
+        return AggregatedTrack(
+          id: id,
+          title: _string(row['title']) ?? 'Unknown track',
+          artist: _string(user['name']) ?? 'Independent artist',
+          album: '',
+          provider: 'Audius',
+          artworkUrl: _audiusArtwork(row['artwork']),
+          duration: _duration(row['duration']),
+          permalink: _string(row['permalink']),
+          streamUrl: allowed
+              ? Uri.https('api.audius.co', '/v1/tracks/$id/stream',
+                  {'app_name': audiusAppName}).toString()
+              : null,
+          license: license,
+        );
+      }).where((track) => track.title != 'Unknown track').toList();
+      return [ProviderSearchResult(provider: 'Audius', tracks: tracks)];
+    } catch (_) {
+      // Discovery is optional; keep the search experience usable when it is down.
+      return const [];
+    }
+  }
+
   Future<ProviderSearchResult> _searchAudius(String query, int limit) async {
     try {
       final uri = Uri.https('discoveryprovider.audius.co', '/v1/tracks/search', {

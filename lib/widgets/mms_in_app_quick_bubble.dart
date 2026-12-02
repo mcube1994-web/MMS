@@ -67,8 +67,8 @@ class _MmsInAppQuickBubbleState extends State<MmsInAppQuickBubble> {
         },
         onPanEnd: (_) async {
           final prefs = await SharedPreferences.getInstance();
-          await prefs.setDouble('mms_in_app_quick_bubble.dx', left);
-          await prefs.setDouble('mms_in_app_quick_bubble.dy', top);
+          await prefs.setDouble('mms_in_app_quick_bubble.dx', _offset.dx);
+          await prefs.setDouble('mms_in_app_quick_bubble.dy', _offset.dy);
         },
         child: Material(
           color: Colors.transparent,

@@ -2388,3 +2388,11 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Routed generated MP3 playback through the existing Media3 playback service and MediaSession rather than a foreground-only Flutter player. This reuses MMS lock-screen/media notification controls and keeps narration on the native playback service while the app is backgrounded.
 - Sleep timer pauses the Media3 narration and ambience; it does not close MMS.
 - No device/lock-screen runtime verification has been performed.
+
+
+### 58.2. Follow-up refinements
+- Set Bengali as the initial eBook library language; English and Hindi remain selectable.
+- Cached Notevibes narration is reused across reader visits based on the text and voice, avoiding repeat generation charges for the same edition/voice.
+- Restricted the downloaded narration URL host to storage.googleapis.com.
+- Added the Media3 native sleep timer as a backup for 15–120 minute sessions; the Flutter timer also pauses the ambient layer. The 10-minute option remains Flutter-timer based.
+- The reader's generated narration uses the native Media3 session, so the existing lock-screen/media notification controls are available. This still requires physical-device verification.

@@ -211,7 +211,7 @@ class _MindSpaceScreenState extends State<MindSpaceScreen> {
   Widget build(BuildContext context) {
     final books = _visibleBooks;
     return Scaffold(
-      backgroundColor: const Color(0xFF11152D),
+      backgroundColor: Colors.transparent,
       body: Stack(children: [
         const Positioned.fill(child: DecoratedBox(
           decoration: BoxDecoration(gradient: RadialGradient(

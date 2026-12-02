@@ -2645,3 +2645,10 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - The animated fallback painter's palette order now matches the six-period enum: midnight, morning, noon, afternoon, evening and night. Midnight/night use dark palettes, moonlight and stars instead of inheriting the previous dawn/sunrise palette.
 - Source commit: `bdb2bcd561bf83e2e2537075af919b0b69e43834`.
 - Source-only; not formatted, analyzed, tested, built or device-verified.
+
+
+## 69. Hey Joy microphone consent timing (2026-12-02)
+- Speech recognition is no longer initialized when the Hey Joy screen is merely opened. It initializes only after the user explicitly taps the microphone control; the first tap then starts the recognition flow if the device supports it.
+- Manual push-to-talk remains the supported interaction. This is not an always-on background wake-word service and must not be described as one.
+- Source commit: `bfcc5817944d9a302560d5ad0cc65d4e879f5190`.
+- Source-only change. No permission prompt, microphone capture, speech recognition, formatter, analyzer, test, build or device verification was run in this session.

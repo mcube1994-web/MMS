@@ -18,6 +18,7 @@ import '../background/scenic_city_location.dart';
 import '../background/mms_global_wallpaper.dart';
 import 'visualizer_prototype_screen.dart';
 import 'mind_space_screen.dart';
+import 'mms_ebook_library_screen.dart';
 import 'quick_bubble_settings_screen.dart';
 import 'voice_assistant_screen.dart';
 import 'permission_setup_screen.dart';
@@ -178,7 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle: 'Books · Bengali · Hindi · English · Night Radio',
               accent: const Color(0xFFFFD69A),
               onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-                builder: (_) => const MindSpaceScreen())),
+                builder: (_) => const MmsEbookLibraryScreen())),
             ),
             _MmsGatewayCard(
               icon: Icons.movie_creation_outlined,

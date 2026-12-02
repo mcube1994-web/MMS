@@ -155,6 +155,10 @@ class MmsPlaybackBridge {
       _channel.invokeMethod<void>('setCrossfadeDuration', <String, int>{
         'durationMs': duration.inMilliseconds.clamp(0, 12000).toInt(),
       });
+  Future<Duration> getCrossfadeDuration() async {
+    final milliseconds = await _channel.invokeMethod<num>('getCrossfadeDuration');
+    return Duration(milliseconds: milliseconds?.toInt() ?? 5000);
+  }
   Future<Duration> setSleepTimer(Duration duration) async {
     final minutes = (duration.inMinutes).clamp(10, 120).toInt();
     final remaining = await _channel.invokeMethod<num>(

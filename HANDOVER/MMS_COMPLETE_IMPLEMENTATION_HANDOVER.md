@@ -2396,3 +2396,22 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Restricted the downloaded narration URL host to storage.googleapis.com.
 - Added the Media3 native sleep timer as a backup for 15–120 minute sessions; the Flutter timer also pauses the ambient layer. The 10-minute option remains Flutter-timer based.
 - The reader's generated narration uses the native Media3 session, so the existing lock-screen/media notification controls are available. This still requires physical-device verification.
+
+
+### 58.3. API and reader correctness pass — 2026-12-02
+- Checked the current Notevibes TTS API reference. The dryRun: true estimate request is documented and returns estimatedCredits, currentBalance and sufficient; no job is created and no credits are charged during this estimate.
+- Replaced guessed static voice IDs with a live /api/tts/voices lookup. The app requests the selected language and narrator gender, prefers calm/slow audiobook-library voices, falls back to available catalog/library voices, and stores the selected real voice ID in encrypted storage.
+- The narrator direction now follows the selected language even when the provider returns a lib: voice ID.
+- Aligned both narration cache lookup and generated audio output on getApplicationSupportDirectory()/mms_narration, matching the native Android allowlist under the app's private files directory.
+- Added the provider's documented 1,047,552-byte request limit guard and stable idempotency key for safe retries.
+- Fixed reader references to removed temporary TTS fields, restored native sleep timer state on reader entry, and extended the native sleep timer minimum to 10 minutes.
+- Expanded Wikisource download to include linked child pages beneath the selected work title, with real paragraph separators between extracts.
+
+### Review / remaining limits
+- No live Notevibes API key was used; dynamic voice catalogue availability and generation remain unverified against the user's account.
+- Wikisource chapter collection follows linked subpages returned by its API. It cannot guarantee every edition's table-of-contents order or discover every non-linked scan page; a work with no linked child pages remains a single-page extract.
+- A book exceeding Notevibes' single-job 1,047,552-byte UTF-8 limit is rejected with a clear message; automatic multi-file chapter narration/merging is not yet implemented.
+- No Flutter analyze, tests, Gradle build, APK/AAB build, CI or physical-device test was run.
+
+### Verification budget
+- Build/test attempts used: **0 of 6**.

@@ -18,7 +18,8 @@
     <application
         android:label="MMS"
         android:name="${applicationName}"
-        android:icon="@android:drawable/ic_media_play"
+        android:icon="@drawable/mms_launcher"
+        android:roundIcon="@drawable/mms_launcher"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"

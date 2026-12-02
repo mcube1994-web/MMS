@@ -2700,3 +2700,25 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 7. Verify that every music entry point and queue rejects tracks under 120,000 ms or with unknown duration.
 
 **Status: SPECIFIED; NOT IMPLEMENTED, TESTED OR DEVICE-VERIFIED.** This latest correction supersedes earlier manual microphone-button / opt-in activation wording.
+
+## 73. Final-completion gate before delivering Debug APK (2026-12-02)
+
+**Latest user instruction:** The user does not want an interim/partial Debug APK. Complete the entire agreed MMS application scope first, then perform the final debugging and verification pass, and only after that deliver one final Debug APK. The APK must not be produced early merely to show progress.
+
+### Required delivery sequence
+1. Continue implementing every agreed in-scope MMS feature, screen, navigation path, permission flow, Android integration and service. Preserve the user's latest corrections and all safety/licensing/platform constraints.
+2. Perform a source-wide integration review: remove duplicate/malformed code, reconcile interfaces and state, verify navigation and lifecycle behavior, permissions, persistence, media session/notifications, background services, error/retry paths, and the exact 120,000 ms known-duration Online Music rule.
+3. Resolve documented blockers and incomplete features. In particular, do not label Hey Joy always-on until a licensed on-device wake engine and compliant microphone foreground service are integrated; do not label the GIF wallpaper catalogue complete while the manifest/assets remain empty; do not label eBook catalogue/narration or All Site Hub internal player complete unless the actual supported implementation exists.
+4. Once source implementation is complete, carry out the final debugging phase: formatter, static analysis, unit/widget/integration tests, Android/Gradle build checks, permission/service checks and supported emulator/device verification. Fix all discovered defects and repeat relevant checks.
+5. Only after the final verification gate is clean, build and deliver the final Debug APK. Provide its exact verified artifact path/link and a concise evidence report (commit, build variant, test/analyzer results, APK size, and any device-only limitations). Never invent a passing result or APK link.
+6. A later release APK is a separate step and must not be substituted for the requested final Debug APK.
+
+### Execution authorization boundary
+- The user has now explicitly requested a final Debug APK **after implementation is complete**. Treat this as authorization for the eventual final debug/test/build phase at that later stage, not as permission to run builds/tests now or to produce an interim APK.
+- Until the full source implementation and integration review are complete, continue source-only work. Do not run Flutter/Gradle/test/build/CI commands prematurely.
+- If a genuinely blocking requirement needs device-only validation or an external credential/provider decision, record the exact blocker and continue independent implementation; do not pretend it is complete.
+
+### Status
+- Final app implementation is not yet complete.
+- No final debug pass or final Debug APK has been produced.
+- Existing source changes remain unformatted/unverified unless a later evidence entry explicitly records otherwise.

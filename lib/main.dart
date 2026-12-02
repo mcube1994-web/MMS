@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'features/online_music/online_music_page.dart';
+import 'features/home/explore_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,10 +14,13 @@ class MmsApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: const Color(0xFF061426),
+      scaffoldBackgroundColor: const Color(0xFF080F1D),
       useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8AB8E8), brightness: Brightness.dark),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF8AB8E8),
+        brightness: Brightness.dark,
+      ),
     ),
-    home: const OnlineMusicPage(),
+    home: const ExplorePage(),
   );
 }

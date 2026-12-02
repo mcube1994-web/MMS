@@ -339,7 +339,7 @@ class _FullScreenRadioViewState extends State<FullScreenRadioView> {
     });
   }
 
-  Widget _cover({bool blurred = false}) {
+  Widget _cover() {
     if (_track.artworkUrl.isEmpty) {
       return Container(color: const Color(0xFF101820),
         child: const Center(child: Icon(Icons.graphic_eq, size: 100, color: Colors.white24)));
@@ -406,8 +406,8 @@ class _FullScreenRadioViewState extends State<FullScreenRadioView> {
                       final max = duration.inMilliseconds.toDouble().clamp(1, double.infinity);
                       return Column(children: [
                         Slider(
-                          value: position.inMilliseconds.toDouble().clamp(0, max),
-                          max: max,
+                          value: position.inMilliseconds.toDouble().clamp(0.0, max).toDouble(),
+                          max: max.toDouble(),
                           activeColor: _gold,
                           inactiveColor: Colors.white24,
                           onChanged: (v) => widget.player.seek(Duration(milliseconds: v.round())),

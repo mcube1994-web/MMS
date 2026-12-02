@@ -150,3 +150,6 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Online Music and Movie scope update is recorded above: minimum 120-second tracks; Movie gateway opens the supplied All Site Hub URL in-app.
 - No G2F-server dependency exists. The previously recorded explicit no-code-execution restriction remains until the user explicitly authorizes execution.
 - Latest source commits: `28d2c46`, `6a6d015`, `5e827b6`, `1873141`, `a17010b`. All source-only; no tests/build/device verification.
+
+
+- Wallpaper weather follow-up: `d2501db` now uses a manually selected city first, otherwise already-granted device location (last-known or bounded low-accuracy fix); it never prompts for location from the background widget. No GIF assets have yet been added to the empty scenic manifest.

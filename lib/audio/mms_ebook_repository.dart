@@ -112,6 +112,53 @@ class MmsEbookRepository {
     }).where((book) => book.pageId != null).toList();
   }
 
+  Future<String> _readWikisourceBook(MmsEbook book, String host) async {
+    final linksUri = Uri.https(host, '/w/api.php', {
+      'action': 'query', 'prop': 'links', 'pageids': '${book.pageId}',
+      'plnamespace': '0', 'pllimit': 'max',
+      'format': 'json', 'formatversion': '2', 'origin': '*',
+    });
+    final linksResponse = await _client.get(linksUri).timeout(const Duration(seconds: 30));
+    if (linksResponse.statusCode != 200) throw HttpException('Could not read the book chapter list.');
+    final linksJson = jsonDecode(utf8.decode(linksResponse.bodyBytes));
+    final linkPages = linksJson is Map && linksJson['query'] is Map
+        ? (linksJson['query'] as Map)['pages'] : null;
+    final page = linkPages is List && linkPages.isNotEmpty && linkPages.first is Map
+        ? linkPages.first as Map : null;
+    final links = page?['links'];
+    final chapterTitles = links is List
+        ? links.whereType<Map>().map((link) => link['title'])
+            .whereType<String>().where((title) => title.startsWith('${book.title}/')).toList()
+        : <String>[];
+    final titles = <String>[book.title, ...chapterTitles];
+    final extracts = <String, String>{};
+    for (var offset = 0; offset < titles.length; offset += 40) {
+      final batch = titles.skip(offset).take(40).toList();
+      final extractUri = Uri.https(host, '/w/api.php', {
+        'action': 'query', 'prop': 'extracts', 'explaintext': '1',
+        'exsectionformat': 'plain', 'titles': batch.join('|'),
+        'format': 'json', 'formatversion': '2', 'origin': '*',
+      });
+      final response = await _client.get(extractUri).timeout(const Duration(seconds: 45));
+      if (response.statusCode != 200) throw HttpException('Book chapter download failed.');
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      final pages = decoded is Map && decoded['query'] is Map
+          ? (decoded['query'] as Map)['pages'] : null;
+      if (pages is List) {
+        for (final row in pages.whereType<Map>()) {
+          final title = row['title'] as String?;
+          final extract = row['extract'] as String?;
+          if (title != null && extract != null && extract.trim().isNotEmpty) {
+            extracts[title] = extract.trim();
+          }
+        }
+      }
+    }
+    final parts = titles.map((title) => extracts[title]).whereType<String>()
+        .where((part) => part.length >= 40).toList();
+    return parts.join('\\n\\n');
+  }
+
   Future<MmsEbook> download(MmsEbook book) async {
     final uri = book.downloadUrl == null ? null : Uri.tryParse(book.downloadUrl!);
     if (book.source == 'Project Gutenberg') {
@@ -132,19 +179,7 @@ class MmsEbookRepository {
       final host = switch (book.language) {
         'bn' => 'bn.wikisource.org', 'hi' => 'hi.wikisource.org', _ => 'en.wikisource.org',
       };
-      final extractUri = Uri.https(host, '/w/api.php', {
-        'action': 'query', 'prop': 'extracts', 'explaintext': '1',
-        'exsectionformat': 'plain', 'pageids': '${book.pageId}',
-        'format': 'json', 'formatversion': '2', 'origin': '*',
-      });
-      final response = await _client.get(extractUri).timeout(const Duration(seconds: 30));
-      if (response.statusCode != 200) throw HttpException('Book download failed.');
-      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-      final pages = decoded is Map && decoded['query'] is Map ? (decoded['query'] as Map)['pages'] : null;
-      if (pages is! List || pages.isEmpty || pages.first is! Map) {
-        throw const FormatException('No readable text was supplied for this book.');
-      }
-      text = (pages.first as Map)['extract'] as String? ?? '';
+      text = await _readWikisourceBook(book, host);
     }
     text = text.trim();
     if (text.length < 80) throw const FormatException('This catalogue entry has no readable full-text edition.');

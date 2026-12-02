@@ -139,6 +139,23 @@ class MmsPlaybackBridge {
       _channel.invokeMethod<void>('setVolume', <String, double>{
         'volume': volume.clamp(0.0, 1.0).toDouble(),
       });
+  Future<Duration> setSleepTimer(Duration duration) async {
+    final minutes = (duration.inMinutes).clamp(15, 120).toInt();
+    final remaining = await _channel.invokeMethod<num>(
+      'setSleepTimer', <String, int>{'minutes': minutes},
+    );
+    return Duration(milliseconds: remaining?.toInt() ?? minutes * 60000);
+  }
+
+  Future<void> cancelSleepTimer() =>
+      _channel.invokeMethod<void>('cancelSleepTimer');
+
+  Future<Duration?> getSleepTimerRemaining() async {
+    final remaining = await _channel.invokeMethod<num>('getSleepTimerRemaining');
+    final milliseconds = remaining?.toInt() ?? 0;
+    return milliseconds > 0 ? Duration(milliseconds: milliseconds) : null;
+  }
+
   Future<void> setSpeed(double speed) =>
       _channel.invokeMethod<void>('setSpeed', <String, double>{
         'speed': speed.clamp(0.5, 2.0).toDouble(),

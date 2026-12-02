@@ -23,7 +23,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   Timer? _sleep;
   String _language = 'en-US', _sound = 'rain';
   bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false, _femaleVoice = false;
-  String _generationStatus = '';
+  String _generationStatus = '', _resolvedVoiceName = '';
   int _sleepMinutes = 0;
   double _fontSize = 18, _volume = .13;
 
@@ -78,16 +78,21 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   Future<void> _speak() async {
     _sleep?.cancel();
     final languageCode = _language.startsWith('bn') ? 'bn' : (_language.startsWith('hi') ? 'hi' : 'en');
-    final voice = _notevibes.voiceFor(languageCode, female: _femaleVoice);
-    final cached = await _notevibes.cachedNarration(title: widget.book.title, text: widget.text, voice: voice);
-    if (cached != null) {
-      if (mounted) setState(() => _generationStatus = 'Playing saved narration · no extra credits');
-      await _playNarration(cached);
-      return;
+    var voice = await _notevibes.savedVoiceId(languageCode, female: _femaleVoice);
+    if (voice != null) {
+      final cached = await _notevibes.cachedNarration(title: widget.book.title, text: widget.text, voice: voice);
+      if (cached != null) {
+        if (mounted) setState(() => _generationStatus = 'Playing saved narration · no extra credits');
+        await _playNarration(cached);
+        return;
+      }
     }
     if (!_ready) { await _connectNotevibes(); if (!_ready) return; }
-    setState(() { _generating = true; _generationStatus = 'Checking narration cost…'; });
+    setState(() { _generating = true; _generationStatus = 'Finding a natural $languageCode narrator…'; });
     try {
+      voice ??= await _notevibes.resolveVoice(languageCode, female: _femaleVoice);
+      if (mounted) setState(() => _resolvedVoiceName = voice!);
+      setState(() => _generationStatus = 'Checking narration cost…');
       final quote = await _notevibes.estimate(title: widget.book.title, text: widget.text, voice: voice);
       if (!mounted) return;
       setState(() => _generating = false);
@@ -197,7 +202,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
               onChanged: (v) async {
                 if (v == null) return;
                 await _pause(); _language = v;
-                _narrationFile = null; _narrationVoiceKey = null;
+                _resolvedVoiceName = '';
                 if (mounted) setState(() {});
               }),
             IconButton(onPressed: () => setState(() => _fontSize = (_fontSize - 1).clamp(14, 30).toDouble()),
@@ -217,11 +222,13 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
             const Text('Narrator voice', style: TextStyle(color: Colors.white70, fontSize: 11)),
             const Spacer(),
             ChoiceChip(label: const Text('Male DJ'), selected: !_femaleVoice,
-              onSelected: (_) => setState(() => _femaleVoice = false)),
+              onSelected: (_) => setState(() { _femaleVoice = false; _resolvedVoiceName = ''; })),
             const SizedBox(width: 6),
             ChoiceChip(label: const Text('Female DJ'), selected: _femaleVoice,
-              onSelected: (_) => setState(() => _femaleVoice = true)),
+              onSelected: (_) => setState(() { _femaleVoice = true; _resolvedVoiceName = ''; })),
           ]),
+          if (_resolvedVoiceName.isNotEmpty)
+            Align(alignment: Alignment.centerRight, child: Text(_resolvedVoiceName, style: const TextStyle(color: Colors.white38, fontSize: 8))),
           if (_generationStatus.isNotEmpty)
             Padding(padding: const EdgeInsets.only(bottom: 6),
               child: Text(_generationStatus, style: const TextStyle(color: Color(0xFF9EDFCB), fontSize: 10))),

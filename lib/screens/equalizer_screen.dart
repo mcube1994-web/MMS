@@ -29,7 +29,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
   DateTime _lastAdaptiveApply = DateTime.fromMillisecondsSinceEpoch(0);
   late final AnimationController _meterClock;
   double _liveBass = 0, _liveMid = 0, _liveTreble = 0, _liveEnergy = 0;
-  double _volume = .82;
+  double _volume = 1.0;
   bool _playing = false;
 
   static const Map<String,List<double>> _profiles = {

@@ -870,7 +870,7 @@ class _LibraryScreenState extends State<_LibraryScreen> {
             subtitle: 'Create a playlist to keep your favorite music together.',
             icon: Icons.queue_music_rounded)
           else ...playlists.entries.map((entry) => _PlaylistRow(title: entry.key,
-            subtitle: 'Playlist · ${entry.value.length} songs', image: 'assets/mms_mood_art.webp',
+            subtitle: 'Playlist · ${entry.value.length} songs',
             onTap: () => openPlaylist(entry.key),
             onManage: (action) => managePlaylist(entry.key, action))),
         ] else if (selected == 1) ...[
@@ -1656,10 +1656,9 @@ class _PlaylistRow extends StatelessWidget {
   const _PlaylistRow(
       {required this.title,
       required this.subtitle,
-      required this.image,
       required this.onTap,
       required this.onManage});
-  final String title, subtitle, image;
+  final String title, subtitle;
   final VoidCallback onTap;
   final ValueChanged<String> onManage;
   @override
@@ -1674,10 +1673,19 @@ class _PlaylistRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Row(children: [
-                ClipRRect(
+                Container(
+                  width: 57,
+                  height: 57,
+                  decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(13),
-                    child: Image.asset(image,
-                        width: 57, height: 57, fit: BoxFit.cover)),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF8E7BFF), Color(0xFF315A8C), Color(0xFF171C3C)],
+                    ),
+                  ),
+                  child: const Icon(Icons.queue_music_rounded, color: Colors.white, size: 28),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                     child: Column(

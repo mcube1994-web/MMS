@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:permission_handler/permission_handler.dart';
 
 /// Removes the wake phrase while preserving the actual command that follows it.
 /// Returns null when the utterance did not contain the wake phrase.
@@ -26,12 +27,41 @@ class _HeyJoyButtonState extends State<HeyJoyButton> {
   final stt.SpeechToText speech = stt.SpeechToText();
   bool listening = false;
 
+  Future<bool> _requestMicrophonePermission() async {
+    var permission = await Permission.microphone.status;
+    if (permission.isDenied) {
+      permission = await Permission.microphone.request();
+    }
+    if (permission.isGranted || permission.isLimited) return true;
+    if (!mounted) return false;
+
+    final permanentlyDenied = permission.isPermanentlyDenied || permission.isRestricted;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          permanentlyDenied
+              ? 'Microphone access is blocked. Allow it in Android Settings to use Hey Joy.'
+              : 'Microphone permission is needed for tap-to-talk.',
+        ),
+        action: permanentlyDenied
+            ? SnackBarAction(
+                label: 'Settings',
+                onPressed: () => openAppSettings(),
+              )
+            : null,
+      ),
+    );
+    return false;
+  }
+
   Future<void> listen() async {
     if (listening) {
       await speech.stop();
       if (mounted) setState(() => listening = false);
       return;
     }
+
+    if (!await _requestMicrophonePermission()) return;
 
     final ok = await speech.initialize(
       onStatus: (status) {

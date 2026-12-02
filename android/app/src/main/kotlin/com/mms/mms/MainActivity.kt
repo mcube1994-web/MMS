@@ -71,6 +71,7 @@ class MainActivity : FlutterActivity() {
     @Volatile private var activityDestroyed = false
     private var notificationPermissionRequested = false
     private val pendingPermissionResults = mutableMapOf<Int, MethodChannel.Result>()
+    private val permissionWasAskedBefore = mutableMapOf<Int, Boolean>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -502,7 +503,12 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode in setOf(7410, 7411, 7412)) {
             val callback = pendingPermissionResults.remove(requestCode)
-            callback?.success(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            val permission = permissions.firstOrNull()
+            val permanentlyDenied = !granted && permission != null &&
+                permissionWasAskedBefore.remove(requestCode) == true &&
+                !ActivityCompat.shouldShowRequestPermissionRationale(this, permission)
+            callback?.success(mapOf("granted" to granted, "permanentlyDenied" to permanentlyDenied))
             return
         }
         if (requestCode == 7402) {
@@ -552,7 +558,7 @@ class MainActivity : FlutterActivity() {
         result: MethodChannel.Result
     ) {
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
-            result.success(true)
+            result.success(mapOf("granted" to true, "permanentlyDenied" to false))
             return
         }
         if (pendingPermissionResults.containsKey(requestCode)) {
@@ -560,6 +566,9 @@ class MainActivity : FlutterActivity() {
             return
         }
         if (requestCode == 7412) notificationPermissionRequested = true
+        val permissionPrefs = getSharedPreferences("mms_runtime_permissions", MODE_PRIVATE)
+        permissionWasAskedBefore[requestCode] = permissionPrefs.getBoolean(permission, false)
+        permissionPrefs.edit().putBoolean(permission, true).apply()
         pendingPermissionResults[requestCode] = result
         ActivityCompat.requestPermissions(this, arrayOf(permission), requestCode)
     }

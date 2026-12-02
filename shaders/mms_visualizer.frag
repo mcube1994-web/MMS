@@ -209,77 +209,120 @@ void main(){
    c+=vec3(.22,.18,.42)*shadow*.65;
    c+=vec3(.8,.22,.12)*rim*(.5+b);
    c+=vec3(.25,.35,.7)*exp(-abs(r-.28)*9.)*.2;
+   float corona=exp(-abs(disc-.225)*38.0);
+   float eclipseRay=pow(max(0.0,cos(a*19.0+t*.03)),22.0);
+   c+=vec3(.9,.3,.12)*corona*(.25+b*.4);
+   c+=vec3(.42,.55,1.0)*eclipseRay*exp(-r*1.3)*.2;
  }else if(uWorld<17.5){ // Deep Sea
    float caustic=pow(max(0.,sin(p.x*11.+sin(p.y*9.+t)*2.)*sin(p.y*14.-t)),5.);
    float depth=smoothstep(-.7,.8,p.y);
    c=mix(vec3(.002,.012,.045),vec3(.005,.16,.28),depth);
    c+=vec3(.08,.55,.85)*caustic*(.45+m);
    c+=vec3(.2,.6,1.)*pow(max(0.,sin(a*5.+t)),18.)*exp(-r*2.)*.3;
+   float underwaterCaustic=pow(max(0.0,sin(p.x*24.0+sin(p.y*17.0+t)*2.0)*sin(p.y*27.0-t)),8.0);
+   c+=vec3(.12,.62,1.0)*underwaterCaustic*(.18+h*.35);
+   c+=vec3(.02,.3,.42)*fbm(p*18.0+vec2(t*.02))*0.2;
  }else if(uWorld<18.5){ // Coral Reef
    float coral=noise(p*8.+vec2(sin(t),cos(t)))*sin(a*5.+t*.2);
    float reef=smoothstep(-.15,.5,coral+p.y*.4);
    c=mix(vec3(.005,.04,.12),vec3(.9,.22,.3),reef*.65);
    c+=vec3(.1,.8,.72)*pow(max(0.,sin(r*22.-t)),7.)*(.35+h);
+   float branchPattern=abs(sin(a*8.0+sin(a*3.0+t*.1))*sin(r*17.0-t*.2));
+   c+=vec3(1.0,.42,.3)*pow(max(0.0,1.0-abs(branchPattern-.4)*6.0),8.0)*.28;
+   c+=vec3(.18,.85,.7)*fbm(p*13.0+t*.025)*.18;
  }else if(uWorld<19.5){ // Waterfall
    float stream=noise(vec2(p.x*8.+sin(p.y*4.+t),p.y*3.-t*1.8));
    float cascade=pow(max(0.,sin(p.x*13.+stream*5.)),7.);
    c=mix(vec3(.005,.025,.09),vec3(.04,.28,.55),stream*.55);
    c+=vec3(.35,.75,1.)*cascade*(.5+b);
+   float mist=fbm(vec2(p.x*12.0+t*.03,p.y*5.0-t*.25));
+   c+=vec3(.5,.8,1.0)*mist*exp(-abs(p.y)*2.5)*.18;
+   c+=vec3(.8,.95,1.0)*pow(max(0.0,sin(p.x*34.0+stream*8.0)),15.0)*.12;
  }else if(uWorld<20.5){ // Desert Dunes
    float dune=sin(p.x*4.+sin(p.x*2.)*.7+t*.05)*.12;
    float ridge=exp(-abs(p.y-dune)*25.);
    c=mix(vec3(.035,.018,.045),vec3(.62,.3,.12),smoothstep(-.25,.2,p.y-dune));
    c+=vec3(1.,.68,.3)*ridge*.6;
    c+=vec3(.45,.22,.1)*noise(p*12.)*.18;
+   float duneRidge=sin(p.x*7.0+sin(p.x*3.0+t*.04)*1.5);
+   c+=vec3(1.0,.78,.42)*exp(-abs(p.y-dune*.7-duneRidge*.025)*42.0)*.28;
+   c+=vec3(.95,.38,.12)*exp(-length(p-vec2(-.24,.28))*7.0)*.2;
  }else if(uWorld<21.5){ // Volcanic Core
    float magma=noise(vec2(p.x*5.+sin(p.y*4.),p.y*8.-t));
    float crack=pow(max(0.,sin(p.x*17.+magma*5.+t)),12.);
    c=mix(vec3(.012,.006,.018),vec3(.55,.045,.008),smoothstep(.2,.85,magma));
    c+=vec3(1.,.32,.025)*crack*(.55+b);
+   float lavaVein=pow(max(0.0,sin(p.x*28.0+fbm(p*11.0-t)*6.0)),22.0);
+   c+=vec3(1.0,.12,.008)*lavaVein*(.3+b*.5);
+   c+=vec3(.65,.055,.006)*fbm(p*17.0+vec2(t*.03))*.3;
  }else if(uWorld<22.5){ // Forest Canopy
    float leaf=noise(p*12.+vec2(sin(t*.1),cos(t*.13)));
    float shafts=pow(max(0.,cos(p.x*8.+p.y*3.)),12.);
    c=mix(vec3(.004,.025,.025),vec3(.025,.22,.09),leaf);
    c+=vec3(.65,.9,.28)*shafts*exp(-abs(p.y)*1.2)*(.4+h);
+   float leafClusters=fbm(p*15.0+vec2(sin(t*.14),cos(t*.11)));
+   c+=vec3(.04,.32,.12)*pow(leafClusters,2.0)*.55;
+   c+=vec3(.72,.88,.35)*exp(-abs(p.x-sin(p.y*4.0+t*.1)*.18)*22.0)*.16;
  }else if(uWorld<23.5){ // Sakura Garden
    float petals=pow(max(0.,sin(a*11.+r*22.-t)),12.)*exp(-r*1.1);
    float drift=noise(p*9.+vec2(t*.12,-t*.18));
    c=mix(vec3(.035,.012,.055),vec3(.42,.12,.3),drift*.5);
    c+=vec3(1.,.48,.72)*petals*(.5+m);
    c+=vec3(.8,.65,.85)*pow(max(0.,sin(a*23.+t)),18.)*.2;
+   float petalDust=fbm(p*12.0+vec2(t*.12,-t*.17));
+   c+=vec3(1.0,.62,.8)*pow(max(0.0,petalDust-.58),3.0)*1.2;
+   c+=vec3(.65,.3,.55)*exp(-abs(p.y-sin(p.x*5.0+t*.1)*.22)*20.0)*.18;
  }else if(uWorld<24.5){ // Sacred Geometry
    float petals=abs(sin(a*12.+t*.08)*sin(r*24.-t*.2));
    float lattice=pow(max(0.,1.-abs(petals-.5)*8.),5.);
    c=vec3(.018,.012,.055)+vec3(.85,.58,.22)*lattice*(.35+b);
    c+=vec3(.25,.5,.95)*exp(-abs(sin(a*6.)*r-.12)*45.)*.4;
+   float geometryLattice=pow(max(0.0,cos(a*24.0)*cos(r*38.0-t*.12)),14.0);
+   c+=vec3(.95,.76,.38)*geometryLattice*(.18+b*.35);
+   c+=vec3(.22,.45,.9)*exp(-abs(cos(a*3.0)*r-.24)*52.0)*.2;
  }else if(uWorld<25.5){ // Mandala
    float mandala=abs(sin(a*16.)*cos(r*32.-t*.12));
    float petals=pow(max(0.,1.-abs(mandala-.35)*5.),7.);
    float rings=pow(max(0.,cos(r*48.-t*.3)),16.);
    c=vec3(.025,.008,.06)+vec3(.85,.35,.25)*petals*(.4+m);
    c+=vec3(.95,.72,.32)*rings*(.25+h);
+   float lotus=pow(max(0.0,cos(a*24.0+sin(r*12.0)*.3)),18.0)*exp(-r*1.1);
+   c+=vec3(1.0,.52,.32)*lotus*(.25+b*.4);
+   c+=vec3(.55,.25,1.0)*exp(-abs(fract(r*13.0)-.5)*48.0)*.15;
  }else if(uWorld<26.5){ // Prism Portal
    float spokes=pow(max(0.,cos(a*7.+t*.3)),12.);
    vec3 prism=vec3(.5+.5*sin(t+a*2.),.5+.5*sin(t+2.1+a*2.),.5+.5*sin(t+4.2+a*2.));
    float portal=exp(-abs(r-.25-sin(a*5.+t)*.025)*35.);
    c+=prism*portal*(.55+b)+prism*spokes*exp(-r*1.5)*.22;
+   float spectralEdge=exp(-abs(r-.33-sin(a*9.0+t)*.018)*65.0);
+   c+=vec3(1.0,.18,.38)*spectralEdge*.4;
+   c+=vec3(.12,.85,1.0)*pow(max(0.0,sin(a*15.0-r*32.0+t)),14.0)*.16;
  }else if(uWorld<27.5){ // Holographic City
    vec2 grid=abs(fract(p*vec2(18.,9.))-.5);
    float lines=pow(max(0.,1.-min(grid.x,grid.y)*45.),8.);
    float towers=step(.65,hash(vec2(floor(p.x*18.),0.)))*step(p.y,-.05);
    c=vec3(.006,.018,.055)+vec3(.05,.5,.75)*lines*(.45+h);
    c+=vec3(.75,.15,.8)*towers*exp(-abs(grid.x)*8.)*.5;
+   float windows=step(.78,hash(floor(p*vec2(42.0,25.0))))*step(.0,p.y+.1);
+   c+=vec3(.12,.7,1.0)*windows*exp(-abs(grid.x)*7.0)*.35;
+   c+=vec3(.55,.18,.85)*fbm(p*7.0+vec2(t*.02))*towers*.22;
  }else if(uWorld<28.5){ // Cyberpunk Streets
    float signs=pow(max(0.,sin(p.x*23.+floor(p.y*8.)*2.+t*.2)),18.);
    float road=exp(-abs(p.y+.22+abs(p.x)*.22)*20.);
    c=vec3(.012,.006,.035)+vec3(.12,.04,.35)*noise(p*6.);
    c+=vec3(.05,.85,1.)*signs*(.4+h)+vec3(1.,.08,.42)*road*(.4+b);
+   float rain=pow(max(0.0,sin(p.x*95.0+p.y*31.0-t*8.0)),28.0);
+   c+=vec3(.22,.52,.9)*rain*.18;
+   c+=vec3(.95,.18,.48)*fbm(p*15.0+vec2(t*.08))*road*.24;
  }else{ // Fractal Bloom
    float petals=abs(sin(a*9.+sin(a*3.+t*.12))*cos(r*25.-t*.3));
    float fractal=pow(max(0.,1.-abs(petals-.45)*5.),7.);
    float core=exp(-r*8.);
    c=mix(vec3(.008,.01,.035),vec3(.38,.12,.72),fractal*(.5+m));
    c+=vec3(.2,.8,1.)*core*(.4+h);
+   float bloomRing=pow(max(0.0,cos(a*18.0+sin(a*5.0+t*.1)*.4)),16.0)*exp(-r*1.4);
+   c+=vec3(.92,.34,.78)*bloomRing*(.25+m*.45);
+   c+=vec3(.18,.75,1.0)*fbm(p*12.0+vec2(t*.025))*fractal*.3;
  }
  // Finger-following liquid ripple, shared by all thirty distinct worlds.
  vec2 touchUv=vec2(uTouch.x,1.0-uTouch.y);

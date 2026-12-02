@@ -2604,3 +2604,9 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - SOURCE EDITED: Favorites and Recently Played persistence/UI in Online Music (commit `9f59e1c04fad4c2ad2ee1b6b544d2e4e8bd45e7b`).
 - NOT TESTED: Dart formatting/analyzer, compilation, persistence migration, playback queue integration, UI layout on handset, and lifecycle behavior.
 - Remaining feature work and G2F dependency are not complete. Do not mark MMS complete or provide an APK until the authorized build/test/device verification path is available.
+
+
+### Additional eBook search reliability edit (2026-12-02)
+- `lib/screens/mms_ebook_library_screen.dart` now captures query/language for each request and ignores stale overlapping search responses, preventing a slower previous query from replacing the latest selection. Search generation is invalidated on dispose.
+- Commit: `58edda5e0c61528a6b997eca163d06865738bd8e`.
+- Source-only change. No formatter, analyzer, test, build or device verification performed.

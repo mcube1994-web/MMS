@@ -807,12 +807,15 @@ class MainActivity : FlutterActivity() {
         val validMediaStore = uri.scheme.equals("content", ignoreCase = true) &&
             uri.authority == "media"
         val musicRoot = getExternalFilesDir(Environment.DIRECTORY_MUSIC)?.canonicalFile
+        val narrationRoot = runCatching { File(filesDir, "mms_narration").canonicalFile }.getOrNull()
         val candidate = if (uri.scheme.equals("file", ignoreCase = true) && !uri.path.isNullOrBlank())
             runCatching { File(uri.path!!).canonicalFile }.getOrNull() else null
-        val validAppFile = musicRoot != null && candidate != null && candidate.isFile &&
+        val validMusicFile = musicRoot != null && candidate != null && candidate.isFile &&
             candidate.canonicalPath.startsWith(musicRoot.canonicalPath + File.separator)
-        if (!validHttps && !validMediaStore && !validAppFile) {
-            throw IllegalArgumentException("Only HTTPS streams, Android MediaStore URIs and Mms-managed offline files are supported")
+        val validNarrationFile = narrationRoot != null && candidate != null && candidate.isFile &&
+            candidate.canonicalPath.startsWith(narrationRoot.canonicalPath + File.separator)
+        if (!validHttps && !validMediaStore && !validMusicFile && !validNarrationFile) {
+            throw IllegalArgumentException("Only HTTPS streams, Android MediaStore URIs and MMS-managed app audio files are supported")
         }
         return uri
     }

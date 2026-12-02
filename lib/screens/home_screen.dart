@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
@@ -957,16 +958,98 @@ class _LibraryScreenState extends State<_LibraryScreen> {
   }
 }
 
-class NowPlayingScreen extends StatelessWidget {
+class NowPlayingScreen extends StatefulWidget {
   const NowPlayingScreen({super.key});
+  @override
+  State<NowPlayingScreen> createState() => _NowPlayingScreenState();
+}
+
+class _NowPlayingScreenState extends State<NowPlayingScreen> {
+  final MmsPlaybackBridge _player = MmsPlaybackBridge();
+  Timer? _sleepCountdown;
+  Duration? _sleepRemaining;
+
+  @override
+  void initState() {
+    super.initState();
+    _player.getSleepTimerRemaining().then((remaining) {
+      if (mounted && remaining != null) _watchSleepTimer(remaining);
+    }).catchError((_) {});
+  }
+
+  void _watchSleepTimer(Duration duration) {
+    _sleepCountdown?.cancel();
+    final deadline = DateTime.now().add(duration);
+    setState(() => _sleepRemaining = duration);
+    _sleepCountdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining <= Duration.zero) {
+        timer.cancel();
+        if (mounted) {
+          setState(() => _sleepRemaining = null);
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Sleep timer finished. Playback paused and your queue was kept.')));
+        }
+      } else if (mounted) {
+        setState(() => _sleepRemaining = remaining);
+      }
+    });
+  }
+
+  Future<void> _setSleepTimer(Duration duration) async {
+    try {
+      final actual = await _player.setSleepTimer(duration);
+      if (mounted) _watchSleepTimer(actual);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not set sleep timer: $error')));
+    }
+  }
+
+  Future<void> _cancelSleepTimer() async {
+    _sleepCountdown?.cancel();
+    try { await _player.cancelSleepTimer(); } catch (_) {}
+    if (mounted) setState(() => _sleepRemaining = null);
+  }
+
+  Future<void> _showSleepTimerDialog() async {
+    var minutes = 30;
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Listening timer'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('$minutes minutes', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
+            Slider(
+              value: minutes.toDouble(), min: 15, max: 120, divisions: 21,
+              onChanged: (value) => setDialogState(() => minutes = value.round()),
+            ),
+            const Text('MMS will pause playback and keep your current position and queue. It will not close the app or turn off your phone.',
+              style: TextStyle(fontSize: 11, height: 1.45)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, minutes), child: const Text('Start timer')),
+          ],
+        ),
+      ),
+    );
+    if (selected != null) await _setSleepTimer(Duration(minutes: selected));
+  }
+
+  @override
+  void dispose() {
+    _sleepCountdown?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final player = MmsPlaybackBridge();
+    final player = _player;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(children: [
-        const Positioned.fill(child: _Backdrop()),
         SafeArea(
           child: StreamBuilder<MmsPlaybackState>(
             stream: player.playbackState,
@@ -1023,9 +1106,22 @@ class NowPlayingScreen extends StatelessWidget {
                                     offset: const Offset(0, 14))
                               ]),
                           child: ClipRRect(
-                              borderRadius: BorderRadius.circular(30),
-                              child: Image.asset('assets/mms_player_art.webp',
-                                  fit: BoxFit.cover)),
+                            borderRadius: BorderRadius.circular(30),
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [Color(0xFF343B78), Color(0xFF171C3C), Color(0xFF442B67)],
+                                ),
+                              ),
+                              child: const Center(child: Icon(
+                                Icons.graphic_eq_rounded,
+                                color: Color(0xFF9FEAFF),
+                                size: 112,
+                              )),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 26),
@@ -1115,6 +1211,29 @@ class NowPlayingScreen extends StatelessWidget {
                                 active: state != null && state.repeatMode != 0,
                                 onTap: hasTrack ? () => player.setRepeatMode((state!.repeatMode + 1) % 3) : null),
                           ]),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.12),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: Colors.white.withOpacity(.22)),
+                        ),
+                        child: Row(children: [
+                          const Icon(Icons.bedtime_rounded, color: ink, size: 19),
+                          const SizedBox(width: 9),
+                          Expanded(child: Text(
+                            _sleepRemaining == null
+                              ? 'Listening timer'
+                              : 'Pauses in ${_sleepRemaining!.inHours.toString().padLeft(2, '0')}:${(_sleepRemaining!.inMinutes % 60).toString().padLeft(2, '0')}:${(_sleepRemaining!.inSeconds % 60).toString().padLeft(2, '0')}',
+                            style: const TextStyle(color: ink, fontSize: 11, fontWeight: FontWeight.w700),
+                          )),
+                          if (_sleepRemaining != null)
+                            TextButton(onPressed: _cancelSleepTimer, child: const Text('Cancel'))
+                          else
+                            TextButton(onPressed: _showSleepTimerDialog, child: const Text('Set')),
+                        ]),
+                      ),
                       const SizedBox(height: 8),
                       TextButton.icon(
                         onPressed: hasTrack ? player.stop : null,

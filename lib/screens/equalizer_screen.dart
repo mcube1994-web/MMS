@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../audio/mms_equalizer_bridge.dart';
 import '../audio/mms_audio_output_bridge.dart';
@@ -13,7 +14,7 @@ class MmsEqualizerScreen extends StatefulWidget {
   @override
   State<MmsEqualizerScreen> createState() => _MmsEqualizerScreenState();
 }
-class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
+class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTickerProviderStateMixin {
   final _bridge = MmsEqualizerBridge();
   final _player = MmsPlaybackBridge();
   final _outputBridge = MmsAudioOutputBridge();
@@ -26,6 +27,10 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
   String _genre = 'Pop';
   int _sessionId = 0, _minLevel = -1500, _maxLevel = 1500, _nativeBands = 0;
   DateTime _lastAdaptiveApply = DateTime.fromMillisecondsSinceEpoch(0);
+  late final AnimationController _meterClock;
+  double _liveBass = 0, _liveMid = 0, _liveTreble = 0, _liveEnergy = 0;
+  double _volume = .82;
+  bool _playing = false;
 
   static const Map<String,List<double>> _profiles = {
     'Pop':[2,1,0,-1,0,1,2,2,1,0],
@@ -43,6 +48,9 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
   @override
   void initState() {
     super.initState();
+    _meterClock = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
+      ..addListener(() { if (mounted) setState(() {}); })
+      ..repeat();
     _outputBridge.getCurrentOutput().then((value) {
       if (mounted) setState(() => _audioOutput = value);
     }).catchError((_) {});
@@ -50,6 +58,15 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
       if (mounted) setState(() => _audioOutput = value);
     });
     _subscription = _player.playbackState.listen((state) {
+      if (mounted) {
+        setState(() {
+          _playing = state.isPlaying;
+          _liveBass = state.isPlaying ? state.bass.clamp(0.0, 1.0) : 0;
+          _liveMid = state.isPlaying ? state.mid.clamp(0.0, 1.0) : 0;
+          _liveTreble = state.isPlaying ? state.treble.clamp(0.0, 1.0) : 0;
+          _liveEnergy = state.isPlaying ? state.energy.clamp(0.0, 1.0) : 0;
+        });
+      }
       if (state.audioSessionId > 0 && state.audioSessionId != _sessionId) {
         _attach(state.audioSessionId);
       }
@@ -106,13 +123,23 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
     catch(e){if(mounted)setState(()=>_status='Could not apply EQ: $e');}
   }
   void _choose(String g){setState((){_genre=g;_gains=List<double>.from(_profiles[g]!);});_apply();}
+  double _meter(double level, double phase) {
+    if (!_playing) return 0;
+    final wave = .88 + .12 * (0.5 + 0.5 * math.sin((_meterClock.value * math.pi * 2) + phase));
+    return (level * wave).clamp(0.0, 1.0);
+  }
+  Future<void> _changeVolume(double delta) async {
+    final next = (_volume + delta).clamp(0.0, 1.0).toDouble();
+    setState(() => _volume = next);
+    try { await _player.setVolume(next); } catch (_) {}
+  }
   @override
-  void dispose(){_subscription?.cancel();_outputSubscription?.cancel();super.dispose();}
+  void dispose(){_subscription?.cancel();_outputSubscription?.cancel();_meterClock.dispose();super.dispose();}
 
   @override
   Widget build(BuildContext context)=>Scaffold(
     backgroundColor: const Color(0xFF151A38),
-    appBar: AppBar(backgroundColor: Colors.transparent,foregroundColor:_eqInk,elevation:0,title:const Text('CUBE AI EQ ASSIST',style:TextStyle(fontSize:13,letterSpacing:1.3,fontWeight:FontWeight.w800))),
+    appBar: AppBar(backgroundColor: Colors.transparent,foregroundColor:_eqInk,elevation:0,title:const Text('MMS PRO AUDIO EQ',style:TextStyle(fontSize:13,letterSpacing:1.3,fontWeight:FontWeight.w800))),
     body: SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
       Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xFF524E9B),Color(0xFF252D60)]),border:Border.all(color:Colors.white24)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
@@ -153,6 +180,63 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
           ])),
           Text(_audioOutput?.channelMode ?? '—',
             style: const TextStyle(color: Color(0xFF70D8FF), fontWeight: FontWeight.w900, letterSpacing: 1)),
+        ]),
+      ),
+      const SizedBox(height:16),
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(.06),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(child: Text('LIVE AUDIO ANALYSER',
+              style: TextStyle(color: _eqInk, fontWeight: FontWeight.w800, letterSpacing: 1))),
+            Text(_playing ? 'LIVE' : 'IDLE',
+              style: TextStyle(color: _playing ? const Color(0xFF72F0C1) : _eqMuted,
+                fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+          ]),
+          const SizedBox(height: 15),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            _StereoMeter(label: 'L', level: _meter(_liveEnergy, 0)),
+            const SizedBox(width: 8),
+            _StereoMeter(label: 'R', level: _meter(_liveEnergy, math.pi / 5)),
+            const SizedBox(width: 16),
+            Expanded(child: Column(children: [
+              _LiveBandBar(label: 'BASS', level: _meter(_liveBass, 0), color: const Color(0xFF55C8FF)),
+              const SizedBox(height: 10),
+              _LiveBandBar(label: 'MID', level: _meter(_liveMid, 1.7), color: const Color(0xFFB69AFF)),
+              const SizedBox(height: 10),
+              _LiveBandBar(label: 'TREBLE', level: _meter(_liveTreble, 3.2), color: const Color(0xFFFFA7D5)),
+            ])),
+          ]),
+          const SizedBox(height: 9),
+          const Text('L/R meters follow the live output envelope; separate channel metering depends on device audio-effect support.',
+            style: TextStyle(color: _eqMuted, fontSize: 9, height: 1.4)),
+        ]),
+      ),
+      const SizedBox(height:14),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(color: Colors.white.withOpacity(.055),
+          borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white12)),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('MASTER VOLUME', style: TextStyle(color: _eqInk, fontWeight: FontWeight.w800, letterSpacing: 1, fontSize: 11)),
+            const SizedBox(height: 5),
+            Text('${(_volume * 100).round()}% · drag dial up/down',
+              style: const TextStyle(color: _eqMuted, fontSize: 10)),
+          ])),
+          GestureDetector(
+            onVerticalDragUpdate: (details) => _changeVolume(-details.delta.dy / 180),
+            onTapDown: (details) => _changeVolume(details.localPosition.dy < 44 ? .04 : -.04),
+            child: CustomPaint(
+              size: const Size(86, 86),
+              painter: _VolumeDialPainter(_volume),
+            ),
+          ),
         ]),
       ),
       const SizedBox(height:18),
@@ -214,4 +298,73 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> {
       const Text('Dolby Atmos is a licensed device/platform technology. Mms EQ does not claim Dolby certification or create Atmos channels on unsupported phones.',style:TextStyle(color:_eqMuted,fontSize:10,height:1.5)),
     ])),
   );
+}
+
+class _LiveBandBar extends StatelessWidget {
+  const _LiveBandBar({required this.label, required this.level, required this.color});
+  final String label;
+  final double level;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    SizedBox(width: 48, child: Text(label, style: const TextStyle(
+      color: _eqMuted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .7))),
+    Expanded(child: ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(height: 12, child: Stack(children: [
+        Positioned.fill(child: ColoredBox(color: Colors.white10)),
+        FractionallySizedBox(widthFactor: level, child: DecoratedBox(
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8),
+            boxShadow: [BoxShadow(color: color.withOpacity(.4), blurRadius: 8)]))),
+      ])),
+    )),
+  ]);
+}
+
+class _StereoMeter extends StatelessWidget {
+  const _StereoMeter({required this.label, required this.level});
+  final String label;
+  final double level;
+  @override
+  Widget build(BuildContext context) => SizedBox(width: 20, height: 106, child: Column(children: [
+    Expanded(child: Align(alignment: Alignment.bottomCenter, child: FractionallySizedBox(
+      heightFactor: level, widthFactor: 1, child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          gradient: const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter,
+            colors: [Color(0xFF48D8C8), Color(0xFFB9F18B), Color(0xFFFFC66E)]),
+        ),
+      ),
+    ))),
+    const SizedBox(height: 5),
+    Text(label, style: const TextStyle(color: _eqMuted, fontSize: 9, fontWeight: FontWeight.w900)),
+  ]));
+}
+
+class _VolumeDialPainter extends CustomPainter {
+  _VolumeDialPainter(this.value);
+  final double value;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width * .39;
+    final track = Paint()..style = PaintingStyle.stroke..strokeWidth = 7
+      ..strokeCap = StrokeCap.round..color = Colors.white24;
+    canvas.drawCircle(center, radius, track);
+    final active = Paint()..style = PaintingStyle.stroke..strokeWidth = 7
+      ..strokeCap = StrokeCap.round..color = const Color(0xFF75D9FF);
+    canvas.drawArc(Rect.fromCircle(center: center, radius: radius),
+      math.pi * .75, math.pi * 1.5 * value, false, active);
+    final angle = math.pi * .75 + math.pi * 1.5 * value;
+    final pointer = Offset(center.dx + math.cos(angle) * radius,
+      center.dy + math.sin(angle) * radius);
+    canvas.drawLine(center, pointer, Paint()..color = Colors.white..strokeWidth = 3..strokeCap = StrokeCap.round);
+    canvas.drawCircle(center, 5, Paint()..color = const Color(0xFF75D9FF));
+    final tp = TextPainter(text: const TextSpan(text: 'VOL', style: TextStyle(
+      color: Colors.white70, fontSize: 9, fontWeight: FontWeight.w800)),
+      textDirection: TextDirection.ltr)..layout();
+    tp.paint(canvas, Offset(center.dx - tp.width / 2, size.height - 14));
+  }
+  @override
+  bool shouldRepaint(covariant _VolumeDialPainter oldDelegate) => oldDelegate.value != value;
 }

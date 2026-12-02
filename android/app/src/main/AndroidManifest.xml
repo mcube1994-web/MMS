@@ -36,7 +36,6 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
-        <service android:name=".MmsQuickBubbleService" android:exported="false" />
         <meta-data android:name="flutterEmbedding" android:value="2" />
     </application>
 </manifest>

@@ -138,6 +138,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
           artist: item.artist,
           album: item.album,
           duration: item.duration ?? Duration.zero,
+          artworkUri: item.artworkUrl,
         )).toList(),
         startIndex: index,
       );

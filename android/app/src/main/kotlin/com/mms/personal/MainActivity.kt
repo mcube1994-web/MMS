@@ -21,7 +21,7 @@ class MainActivity : FlutterActivity() {
                         equalizer?.release()
                         equalizer = Equalizer(0, sessionId).apply { enabled = false }
                         val eq = equalizer!!
-                        val bands = (0 until eq.numberOfBands).map { i ->
+                        val bands = (0 until eq.numberOfBands.toInt()).map { i ->
                             val range = eq.getBandFreqRange(i.toShort())
                             mapOf("center" to eq.getCenterFreq(i.toShort()).toInt(), "low" to range[0].toInt(), "high" to range[1].toInt())
                         }

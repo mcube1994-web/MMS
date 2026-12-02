@@ -14,6 +14,7 @@ out vec4 fragColor;
 #define PI 3.14159265359
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p);
 float fbm(vec2 p){
  float value=0.0, amplitude=0.5;
  for(int i=0;i<5;i++){

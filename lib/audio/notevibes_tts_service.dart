@@ -145,6 +145,11 @@ class NotevibesTtsService {
             Map<String, dynamic>.from(row), key);
         if (voice.id.isEmpty) continue;
         if (voice.status != null && voice.status != 'ready') continue;
+        if (voice.locale.isNotEmpty &&
+            voice.locale.toLowerCase() != locale.toLowerCase()) {
+          continue;
+        }
+        if (key == 'cloned' && voice.locale.isEmpty) continue;
         if (gender != null && voice.gender.isNotEmpty &&
             voice.gender != gender.toLowerCase()) {
           continue;

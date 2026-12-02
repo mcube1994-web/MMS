@@ -21,6 +21,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   StreamSubscription<MmsPlaybackState>? _playbackSubscription;
   final _ambience = AudioPlayer();
   Timer? _sleep;
+  DateTime? _sleepDeadline;
   String _language = 'en-US', _sound = 'rain';
   bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false, _femaleVoice = false;
   String _generationStatus = '', _resolvedVoiceName = '';
@@ -41,6 +42,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         if (_speaking != state.isPlaying) setState(() => _speaking = state.isPlaying);
         if (!state.isPlaying && _ambience.playing) _ambience.pause();
       });
+      await _restoreSleepTimer();
       final connected = await _notevibes.hasApiKey();
       if (mounted) setState(() => _ready = connected);
     } catch (_) { if (mounted) setState(() => _ready = false); }
@@ -127,6 +129,13 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     );
     await _playback.setVolume(1);
     if (_ambienceOn) await _ambience.play();
+    final deadline = _sleepDeadline;
+    if (deadline != null) {
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining.inMinutes >= 10) {
+        try { await _playback.setSleepTimer(remaining); } catch (_) {}
+      }
+    }
     if (mounted) setState(() => _speaking = true);
   }
 
@@ -140,21 +149,37 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   void _toast(String message) {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
+  Future<void> _restoreSleepTimer() async {
+    try {
+      final remaining = await _playback.getSleepTimerRemaining();
+      if (remaining == null || remaining.inMilliseconds <= 0) return;
+      _sleepDeadline = DateTime.now().add(remaining);
+      if (mounted) setState(() => _sleepMinutes = (remaining.inSeconds / 60).ceil());
+      _scheduleLocalSleepPause(remaining);
+    } catch (_) {}
+  }
+
+  void _scheduleLocalSleepPause(Duration duration) {
+    _sleep?.cancel();
+    if (duration <= Duration.zero) return;
+    _sleep = Timer(duration, () async {
+      await _pause();
+      try { await _playback.cancelSleepTimer(); } catch (_) {}
+      _sleepDeadline = null;
+      if (mounted) { setState(() => _sleepMinutes = 0); _toast('Night Radio বন্ধ। MMS খোলা থাকবে।'); }
+    });
+  }
+
   Future<void> _setTimer(int minutes) async {
     _sleep?.cancel();
-    setState(() => _sleepMinutes = minutes);
-    if (minutes >= 15) {
+    _sleepDeadline = minutes > 0 ? DateTime.now().add(Duration(minutes: minutes)) : null;
+    if (mounted) setState(() => _sleepMinutes = minutes);
+    if (minutes >= 10) {
       try { await _playback.setSleepTimer(Duration(minutes: minutes)); } catch (_) {}
     } else {
       try { await _playback.cancelSleepTimer(); } catch (_) {}
     }
-    if (minutes > 0) {
-      _sleep = Timer(Duration(minutes: minutes), () async {
-        await _pause();
-        try { await _playback.cancelSleepTimer(); } catch (_) {}
-        if (mounted) { setState(() => _sleepMinutes = 0); _toast('Night Radio বন্ধ। MMS খোলা থাকবে।'); }
-      });
-    }
+    if (minutes > 0) _scheduleLocalSleepPause(Duration(minutes: minutes));
   }
   Future<void> _chooseTimer() async {
     final value = await showModalBottomSheet<int>(context: context,

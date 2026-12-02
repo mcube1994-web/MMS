@@ -2358,18 +2358,17 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 ### Source changes
 - Added lib/audio/notevibes_tts_service.dart for Notevibes neural narration:
   - Uses the documented /api/tts/create and /api/tts/jobs/{jobId} endpoints.
-  - Uses a dry-run estimate before generation and requires explicit in-app confirmation of estimated credits.
-  - Requests a warm, slow, expressive bedtime-radio delivery style; offers Notevibes' Sadachbia male late-night DJ and Aoede female relaxed late-night DJ voice IDs for Bengali, Hindi and English.
-  - Downloads generated MP3 into MMS app-private storage and caches it by title/text/voice so replay does not generate or charge again.
+  - The initial version attempted a dry-run estimate and passed a style prompt; the later API-contract review in Section 58.3 / Section 60 supersedes those assumptions.
+  - Provides live voice-catalogue lookup, voice selection and app-private MP3 caching. Current supported API mode is one selected voice per book.
   - Stores the user's API token with flutter_secure_storage; never hardcodes the credential in source.
-- Updated lib/screens/mms_ebook_reader_screen.dart to remove device flutter_tts from the eBook narration path. It now uses Notevibes-generated speech, language and narrator selection, a credit estimate/approval step, saved-audio replay, and sleep timer that pauses reading/ambience without closing MMS.
+- Updated lib/screens/mms_ebook_reader_screen.dart to remove device flutter_tts from the eBook library narration path. It uses Notevibes-generated speech, language/region and narrator selection, explicit text-upload consent, saved-audio replay, adjustable playback volume/speed and a sleep timer that pauses reading/ambience without closing MMS.
 - Added optional gentle synthetic melody as another Night Radio ambience mode.
 - Added flutter_secure_storage dependency.
 
 ### Account and cost requirements
 - The user supplied the Notevibes Bengali TTS page as the desired voice-quality reference.
 - Notevibes documentation says API key creation requires an active subscription; its current pricing page lists API access on Pro. Free voice preview is not the same as free API generation.
-- The reader asks the user to connect their own Notevibes API key and shows the dry-run credit estimate before generation. No API key was supplied or embedded.
+- The reader asks the user to connect their own Notevibes API key and explicitly approves sending the full book text before creating a paid cloud narration job. The reviewed API does not expose a documented pre-generation balance/quote check; the provider's estimated usage is returned after job creation. No API key was supplied or embedded.
 - API use is direct from the mobile app with encrypted-at-rest local storage. For a production release with stronger secret isolation, proxy requests through a private backend rather than shipping a reusable provider token in a client app.
 
 ### Review / limits
@@ -2459,7 +2458,7 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Crossfade polling starts only while useful, stops when there is no next item or a standby preload fails, and resumes when the queue or repeat/shuffle state changes. The selected duration is persisted in app preferences and restored in Now Playing.
 - Added a bounded 12-item local artwork byte cache for Now Playing.
 - The eBook reader blocks accidental route exit while a paid narration job is being generated; the Notevibes key form now checks the nvb_ prefix and explains that both Read and Write API permissions are needed.
-- The Notevibes voice query now ranks warm bedtime-story voices for audiobook narration, calm energy and slow tempo; if no matching library voice exists, the API catalog is used with Sadachbia (male) or Aoede (female) preferred.
+- The Notevibes voice query now reads the documented locale-specific catalogue and lets the user choose returned voices, with Aoede as the default preferred narrator and Sadachbia available where the provider returns it. It no longer sends undocumented search/style query parameters.
 
 ### 59.2. Verification status
 - Source-level review only. The current dual-player crossfade implementation is still unverified on an actual Android build and handset. In particular, validate MediaSession controller continuity, focus transitions, Bluetooth/headset controls, shared audio-session effects, notification artwork, and queue/seek behavior before release.

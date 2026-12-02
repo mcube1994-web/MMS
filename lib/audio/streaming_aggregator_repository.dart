@@ -68,7 +68,7 @@ class ProviderSearchResult {
 /// StreamingAggregatorRepository federates discovery across independent
 /// catalogs. Audius and Internet Archive items are playable only when the
 /// response provides a valid stream/file and the item's rights metadata permits it.
-/// Tracks shorter than 90 seconds, and tracks without a known duration, are excluded.
+/// Tracks shorter than 120 seconds, and tracks without a known duration, are excluded.
 class StreamingAggregatorRepository {
   StreamingAggregatorRepository({
     http.Client? client,
@@ -278,7 +278,7 @@ class StreamingAggregatorRepository {
   }
 
   static bool _meetsMinimumDuration(Duration? duration) =>
-      duration != null && duration.inSeconds >= 90;
+      duration != null && duration.inSeconds >= 120;
 
   static Duration? _duration(dynamic value) {
     final seconds = num.tryParse(value?.toString() ?? '');

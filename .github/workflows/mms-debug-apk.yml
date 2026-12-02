@@ -1,5 +1,15 @@
 name: MMS Debug APK
 on:
+  push:
+    branches:
+      - feature/todays-debug-apk
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "android/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/mms-debug-apk.yml"
   pull_request:
     branches:
       - main

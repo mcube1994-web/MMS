@@ -52,3 +52,12 @@ Current implementation stage: sentence-aware offline TTS wrapper and reader inte
 - Offer short sleep sessions including 5, 10 and 30 minutes, and stop both narration and ambience at the selected timer end while leaving MMS open.
 - Relaxation and sleep preparation are appropriate goals. Do not claim that audio increases intelligence, develops the brain, strengthens brain power, removes all fatigue or medically restores physical energy. Present binaural-style tones as optional relaxation textures only; do not claim proven brainwave entrainment or therapeutic effects.
 - The currently reviewed Notevibes public TTS API accepts one voice per plain-text job and does not expose character casting or SSML/emotion controls. Do not fake character-specific dialogue voices or claim those API capabilities. Use the live catalogue and preview samples, and clearly disclose any provider limitations.
+
+
+## Free TTS provider decision — 2026-12-02 (latest)
+- Prefer Fish Audio `s2.1-pro-free` as the primary Night Radio neural TTS model because the official API docs currently list it at $0 and the quickstart documents use on a new account without API credit.
+- Pin every request to the exact `s2.1-pro-free` model header. Never silently fall back to a paid model. Surface provider errors including 402.
+- The official free-tier announcement says free access runs through 2026-11-30, while the current quickstart/pricing docs still list the model as free. This conflict means real availability must be confirmed with the user's own API key; do not guarantee permanent free access.
+- The user must provide their own Fish Audio API key inside Night Radio. Store it encrypted on device; never hardcode it or upload it to the repository.
+- Fish Audio says free-tier requests may be retained for model improvement; ask for explicit consent before sending book text and disclose that retention policy.
+- The S2.1 Pro API supports multi-speaker reference ID arrays and speaker markers. MMS currently uses one voice per book; character parsing and multi-speaker routing remain future implementation work.

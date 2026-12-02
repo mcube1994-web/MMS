@@ -978,7 +978,15 @@ class MainActivity : FlutterActivity() {
                         result.error("INVALID_VOLUME", "Volume must be between 0 and 1", null)
                         return
                     }
-                    controller.volume = volume
+                    MmsPlaybackService.setMasterVolume(volume)
+                }
+                "setCrossfadeDuration" -> {
+                    val durationMs = call.argument<Number>("durationMs")?.toLong()
+                    if (durationMs == null || durationMs !in 0L..12_000L) {
+                        result.error("INVALID_CROSSFADE", "Crossfade must be between 0 and 12 seconds", null)
+                        return
+                    }
+                    MmsPlaybackService.setCrossfadeDurationMs(durationMs)
                 }
                 "setSpeed" -> {
                     val speed = call.argument<Number>("speed")?.toFloat()

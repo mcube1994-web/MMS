@@ -531,8 +531,10 @@ class MainActivity : FlutterActivity() {
             AudioDeviceInfo.TYPE_WIRED_HEADSET,
             AudioDeviceInfo.TYPE_USB_HEADSET,
             AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-            AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-        ) } ?: outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLE_HEADSET
+        ) } ?: external.firstOrNull()
+            ?: outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
         if (selected == null) {
             return mapOf("kind" to "unknown", "label" to "Audio output unavailable", "stereo" to false, "channels" to 1)
         }
@@ -540,7 +542,7 @@ class MainActivity : FlutterActivity() {
         val kind = when (type) {
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "wired_headphones"
             AudioDeviceInfo.TYPE_USB_HEADSET -> "usb_headset"
-            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "bluetooth_headphones"
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET -> "bluetooth_headphones"
             AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "bluetooth_call_audio"
             AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "built_in_speaker"
             AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "earpiece"
@@ -553,7 +555,8 @@ class MainActivity : FlutterActivity() {
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
             AudioDeviceInfo.TYPE_WIRED_HEADSET,
             AudioDeviceInfo.TYPE_USB_HEADSET,
-            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> reportedChannels == 0 || reportedChannels >= 2
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLE_HEADSET -> reportedChannels == 0 || reportedChannels >= 2
             else -> reportedChannels >= 2
         }
         val label = when (kind) {

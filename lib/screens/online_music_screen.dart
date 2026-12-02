@@ -87,7 +87,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       if (!mounted || generation != _searchGeneration) return;
       setState(() {
         _loading = false;
-        _error = 'Online search failed: $error';
+        _error = 'Could not search right now. Please try again.';
       });
     }
   }
@@ -122,7 +122,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Playback could not start: $error')));
+        SnackBar(content: const Text('Could not start this track. Try again.')));
     }
   }
 
@@ -142,7 +142,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Offline download unavailable: $error')));
+        content: const Text('Download is unavailable right now. Try again later.')));
     }
   }
 
@@ -198,7 +198,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Could not save this playlist: $error')));
+        content: const Text('Could not save this playlist. Try again.')));
     }
   }
 
@@ -314,13 +314,9 @@ class _ProviderSection extends StatelessWidget {
           Expanded(child: Text(
             provider.provider == 'Audius' ? 'Independent Artists' : 'Open Audio Library',
             style: const TextStyle(color: _musicInk, fontWeight: FontWeight.w800, fontSize: 14))),
-          if (provider.error != null) const Text('Unavailable', style: TextStyle(color: Colors.orangeAccent, fontSize: 10)),
-          if (provider.error == null) Text('${provider.tracks.length} results', style: const TextStyle(color: _musicMuted, fontSize: 10)),
+          if (provider.error != null) const Text('Temporarily unavailable', style: TextStyle(color: _musicMuted, fontSize: 10)),
         ]),
-        if (provider.error != null) Padding(
-          padding: const EdgeInsets.only(top: 5),
-          child: Text(provider.error!, style: const TextStyle(color: _musicMuted, fontSize: 10)),
-        ),
+
         ...provider.tracks.map((track) => Container(
           margin: const EdgeInsets.only(top: 7),
           decoration: BoxDecoration(

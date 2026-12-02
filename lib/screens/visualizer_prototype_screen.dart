@@ -52,6 +52,12 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
   StreamSubscription<MmsPlaybackState>? _audioSubscription;
   double _bass = 0, _mid = 0, _treble = 0, _energy = 0;
   bool _appVisible = true;
+  Offset _touch = const Offset(.5, .5);
+  double _touchStartedAt = 0;
+  double _zoom = 1;
+  double _rotation = 0;
+  double _gestureStartZoom = 1;
+  double _gestureStartRotation = 0;
 
   @override
   void initState() {
@@ -77,6 +83,17 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
     } else {
       _clock.stop();
     }
+  }
+
+  void _setTouch(Offset local, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+    setState(() {
+      _touch = Offset(
+        (local.dx / size.width).clamp(0.0, 1.0),
+        (local.dy / size.height).clamp(0.0, 1.0),
+      );
+      _touchStartedAt = _clock.value * 24;
+    });
   }
 
   @override
@@ -119,18 +136,42 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
           side: BorderSide(color: _world == i ? const Color(0xFFBDA8FF) : Colors.white12),
         ),
       )),
-      Expanded(child: AnimatedBuilder(
-        animation: _clock,
-        builder: (context, _) {
-          final phase = _reducedMotion ? 0.0 : _clock.value;
-          final bass = _bass * _intensity;
-          final mid = _mid * _intensity;
-          final treble = _treble * _intensity;
-          return _program == null ? const Center(child: CircularProgressIndicator(color: Color(0xFFBDA8FF)))
-            : CustomPaint(painter: _ShaderPainter(program: _program!, time: phase * 24,
-              bass: bass, mid: mid, treble: treble, energy: _energy * _intensity, world: _world), child: const SizedBox.expand());
-        },
-      )),
+      Expanded(child: LayoutBuilder(builder: (context, constraints) {
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onScaleStart: (details) {
+            _gestureStartZoom = _zoom;
+            _gestureStartRotation = _rotation;
+            _setTouch(details.localFocalPoint, constraints.biggest);
+          },
+          onScaleUpdate: (details) {
+            _zoom = (_gestureStartZoom * details.scale).clamp(.72, 2.4);
+            _rotation = _gestureStartRotation + details.rotation;
+            _setTouch(details.localFocalPoint, constraints.biggest);
+          },
+          onTapDown: (details) => _setTouch(details.localPosition, constraints.biggest),
+          child: AnimatedBuilder(
+            animation: _clock,
+            builder: (context, _) {
+              final phase = _reducedMotion ? 0.0 : _clock.value;
+              final time = phase * 24;
+              final ripple = (_touchStartedAt == 0 ? 0.0 : (1 - (time - _touchStartedAt) / 2.4)).clamp(0.0, 1.0);
+              return _program == null
+                ? const Center(child: CircularProgressIndicator(color: Color(0xFFBDA8FF)))
+                : CustomPaint(
+                    painter: _ShaderPainter(
+                      program: _program!, time: time,
+                      bass: _bass * _intensity, mid: _mid * _intensity,
+                      treble: _treble * _intensity, energy: _energy * _intensity,
+                      world: _world, touch: _touch, touchStrength: ripple,
+                      zoom: _zoom, rotation: _rotation,
+                    ),
+                    child: const SizedBox.expand(),
+                  );
+            },
+          ),
+        );
+      })),
       Padding(padding: const EdgeInsets.fromLTRB(22, 12, 22, 18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(_worlds[_world], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
         Row(children: [
@@ -149,17 +190,23 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
               _clock.repeat();
             }
           })),
-        const Text('LIVE PLAYBACK FFT · PLAY A CUBE TRACK',
-          style: TextStyle(color: Colors.orangeAccent, fontSize: 9, letterSpacing: 1.0)),
+        const Text('LIVE AUDIO REACTIVE  ·  DRAG TO MOVE  ·  PINCH TO ZOOM',
+          style: TextStyle(color: Color(0xFF8FEAFF), fontSize: 9, letterSpacing: 1.0)),
       ])),
     ])),
   );
 }
 
 class _ShaderPainter extends CustomPainter {
-  const _ShaderPainter({required this.program, required this.time, required this.bass, required this.mid, required this.treble, required this.energy, required this.world});
+  const _ShaderPainter({
+    required this.program, required this.time, required this.bass,
+    required this.mid, required this.treble, required this.energy,
+    required this.world, required this.touch, required this.touchStrength,
+    required this.zoom, required this.rotation,
+  });
   final ui.FragmentProgram program;
-  final double time, bass, mid, treble, energy;
+  final double time, bass, mid, treble, energy, touchStrength, zoom, rotation;
+  final Offset touch;
   final int world;
   @override
   void paint(Canvas canvas, Size size) {
@@ -167,11 +214,17 @@ class _ShaderPainter extends CustomPainter {
     shader
       ..setFloat(0, size.width)..setFloat(1, size.height)..setFloat(2, time)
       ..setFloat(3, bass)..setFloat(4, mid)..setFloat(5, treble)
-      ..setFloat(6, energy)..setFloat(7, world.toDouble());
+      ..setFloat(6, energy)..setFloat(7, world.toDouble())
+      ..setFloat(8, touch.dx)..setFloat(9, touch.dy)
+      ..setFloat(10, touchStrength)..setFloat(11, zoom)
+      ..setFloat(12, rotation);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
     shader.dispose();
   }
   @override
   bool shouldRepaint(covariant _ShaderPainter old) =>
-    old.time != time || old.bass != bass || old.mid != mid || old.treble != treble || old.energy != energy || old.world != world;
+    old.time != time || old.bass != bass || old.mid != mid ||
+    old.treble != treble || old.energy != energy || old.world != world ||
+    old.touch != touch || old.touchStrength != touchStrength ||
+    old.zoom != zoom || old.rotation != rotation;
 }

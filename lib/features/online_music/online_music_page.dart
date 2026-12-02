@@ -198,9 +198,22 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
     )).toList());
   }
 
+  void _openFullScreen() {
+    if (_current == null) return;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => FullScreenRadioView(
+        initialTrack: _current!,
+        queue: _queue,
+        player: _player,
+      ),
+    ));
+  }
+
   Widget _miniPlayer() {
     if (_current == null) return const SizedBox.shrink();
-    return Container(
+    return GestureDetector(
+      onTap: _openFullScreen,
+      child: Container(
       margin: const EdgeInsets.fromLTRB(10, 0, 10, 5),
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
       decoration: BoxDecoration(color: const Color(0xFF24282B), borderRadius: BorderRadius.circular(9)),
@@ -217,7 +230,7 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
         IconButton(onPressed: _togglePlayback, icon: Icon(_playing ? Icons.pause : Icons.play_arrow, size: 29)),
         IconButton(onPressed: _player.seekToNext, icon: const Icon(Icons.skip_next, size: 25)),
       ]),
-    );
+    ));
   }
 
   @override
@@ -288,5 +301,168 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
         ],
       ),
     );
+  }
+}
+
+
+class FullScreenRadioView extends StatefulWidget {
+  const FullScreenRadioView({
+    super.key,
+    required this.initialTrack,
+    required this.queue,
+    required this.player,
+  });
+
+  final OnlineTrack initialTrack;
+  final List<OnlineTrack> queue;
+  final AudioPlayer player;
+
+  @override
+  State<FullScreenRadioView> createState() => _FullScreenRadioViewState();
+}
+
+class _FullScreenRadioViewState extends State<FullScreenRadioView> {
+  late OnlineTrack _track;
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _track = widget.initialTrack;
+    _playing = widget.player.playing;
+    widget.player.playerStateStream.listen((s) {
+      if (mounted) setState(() => _playing = s.playing);
+    });
+    widget.player.currentIndexStream.listen((i) {
+      if (!mounted || i == null || i < 0 || i >= widget.queue.length) return;
+      setState(() => _track = widget.queue[i]);
+    });
+  }
+
+  Widget _cover({bool blurred = false}) {
+    if (_track.artworkUrl.isEmpty) {
+      return Container(color: const Color(0xFF101820),
+        child: const Center(child: Icon(Icons.graphic_eq, size: 100, color: Colors.white24)));
+    }
+    return Image.network(
+      _track.artworkUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => Container(color: const Color(0xFF101820)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(fit: StackFit.expand, children: [
+        Positioned.fill(child: _cover()),
+        Positioned.fill(child: Container(color: const Color(0x99000000))),
+        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+            colors: [Colors.black.withValues(alpha: .15), Colors.black.withValues(alpha: .28), Colors.black.withValues(alpha: .92)]),
+        ))),
+        SafeArea(child: Stack(children: [
+          Positioned(
+            top: 8, left: 14, right: 14,
+            child: Row(children: [
+              IconButton(onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 32)),
+              const Expanded(child: Text('NOW PLAYING', textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 10, letterSpacing: 2.5, fontWeight: FontWeight.w800, color: Colors.white70))),
+              IconButton(onPressed: () {}, icon: const Icon(Icons.more_vert, color: Colors.white)),
+            ]),
+          ),
+          DraggableScrollableSheet(
+            initialChildSize: .25,
+            minChildSize: .19,
+            maxChildSize: .78,
+            snap: true,
+            snapSizes: const [.25, .78],
+            builder: (context, scrollController) => Container(
+              decoration: BoxDecoration(
+                color: const Color(0xF20A0D11),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+                border: Border.all(color: const Color(0x44FFFFFF)),
+              ),
+              child: ListView(
+                controller: scrollController,
+                padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
+                children: [
+                  Center(child: Container(width: 42, height: 4,
+                    decoration: BoxDecoration(color: Colors.white54, borderRadius: BorderRadius.circular(9)))),
+                  const SizedBox(height: 22),
+                  Text(_track.title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 5),
+                  Text(_track.artist, textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 13, color: Colors.white60)),
+                  const SizedBox(height: 23),
+                  StreamBuilder<Duration>(
+                    stream: widget.player.positionStream,
+                    builder: (context, snapshot) {
+                      final duration = widget.player.duration ?? Duration.zero;
+                      final position = snapshot.data ?? Duration.zero;
+                      final max = duration.inMilliseconds.toDouble().clamp(1, double.infinity);
+                      return Column(children: [
+                        Slider(
+                          value: position.inMilliseconds.toDouble().clamp(0, max),
+                          max: max,
+                          activeColor: _gold,
+                          inactiveColor: Colors.white24,
+                          onChanged: (v) => widget.player.seek(Duration(milliseconds: v.round())),
+                        ),
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          Text(_time(position), style: const TextStyle(fontSize: 10, color: Colors.white54)),
+                          Text(_time(duration), style: const TextStyle(fontSize: 10, color: Colors.white54)),
+                        ]),
+                      ]);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                    IconButton(onPressed: widget.player.seekToPrevious,
+                      icon: const Icon(Icons.skip_previous_rounded, size: 34, color: Colors.white)),
+                    IconButton(
+                      onPressed: () => _playing ? widget.player.pause() : widget.player.play(),
+                      icon: Icon(_playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
+                        size: 66, color: _gold),
+                    ),
+                    IconButton(onPressed: widget.player.seekToNext,
+                      icon: const Icon(Icons.skip_next_rounded, size: 34, color: Colors.white)),
+                  ]),
+                  const SizedBox(height: 24),
+                  const Divider(color: Colors.white12),
+                  const SizedBox(height: 8),
+                  const Text('UP NEXT', style: TextStyle(fontSize: 10, letterSpacing: 2, color: Colors.white54, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 10),
+                  ...widget.queue.map((song) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: ClipRRect(borderRadius: BorderRadius.circular(6),
+                      child: song.artworkUrl.isEmpty
+                        ? const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note))
+                        : Image.network(song.artworkUrl, width: 44, height: 44, fit: BoxFit.cover)),
+                    title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12)),
+                    subtitle: Text(song.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10, color: Colors.white54)),
+                    onTap: () async {
+                      final i = widget.queue.indexWhere((x) => x.id == song.id);
+                      if (i >= 0) await widget.player.seek(Duration.zero, index: i);
+                    },
+                  )),
+                ],
+              ),
+            ),
+          ),
+        ])),
+      ]),
+    );
+  }
+
+  String _time(Duration value) {
+    final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
   }
 }

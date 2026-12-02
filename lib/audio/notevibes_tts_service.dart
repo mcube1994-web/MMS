@@ -90,7 +90,7 @@ class NotevibesTtsService {
     final key = value.trim();
     if (!key.startsWith('nvb_') ||
         key.length < 12 ||
-        key.contains(RegExp(r'\\s'))) {
+        key.contains(RegExp(r'\s'))) {
       throw const FormatException('Enter a valid Notevibes API key.');
     }
     await _secure.write(key: _keyName, value: key);
@@ -263,7 +263,6 @@ class NotevibesTtsService {
     required String title,
     required String text,
     required String voice,
-    required String language,
     void Function(String status)? onStatus,
     void Function(int credits)? onEstimatedCredits,
   }) async {

@@ -44,7 +44,12 @@ class AggregatedTrack {
           uri.path.endsWith('/stream'),
       'Internet Archive' => uri.host == 'archive.org' &&
           uri.path.startsWith('/download/') &&
-          RegExp(r'\\.(mp3|ogg|flac|m4a)
+          (uri.path.toLowerCase().endsWith('.mp3') ||
+              uri.path.toLowerCase().endsWith('.ogg') ||
+              uri.path.toLowerCase().endsWith('.flac') ||
+              uri.path.toLowerCase().endsWith('.m4a')),
+      _ => false,
+    };
   }
 }
 

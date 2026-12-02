@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../audio/mms_playback_bridge.dart';
@@ -17,11 +18,12 @@ class MmsVoiceAssistantScreen extends StatefulWidget {
 
 class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
   final stt.SpeechToText _speech = stt.SpeechToText();
+  final FlutterTts _tts = FlutterTts();
   final MmsPlaybackBridge _player = MmsPlaybackBridge();
   bool _available = false;
   bool _listening = false;
   String _heard = '';
-  String _message = 'Tap the microphone and say a command.';
+  String _message = 'Tap the microphone, say “Hey Joy”, then give a command. Direct push-to-talk also works.';
   List<stt.LocaleName> _locales = const [];
   String? _localeId;
 
@@ -89,10 +91,51 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
         if (result.finalResult) {
           setState(() => _listening = false);
           _speech.stop();
-          _runCommand(result.recognizedWords);
+          _handleFinalSpeech(result.recognizedWords);
         }
       },
     );
+  }
+
+  Future<void> _handleFinalSpeech(String raw) async {
+    final normalized = raw.toLowerCase();
+    final wakeAt = normalized.indexOf('hey joy');
+    final bengaliWakeAt = normalized.indexOf('হে জয়');
+    final wakeIndex = wakeAt >= 0 ? wakeAt : bengaliWakeAt;
+    if (wakeIndex >= 0) {
+      final wakeLength = wakeAt >= 0 ? 7 : 'হে জয়'.length;
+      final command = raw.substring(wakeIndex + wakeLength).replaceFirst(RegExp(r'^[,.:;\\s]+'), '').trim();
+      if (mounted) setState(() => _message = 'Yes bro.');
+      try {
+        await _tts.awaitSpeakCompletion(true);
+        await _tts.speak('Yes bro.');
+      } catch (_) {}
+      if (command.isNotEmpty) {
+        await _runCommand(command);
+      } else {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        if (mounted && _available) {
+          setState(() { _heard = ''; _message = 'Yes bro. I’m listening for your command.'; _listening = true; });
+          await _speech.listen(
+            listenFor: const Duration(seconds: 12),
+            pauseFor: const Duration(seconds: 3),
+            localeId: _localeId,
+            onResult: (result) {
+              if (!mounted) return;
+              setState(() => _heard = result.recognizedWords);
+              if (result.finalResult) {
+                setState(() => _listening = false);
+                _speech.stop();
+                _runCommand(result.recognizedWords);
+              }
+            },
+          );
+        }
+      }
+      return;
+    }
+    // Manual push-to-talk remains the fallback when the user does not use a wake phrase.
+    await _runCommand(raw);
   }
 
   Future<void> _runCommand(String raw) async {
@@ -156,6 +199,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
   @override
   void dispose() {
     _speech.stop();
+    _tts.stop();
     super.dispose();
   }
 
@@ -238,7 +282,8 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
           color: Color(0xFFDCE0FF), fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         ...const [
-          ('Play a song', '“Play [song name]”'),
+          ('Wake Joy', '“Hey Joy” → Joy replies exactly “Yes bro.”'),
+          ('Play a song', '“Play [song name]” or “Hey Joy, play [song name]”'),
           ('Playback', '“Pause”, “Resume”, “Next song”, “Previous song”'),
           ('Open a section', '“Open movies”, “Open anime”, “Open visualizer”'),
           ('Audio tools', '“Open equalizer”, “Open sound environment”'),
@@ -255,7 +300,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
         )),
         const SizedBox(height: 8),
         const Text(
-          'This is push-to-talk voice control, not an always-listening wake word. Background and lock-screen playback controls are provided by Android MediaSession; voice capture while the phone is locked is not enabled.',
+          'Wake phrase recognition is available while this screen is actively listening. This build does not keep an always-on microphone active in the background or while the phone is locked. Background playback controls are provided by Android MediaSession.',
           style: TextStyle(color: Color(0xFFDCE0FF), fontSize: 10, height: 1.5)),
       ],
     )),

@@ -381,7 +381,7 @@ class _ProviderSection extends StatelessWidget {
             title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _musicInk, fontSize: 12, fontWeight: FontWeight.w700)),
             subtitle: Text(
-              '${track.artist} · ${_durationLabel(track.duration)}${track.isPlayable ? ' · Open licence' : ' · Information only'}',
+              '${track.artist}${track.isPlayable ? ' · Open licence' : ' · Information only'}',
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _musicMuted, fontSize: 10)),
             trailing: track.isPlayable

@@ -59,8 +59,15 @@ class FishAudioTtsService {
   }
 
   String _cacheKey(String title, String text, String voice, String locale) {
-    final bytes = utf8.encode('$model|$locale|$voice|$title|$text');
-    return base64Url.encode(bytes).replaceAll('=', '').substring(0, 48);
+    final source = utf8.encode('$model|$locale|$voice|$title|$text');
+    var a = 0x811c9dc5;
+    var b = 0x9e3779b9;
+    for (final byte in source) {
+      a = ((a ^ byte) * 0x01000193) & 0xffffffff;
+      b = ((b ^ byte) * 0x85ebca6b) & 0xffffffff;
+    }
+    return a.toRadixString(16).padLeft(8, '0') +
+        b.toRadixString(16).padLeft(8, '0');
   }
 
   Future<File?> cachedNarration({
@@ -94,18 +101,20 @@ class FishAudioTtsService {
         .split(RegExp(r'\\n{2,}'))
         .map((part) => part.trim())
         .where((part) => part.isNotEmpty)) {
-      final units = paragraph.split(RegExp(r'(?<=[.!?।॥…])\\s+'));
-      for (final unit in units) {
-        if (utf8.encode(unit).length > maxChunkBytes) {
+      final sentences = paragraph
+          .split(RegExp(r'(?<=[.!?।॥…])\\s+'))
+          .where((part) => part.trim().isNotEmpty);
+      for (final sentence in sentences) {
+        if (utf8.encode(sentence).length > maxChunkBytes) {
           flush();
           var piece = '';
-          for (final word in unit.split(RegExp(r'\\s+'))) {
+          for (final word in sentence.split(RegExp(r'\\s+'))) {
             if (utf8.encode(word).length > maxChunkBytes) {
               throw const FormatException('A single text token is too long to narrate.');
             }
             final candidate = piece.isEmpty ? word : '$piece $word';
             if (utf8.encode(candidate).length > maxChunkBytes) {
-              chunks.add(piece);
+              if (piece.isNotEmpty) chunks.add(piece);
               piece = word;
             } else {
               piece = candidate;
@@ -114,15 +123,23 @@ class FishAudioTtsService {
           if (piece.isNotEmpty) chunks.add(piece);
           continue;
         }
-        final candidate = current.isEmpty ? unit : '$current $unit';
+        final separator = current.isEmpty ? '' : ' ';
+        final candidate = '$current$separator$sentence';
         if (utf8.encode(candidate).length > maxChunkBytes) {
           flush();
-          current = unit;
+          current = sentence;
         } else {
           current = candidate;
         }
       }
-      if (current.isNotEmpty) current += '\\n\\n';
+      if (current.isNotEmpty) {
+        final withParagraphBreak = '$current\\n\\n';
+        if (utf8.encode(withParagraphBreak).length <= maxChunkBytes) {
+          current = withParagraphBreak;
+        } else {
+          flush();
+        }
+      }
     }
     flush();
     if (chunks.length > 500) {

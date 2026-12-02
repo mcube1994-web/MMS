@@ -132,19 +132,20 @@ class NotevibesTtsService {
     return await file.exists() ? file : null;
   }
 
-  String _styleFor(String voice) {
-    final language = voice.startsWith('bn') ? 'Bangladeshi Bengali'
-        : (voice.startsWith('hi') ? 'natural Hindi' : 'natural English');
+  String _styleFor(String languageCode) {
+    final language = languageCode == 'bn' ? 'Bangladeshi Bengali'
+        : (languageCode == 'hi' ? 'natural Hindi' : 'natural English');
     return 'Warm late-night radio narrator; $language storytelling, gentle emotion, clear diction, slow unhurried pacing, soft sentence pauses. Preserve every original word.';
   }
 
   Future<NotevibesQuote> estimate({
-    required String title, required String text, required String voice,
+    required String title, required String text, required String voice, required String language,
   }) async {
     final token = await _token();
+    if (utf8.encode(text).length > 1047552) throw const FormatException('This book is too large for one Notevibes narration job. Split it into smaller sections first.');
     final response = await _client.post(_base.resolve('create'),
       headers: _headers(token),
-      body: jsonEncode(_body(title: title, text: text, voice: voice, style: _styleFor(voice), dryRun: true)),
+      body: jsonEncode(_body(title: title, text: text, voice: voice, style: _styleFor(language), dryRun: true)),
     ).timeout(const Duration(seconds: 30));
     final json = _decode(response);
     if (response.statusCode != 200) throw HttpException(json['error']?.toString() ?? 'Could not estimate Notevibes narration cost.');
@@ -156,11 +157,12 @@ class NotevibesTtsService {
   }
 
   Future<NotevibesNarration> generate({
-    required String title, required String text, required String voice,
+    required String title, required String text, required String voice, required String language,
     void Function(String status)? onStatus,
   }) async {
     final token = await _token();
-    final requestBody = _body(title: title, text: text, voice: voice, style: _styleFor(voice));
+    if (utf8.encode(text).length > 1047552) throw const FormatException('This book is too large for one Notevibes narration job. Split it into smaller sections first.');
+    final requestBody = _body(title: title, text: text, voice: voice, style: _styleFor(language));
     final key = 'mms-${_stableHash('$title|$voice|$text')}';
     final created = await _client.post(_base.resolve('create'),
       headers: {..._headers(token), 'Idempotency-Key': key},

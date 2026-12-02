@@ -57,3 +57,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Coordinate media session, notifications, audio focus, lifecycle and resource cleanup. Pause global animated wallpaper rendering while an opaque video player covers it to avoid GPU competition; resume smoothly on exit.
 - This is a premium differentiation goal, not a factual claim that no competitor has these features or permission to copy proprietary UI/code/assets. Respect All Site Hub terms, rights and playback protections; no scraping, stream extraction, DRM/paywall bypass or unauthorized downloads.
 - Full specification and acceptance criteria are in Section 47 of the canonical master. Status remains SPECIFIED until implementation/tests/device evidence. The no-code-execution instruction remains active.
+
+
+## Visualizer implementation update (2026-12-02)
+- First source slice added six procedural audio-reactive worlds and Android playback-session FFT capture on `feature/todays-debug-apk`.
+- This is not the complete 30-scene requirement and is not yet tested or device verified. See Section 24 of the canonical master for exact status and remaining work.
+- The no-code-execution restriction remains active; no tests/builds/CI should be run without explicit authorization.

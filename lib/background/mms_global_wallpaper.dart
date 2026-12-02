@@ -6,14 +6,21 @@ import 'scenic_gif_manifest.dart';
 import 'scenic_weather_provider.dart';
 import '../widgets/video_live_background.dart';
 
+/// Bump after a user changes their saved weather location.
+final ValueNotifier<int> mmsWallpaperRefresh = ValueNotifier<int>(0);
+
 /// One app-wide, lifecycle-aware wallpaper instance behind the route stack.
 class MmsGlobalWallpaper extends StatelessWidget {
   const MmsGlobalWallpaper({super.key});
 
   @override
-  Widget build(BuildContext context) => VideoLiveBackground(
-    gifCatalog: scenicGifCatalogFromManifest(scenicGifManifest),
-    weatherLoader: _loadSelectedScenicWeather,
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: mmsWallpaperRefresh,
+    builder: (context, revision, _) => VideoLiveBackground(
+      key: ValueKey<int>(revision),
+      gifCatalog: scenicGifCatalogFromManifest(scenicGifManifest),
+      weatherLoader: _loadSelectedScenicWeather,
+    ),
   );
 }
 

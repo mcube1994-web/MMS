@@ -259,6 +259,139 @@ class NotevibesTtsService {
         'voice': voice,
       };
 
+  List<String> _splitLongParagraph(String paragraph, int maxBytes) {
+    final sentences = paragraph
+        .split(RegExp(r'(?<=[.!?।॥…])\\s+'))
+        .where((part) => part.trim().isNotEmpty)
+        .toList();
+    final result = <String>[];
+    var current = '';
+
+    void flush() {
+      if (current.trim().isNotEmpty) result.add(current.trim());
+      current = '';
+    }
+
+    for (final sentence in sentences) {
+      if (utf8.encode(sentence).length > maxBytes) {
+        flush();
+        for (final word in sentence.split(RegExp(r'\\s+'))) {
+          if (utf8.encode(word).length > maxBytes) {
+            throw const FormatException(
+              'A single unbroken text token is too large to narrate safely.',
+            );
+          }
+          final candidate = current.isEmpty ? word : '$current $word';
+          if (utf8.encode(candidate).length > maxBytes) {
+            flush();
+            current = word;
+          } else {
+            current = candidate;
+          }
+        }
+        flush();
+        continue;
+      }
+
+      final candidate = current.isEmpty ? sentence : '$current $sentence';
+      if (utf8.encode(candidate).length > maxBytes) {
+        flush();
+        current = sentence;
+      } else {
+        current = candidate;
+      }
+    }
+    flush();
+    return result;
+  }
+
+  List<String> splitBookText(String text) {
+    const maxChunkBytes = 900000;
+    final normalized = text.replaceAll(RegExp(r'\\r\\n?'), '\\n').trim();
+    if (normalized.isEmpty) {
+      throw const FormatException('There is no readable text to narrate.');
+    }
+
+    final chunks = <String>[];
+    var current = '';
+
+    void flush() {
+      if (current.trim().isNotEmpty) chunks.add(current.trim());
+      current = '';
+    }
+
+    for (final paragraph in normalized
+        .split(RegExp(r'\\n{2,}'))
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)) {
+      if (utf8.encode(paragraph).length > maxChunkBytes) {
+        flush();
+        chunks.addAll(_splitLongParagraph(paragraph, maxChunkBytes));
+        continue;
+      }
+      final candidate = current.isEmpty ? paragraph : '$current\\n\\n$paragraph';
+      if (utf8.encode(candidate).length > maxChunkBytes) {
+        flush();
+        current = paragraph;
+      } else {
+        current = candidate;
+      }
+    }
+    flush();
+    if (chunks.length > 500) {
+      throw const FormatException(
+        'This book needs more than 500 narration parts. Split it into smaller volumes first.',
+      );
+    }
+    return chunks;
+  }
+
+  Future<List<NotevibesNarration>> generateBook({
+    required String title,
+    required String text,
+    required String voice,
+    void Function(int part, int total)? onPartProgress,
+    void Function(String status)? onStatus,
+    void Function(int cumulativeCredits)? onEstimatedCredits,
+  }) async {
+    final chunks = splitBookText(text);
+    final narrations = <NotevibesNarration>[];
+    var estimatedTotal = 0;
+
+    for (var index = 0; index < chunks.length; index++) {
+      final partTitle = '$title · Part ${index + 1}';
+      final partText = chunks[index];
+      onPartProgress?.call(index + 1, chunks.length);
+
+      final cached = await cachedNarration(
+        title: partTitle,
+        text: partText,
+        voice: voice,
+      );
+      if (cached != null) {
+        narrations.add(NotevibesNarration(
+          file: cached,
+          credits: 0,
+          durationSeconds: 0,
+        ));
+        continue;
+      }
+
+      final narration = await generate(
+        title: partTitle,
+        text: partText,
+        voice: voice,
+        onStatus: (status) => onStatus?.call(status),
+        onEstimatedCredits: (credits) {
+          estimatedTotal += credits;
+          onEstimatedCredits?.call(estimatedTotal);
+        },
+      );
+      narrations.add(narration);
+    }
+    return narrations;
+  }
+
   Future<NotevibesNarration> generate({
     required String title,
     required String text,

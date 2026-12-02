@@ -2843,3 +2843,39 @@ This section records the latest actual user/assistant exchange in a conversation
 - No application source code was changed. No tests/build/CI/device verification were run.
 
 **Status:** PROCESS REQUIREMENT SPECIFIED AND DOCUMENTED. Actual future compliance depends on each chat/agent performing the repository update during each MMS-related exchange; this is not an autonomous background sync service.
+
+
+## 77. User instruction — continue until the entire MMS coding is complete (2026-12-02)
+
+**User's exact message:**
+> “Puro coading ses kore dao”
+
+**Meaning/decision:**
+- The user is directing the assistant to finish all remaining MMS application coding, not to stop after documenting requirements or updating handover files.
+- Continue from the actual repository state and implement the full agreed scope feature by feature. Do not ask the user to repeat requirements already in the master.
+- This is a broad project-level instruction, not evidence that implementation is already complete. Keep the existing execution restriction: source edits/commits are allowed; do not run app code, formatter, analyzer, tests, Gradle/Flutter builds, APK/AAB builds or CI until the user explicitly authorizes execution. The user's final Debug APK instruction remains: only after all implementation and final verification.
+- The user expects progress to be real source changes, not a plan-only response. Continue with independently implementable work while clearly recording genuine external/device/credential blockers.
+
+### Work performed in response to this instruction
+- Reviewed current START_HERE and the complete canonical master before editing. Confirmed branch migration/mms-native-app-port.
+- Inspected current Hey Joy screen, wallpaper renderer/catalogue, Online Music screen, streaming aggregator and playback bridge.
+- Found defense-in-depth gap in lib/screens/online_music_screen.dart: provider search and persisted collection parsing enforced the 120-second floor, but the final player queue assembled all isPlayable search results without rechecking known duration; several saved actions also relied on upstream filtering.
+- Updated lib/screens/online_music_screen.dart:
+  - Added an exact duration.inMilliseconds >= 120000 guard requiring non-null duration.
+  - Revalidated persisted tracks with the same exact millisecond rule.
+  - Guarded Favorites and Recently Played writes.
+  - Guarded playback selection and filtered every queue item by playable URL plus known duration >=120,000 ms.
+  - Guarded offline download and playlist-add actions.
+  - Rejected an invalid selected track rather than inserting it into the queue.
+- Source commit: 77b2d6c23b57c61d688e2cacce114f599f322e15.
+- Status: SOURCE IMPLEMENTED / COMMITTED; NOT formatted, analyzed, tested, built or device-verified. No code execution was performed.
+
+### Important inspected blockers/status reaffirmed
+- Hey Joy: lib/screens/voice_assistant_screen.dart still uses a visible microphone button and short speech_to_text sessions. No genuine offline wake-word engine or microphone foreground service is integrated. This remains a real implementation dependency; do not misrepresent as always-on.
+- Live Wallpaper: lib/background/scenic_gif_manifest.dart remains empty; lib/widgets/video_live_background.dart already preloads the selected GIF and uses a 900ms AnimatedSwitcher when an actual manifest asset exists, with a procedural painter fallback. No real licensed GIF catalogue has been committed yet.
+- No tests/analyzer/formatter/build/device checks were run, consistent with the current explicit no-execution restriction.
+
+### Next work
+- Continue auditing/implementing remaining Online Music persistence/queue entry points, eBook catalogue/narration, internal movie playback where legally supported, permissions and Android services, wallpaper assets/scene handling, and the other feature requirements in the master.
+- Resolve external/licensing/API/device blockers honestly; do not invent credentials or assets.
+- Final app completion and final Debug APK remain pending.

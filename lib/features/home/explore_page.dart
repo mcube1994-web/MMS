@@ -4,6 +4,7 @@ import '../offline_music/offline_music_page.dart';
 import '../weather/live_weather_backdrop.dart';
 import '../assistant/hey_joy_button.dart';
 import '../equalizer/equalizer_page.dart';
+import '../visualizer/visualizer_page.dart';
 
 class ExplorePage extends StatelessWidget {
   const ExplorePage({super.key});
@@ -20,7 +21,7 @@ class ExplorePage extends StatelessWidget {
       _ExploreItem('Online Music', 'Discover songs and artists online', Icons.language_rounded, const Color(0xFF8BD5F5), const OnlineMusicPage()),
       _ExploreItem('Offline Music', 'Play music stored on this device', Icons.library_music_rounded, const Color(0xFFD7B6FF), const OfflineMusicPage()),
       _ExploreItem('E-books', 'Read and continue your books', Icons.menu_book_rounded, const Color(0xFFE7CB93)),
-      _ExploreItem('Visualization', 'Explore audio-reactive visual worlds', Icons.blur_circular_rounded, const Color(0xFF8BC8FF)),
+      _ExploreItem('Visualization', 'Explore live audio-reactive worlds', Icons.blur_circular_rounded, const Color(0xFF8BC8FF), const VisualizerPage()),
       _ExploreItem('EQ', 'Real audio equalizer controls', Icons.equalizer_rounded, const Color(0xFFB8A5FF), const EqualizerPage()),
       _ExploreItem('Offline Movies', 'Watch videos stored on your device', Icons.movie_creation_outlined, const Color(0xFFE7B88C)),
       _ExploreItem('Online Movies', 'Explore online movie sources', Icons.live_tv_rounded, const Color(0xFF8BD9C2)),

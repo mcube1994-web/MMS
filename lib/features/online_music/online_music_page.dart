@@ -3,6 +3,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:mms/features/online_music/itunes_catalog.dart';
 import 'package:mms/features/equalizer/equalizer_page.dart';
 import 'package:mms/features/assistant/hey_joy_button.dart';
+import 'package:mms/features/visualizer/visualizer_page.dart';
 
 const _black = Color(0xFF050505);
 const _blue = Color(0xFF9ADFFF);
@@ -275,6 +276,7 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
             const SizedBox(width: 5),
             const Expanded(child: Text('Music', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -.5))),
             IconButton(onPressed: () { final id = _player.androidAudioSessionId; Navigator.of(context).push(MaterialPageRoute(builder: (_) => EqualizerPage(audioSessionId: id))); }, tooltip: '10-Band EQ', icon: const Icon(Icons.equalizer_rounded)),
+            IconButton(onPressed: () { final id = _player.androidAudioSessionId; Navigator.of(context).push(MaterialPageRoute(builder: (_) => VisualizerPage(audioSessionId: id))); }, tooltip: 'Visualizer', icon: const Icon(Icons.blur_circular_rounded)),
             IconButton(onPressed: _loadDiscovery, icon: const Icon(Icons.refresh_rounded)),
             const CircleAvatar(radius: 15, backgroundColor: Color(0xFF35414A), child: Icon(Icons.person, size: 18)),
           ]),

@@ -40,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    tab = widget.initialTab.clamp(0, 2);
+    tab = widget.initialTab.clamp(0, 2).toInt();
   }
   int libraryInitialTab = 1;
   final search = TextEditingController();

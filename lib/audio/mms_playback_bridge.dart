@@ -23,6 +23,7 @@ class MmsPlaybackState {
     required this.playbackState,
     required this.title,
     required this.artist,
+    this.artworkUri,
     required this.position,
     required this.duration,
     required this.currentIndex,
@@ -40,6 +41,7 @@ class MmsPlaybackState {
   final int playbackState;
   final String title;
   final String artist;
+  final String? artworkUri;
   final Duration position;
   final Duration duration;
   final int currentIndex;
@@ -57,6 +59,7 @@ class MmsPlaybackState {
       playbackState: number('playbackState'),
       title: map['title'] as String? ?? '',
       artist: map['artist'] as String? ?? '',
+      artworkUri: map['artworkUri'] as String?,
       position: Duration(milliseconds: number('positionMs')),
       duration: Duration(milliseconds: number('durationMs')),
       currentIndex: number('currentIndex'),
@@ -73,19 +76,21 @@ class MmsPlaybackState {
 }
 
 class MmsTrack {
-  const MmsTrack({required this.uri, required this.title, this.artist = 'Unknown artist', this.album = 'Unknown album', this.duration = Duration.zero});
+  const MmsTrack({required this.uri, required this.title, this.artist = 'Unknown artist', this.album = 'Unknown album', this.duration = Duration.zero, this.artworkUri});
 
   final String uri;
   final String title;
   final String artist;
   final String album;
   final Duration duration;
+  final String? artworkUri;
 
   Map<String, String> toMap() => <String, String>{
         'uri': uri,
         'title': title,
         'artist': artist,
         'album': album,
+        if (artworkUri != null && artworkUri!.isNotEmpty) 'artworkUri': artworkUri!,
       };
 }
 
@@ -107,12 +112,14 @@ class MmsPlaybackBridge {
     String title = 'MMS',
     String artist = 'Unknown artist',
     String album = 'Unknown album',
+    String? artworkUri,
   }) =>
       _channel.invokeMethod<void>('play', <String, Object>{
         'uri': uri,
         'title': title,
         'artist': artist,
         'album': album,
+        if (artworkUri != null && artworkUri.isNotEmpty) 'artworkUri': artworkUri,
       });
 
   Future<void> setQueue(List<MmsTrack> tracks, {int startIndex = 0}) =>

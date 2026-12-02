@@ -2741,3 +2741,81 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - This protocol applies across all future chats/agents working on MMS, not just the current conversation. The START_HERE file must explicitly instruct every new chat to follow it.
 
 **Status:** Handover protocol specified and recorded. Future-session compliance depends on each subsequent MMS agent reading START_HERE and following this section.
+
+## 75. Conversation-level continuity log — 2026-12-02 (verbatim user wording + decisions)
+
+This section records the latest actual user/assistant exchange in a conversational format so a new chat can continue without asking the user to repeat it. User wording is preserved in the original scripts/languages as it appeared in this conversation. Assistant statements below are a record of decisions/commitments, not proof that the promised source work is already implemented.
+
+### Exchange A — Hey Joy microphone behavior
+
+**User said:**
+> “No, no. My gap खुलলেই মাইক্রোফোন চালু হবে। স্পিচ রিকগনিশন হবে এখন মাঝখানে বটন দেওয়া থাকবে ওটাতে দরকারই নেই ওই জিনিস। যদি এরকম হয় যে ওখানে মাইক চাপা দিয়ে ওখানে এরকম না। শুরুতেই মাইকের রিসে যাবে। এলাও যাবে। তারপরে স্ক্রিন অফ হলেও মাইক চলতে থাকবে। একদম লো হিসাবে চলবে। ওকে যদি বলা হয় যে চালু করো তখন অটোমেটিক চালু করবে। বলবে যে এই গানটা চালু করো। তখন এই গানটা চালু করবে। দুই মিনিটের নিচে গান নট এলাউড”
+
+**Meaning/decision recorded:**
+- When MMS opens, Hey Joy should automatically begin wake-word listening after the real Android microphone permission is granted. No required microphone button / tap-to-speak for normal use.
+- Listening should be low-power and continue with the screen off, through a real Android-compliant microphone foreground service and visible notification/privacy indicator.
+- Wake phrase: “Hey Joy”; acknowledgement exactly “Yes bro.”; then process allowlisted voice commands, including “এই গানটা চালু করো”.
+- Play only authorized, genuinely playable Online Music results. Reject any track under 120,000 ms and any unknown-duration track across search, discovery, Favorites, Recently Played and queues.
+- Do not fake always-on detection with short Android SpeechRecognizer sessions. A licensed on-device wake-word engine is still an unresolved dependency.
+- This latest instruction supersedes the earlier microphone-button/manual push-to-talk activation requirement. See Section 72.
+
+**Assistant explained:**
+- The Android microphone foreground-service, permission, notification and OS restrictions must be respected.
+- Existing source still has a microphone button and short SpeechToText sessions; this is not yet implemented as requested.
+- Do not claim screen-off always-on behavior until the real wake-word engine and native service exist.
+
+### Exchange B — Final Debug APK only after complete implementation
+
+**User said:**
+> “ए होनीगोरामाকে একদম ফাইনাল অ্যাপের ডিবাগ দাও, ফাইনাল অ্যাপের। এখন না তখন না তখন না কখনো ওরকম না। সবকিছু যত কিছু আছে সবকিছু সব অ্যাপ ইমপ্লিমেন্ট করো। তারপরে আমাকে একটা ফাইনাল ডিবাগ দাও। ওটার পরে APK”
+
+**Meaning/decision recorded:**
+- User does not want a partial/interim Debug APK.
+- Implement the complete agreed MMS app scope first; only after implementation, do final debugging/testing/build verification, then deliver one final Debug APK.
+- No APK should be generated early for progress demonstration. A later Release APK is separate.
+- This was interpreted as permission for the eventual final verification/build phase after implementation is complete, not permission to run tests/builds prematurely. See Section 73.
+
+### Exchange C — Global Live Wallpaper, two-hour refresh
+
+**User asked:**
+> “लाइफ बैकগ্রाउंडের কি হলো যেটা দুই ঘন্টা পরপর চেঞ্জ হবে?”
+
+**Assistant reported the actual source status:**
+- Six time periods and weather/daypart selection logic exist.
+- The wallpaper widget has a two-hour weather refresh timer in source.
+- The licensed GIF manifest `lib/background/scenic_gif_manifest.dart` is empty; the visible experience currently falls back to a procedural animated painter.
+- GIF preload/crossfade and “only change when scene conditions actually change” are not yet complete/verified.
+- Intended final behavior: check weather every two hours; keep the same GIF if the scene remains the same; when the scene changes, preload the new licensed GIF, then smoothly crossfade; retain the previous/fallback scene on network failure; pause rendering when screen/app is inactive.
+- Exact source files inspected: `lib/background/mms_global_wallpaper.dart`, `lib/background/scenic_scene_selector.dart`, `lib/background/scenic_gif_manifest.dart`, `lib/widgets/video_live_background.dart`.
+- Status remains partial source implementation; no GIF assets have been added and no runtime test was run.
+
+### Exchange D — Whole-app implementation and exact handover
+
+**User said:**
+> “Pura app er coading complete kore de. R हैंडओवर फाइल एक जीनीजेट पर जे ক्यूनো चैट যখনই এই এমএমএস এর কাজ করবে তখনই যেন ওটাতে যে চেঞ্জ হচ্ছে একদম একুরেট যেভাবে কথা বলতেছি আমরা সেরকম ভাবেই যেন ওখানে আপডেট থাকে”
+
+**Meaning/decision recorded:**
+- Continue the entire agreed MMS implementation, not just selected pieces or documentation.
+- Every MMS work chat/session must update both canonical handover files with the actual changes and decisions from that same session.
+- The user then clarified that the handover must preserve the detailed conversational record, not merely a short technical summary.
+
+### Exchange E — Why the user needs a conversational handover
+
+**User said:**
+> “हाम्रो হ্যান্ডওভার ফাইল যেটা আছে না হ্যান্ডওভার ওটা তে আমরা যেরকম ভাবে কথা বলতেছি একদম একুরেট ওরকমভাবে ডিটেইলসে যেন ওখানে লেখা থাকে হ্যান্ডওভার ফাইলে ধরুন অন্য চ্যাটে গেলে পরে তখন আবার চ্যাট হয়ে যায় সব। তো চ্যাট জিপিটি। এত টাকা দিয়েও তো চ্যাটের চ্যাট মারা যায়”
+
+**Meaning/decision recorded:**
+- User is frustrated that chat context can disappear or a new ChatGPT chat may not retain the detailed MMS conversation, forcing them to repeat requirements.
+- Handover must therefore act as a persistent project conversation journal: preserve user wording, assistant explanations/commitments, corrections, decisions, affected files, commits, status, unresolved issues and next steps in detail.
+- Keep the canonical technical specification, but add dated conversation-level entries in a conversational format. Do not replace the technical spec with a transcript.
+- Preserve Bangla/Banglish/Hindi/English exactly where available. If the full historical chat is not visible to the current agent, do not fabricate a verbatim transcript; record only actual visible messages and clearly label reconstructed summaries.
+- Every future MMS chat must append its own dated entry to this master and update START_HERE with a concise pointer to the newest entry. The master remains the detailed source of truth.
+
+### Current continuation state after this exchange
+- Current branch: `migration/mms-native-app-port`.
+- Current repository: `mcube1994-web/MMS`.
+- Latest handover-only commits from the immediately preceding update: master `cc6359e10bb2475af9a4f802e516818970f9fa5a`; START_HERE `b916519f82812027174086f59c1f19d0bf0f2b37`. This Section 75 update will supersede those handover revisions.
+- No application source file was changed in this exchange.
+- No formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build, CI or device test was run.
+- Open next implementation work includes: real licensed scenic GIF catalogue + robust two-hour scene refresh/preload/crossfade; genuine offline Hey Joy wake-word engine and Android microphone foreground service; remaining incomplete MMS features listed in the preceding implementation status sections; then final verification and only then final Debug APK.
+- Do not tell the user that full app coding is complete. It is not complete.

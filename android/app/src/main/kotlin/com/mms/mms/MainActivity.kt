@@ -988,6 +988,10 @@ class MainActivity : FlutterActivity() {
                     }
                     MmsPlaybackService.setCrossfadeDurationMs(durationMs)
                 }
+                "getCrossfadeDuration" -> {
+                    result.success(MmsPlaybackService.crossfadeDurationMs())
+                    return
+                }
                 "setSpeed" -> {
                     val speed = call.argument<Number>("speed")?.toFloat()
                     if (speed == null || !speed.isFinite() || speed !in 0.5f..2f) {

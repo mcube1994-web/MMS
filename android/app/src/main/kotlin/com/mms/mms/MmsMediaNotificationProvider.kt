@@ -3,6 +3,7 @@ package com.mms.mms
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
+import android.graphics.Path
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -73,7 +74,7 @@ internal class MmsMediaNotificationProvider(context: Context) : MediaNotificatio
     ): MediaNotification {
         val notification = mediaNotification.notification
         val player = mediaSession.player
-        val artwork = renderer.render(MmsNotificationWaveContract.currentBands())
+        val artwork = renderer.render(MmsNotificationWaveContract.currentWaveform(), MmsNotificationWaveContract.currentBass())
 
         // Android 13+ uses the MediaSession for its system media card. Supplying
         // largeIcon also gives System UI the same live visualizer artwork.
@@ -161,70 +162,59 @@ private class MmsNotificationWaveRenderer {
     private val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     private val canvas = Canvas(bitmap)
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val wavePath = Path()
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(107, 151, 255)
-        alpha = 170
-        maskFilter = BlurMaskFilter(17f, BlurMaskFilter.Blur.NORMAL)
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        color = Color.rgb(100, 174, 255)
+        alpha = 95
+        maskFilter = BlurMaskFilter(12f, BlurMaskFilter.Blur.NORMAL)
     }
-    private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = LinearGradient(
-            0f, 72f, 0f, 214f,
-            intArrayOf(Color.rgb(111, 208, 255), Color.rgb(170, 133, 255), Color.rgb(245, 151, 221)),
-            null,
-            Shader.TileMode.CLAMP
-        )
+    private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
     private val baselinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        alpha = 55
-        strokeWidth = 1.5f
+        alpha = 34
+        strokeWidth = 1f
     }
 
-    fun render(bands: FloatArray): Bitmap {
+    fun render(samples: FloatArray, bass: Float): Bitmap {
+        val safeBass = bass.coerceIn(0f, 1f)
         backgroundPaint.shader = LinearGradient(
             0f, 0f, width.toFloat(), height.toFloat(),
-            intArrayOf(Color.rgb(8, 13, 37), Color.rgb(29, 26, 74), Color.rgb(14, 35, 67)),
+            intArrayOf(Color.rgb(8, 13, 37), Color.rgb(25, 24, 64), Color.rgb(10, 31, 59)),
             null,
             Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), backgroundPaint)
 
-        val leftGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                115f, 125f, 190f,
-                intArrayOf(0x665A7DFF, 0x005A7DFF.toInt()),
-                null,
-                Shader.TileMode.CLAMP
-            )
-        }
-        val rightGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                405f, 120f, 180f,
-                intArrayOf(0x5554D6D0, 0x0054D6D0.toInt()),
-                null,
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), leftGlow)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), rightGlow)
-
-        val count = MmsNotificationWaveContract.BAND_COUNT
-        val slot = width.toFloat() / (count + 8)
-        val barWidth = slot * 0.58f
-        val baseline = 190f
-        canvas.drawLine(40f, baseline + 9f, width - 40f, baseline + 9f, baselinePaint)
-
+        val centerY = height * .53f
+        val amplitude = 34f + safeBass * 55f
+        val stroke = 2.2f + safeBass * 2.2f
+        val count = samples.size.coerceAtLeast(2)
+        wavePath.reset()
         for (index in 0 until count) {
-            val value = bands.getOrElse(index) { 0f }.coerceIn(0f, 1f)
-            val eased = value * (0.78f + value * 0.22f)
-            val barHeight = 7f + eased * 105f
-            val x = (width - count * slot) / 2f + index * slot
-            val top = baseline - barHeight
-            val rect = RectF(x, top, x + barWidth, baseline)
-
-            canvas.drawRoundRect(rect, barWidth / 2f, barWidth / 2f, glowPaint)
-            canvas.drawRoundRect(rect, barWidth / 2f, barWidth / 2f, barPaint)
+            val sample = samples.getOrElse(index) { 0f }.coerceIn(-1f, 1f)
+            val x = 28f + index.toFloat() / (count - 1) * (width - 56f)
+            val y = centerY - sample * amplitude
+            if (index == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
         }
+        canvas.drawLine(28f, centerY, width - 28f, centerY, baselinePaint)
+        glowPaint.strokeWidth = stroke * 4f
+        glowPaint.alpha = (45 + safeBass * 95).toInt()
+        canvas.drawPath(wavePath, glowPaint)
+        wavePaint.strokeWidth = stroke
+        wavePaint.shader = LinearGradient(
+            0f, centerY - amplitude, width.toFloat(), centerY + amplitude,
+            intArrayOf(Color.rgb(105, 210, 255), Color.rgb(174, 145, 255), Color.rgb(238, 198, 119)),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawPath(wavePath, wavePaint)
         return bitmap
     }
 }

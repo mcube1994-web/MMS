@@ -557,6 +557,7 @@ class _LibraryScreenState extends State<_LibraryScreen> {
               title: row['title'] as String? ?? 'Unknown track',
               artist: row['artist'] as String? ?? 'Unknown artist',
               album: row['album'] as String? ?? 'Unknown album',
+              artworkUri: row['artworkUri'] as String?,
               duration: Duration(milliseconds: (row['durationMs'] as num?)?.toInt() ?? 0),
             ))
             .where((track) => track.uri.isNotEmpty)
@@ -577,6 +578,7 @@ class _LibraryScreenState extends State<_LibraryScreen> {
           'title': track.title,
           'artist': track.artist,
           'album': track.album,
+          'artworkUri': track.artworkUri,
           'durationMs': track.duration.inMilliseconds,
         }).toList(),
     };

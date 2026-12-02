@@ -2957,3 +2957,18 @@ This section records the latest actual user/assistant exchange in a conversation
 ### Remaining qualification
 - This change aligns the reader UI and its bridge calls with the specified range; end-to-end background/lock-screen timer behavior still requires final integration testing and real-device verification.
 - Final MMS implementation and Debug APK remain pending. Do not run final verification until source implementation is complete.
+
+## 81. Enforce the 15–120 minute sleep timer contract at the shared playback bridge — 2026-12-02
+
+**User continuation:** “Next”.
+
+### Review and source change
+- Re-read START_HERE and the complete canonical master before continuing. Reviewed lib/audio/mms_playback_bridge.dart after the reader timer range correction in Section 80.
+- Found that the shared MmsPlaybackBridge.setSleepTimer still silently clamped every request to 5–120 minutes. Although the reader now offers only 15–120 minutes, another caller could still ask for a shorter timer and the bridge would silently turn it into a five-minute timer, violating the global contract.
+- Replaced the silent clamp with strict validation: durations below 15 minutes or above 120 minutes throw ArgumentError; valid durations are sent unchanged as whole minutes to the Android playback channel.
+- Source commit: 31607ad401dfc475bbc71a137b66ac96bab1b261.
+- Status: SOURCE IMPLEMENTED / COMMITTED. No formatter, analyzer, tests, build, CI or device verification performed.
+
+### Remaining qualification
+- This closes the Dart bridge validation gap. The native Android playback handler's own timer implementation and exact stop/pause/position-save behavior still need inspection and end-to-end verification. Do not claim full lock-screen timer completion based on this bridge edit alone.
+- Final MMS coding and Debug APK remain pending.

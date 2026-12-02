@@ -397,7 +397,7 @@ class _MindSpaceReaderScreenState extends State<MindSpaceReaderScreen> with Sing
         : (_position.inMilliseconds / _duration.inMilliseconds).clamp(0.0, 1.0);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF11152D),
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           Positioned.fill(

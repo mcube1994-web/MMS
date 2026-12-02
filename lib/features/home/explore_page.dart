@@ -8,161 +8,160 @@ import '../visualizer/visualizer_page.dart';
 class ExplorePage extends StatelessWidget {
   const ExplorePage({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    final hour = DateTime.now().hour;
-    final period = hour < 5 ? 'MIDNIGHT' : hour < 11 ? 'MORNING' : hour < 14
-        ? 'NOON' : hour < 17 ? 'AFTERNOON' : hour < 20 ? 'EVENING' : 'NIGHT';
+  void _open(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      drawer: Drawer(
-        backgroundColor: const Color(0xFF101B2B),
-        child: SafeArea(child: ListView(padding: const EdgeInsets.all(18), children: [
-          const Text('MMS', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 3)),
-          const SizedBox(height: 4),
-          const Text('YOUR MUSIC · MOVIE · STORY SPACE', style: TextStyle(fontSize: 9, letterSpacing: 1.4, color: Colors.white60)),
-          const Divider(height: 32),
-          _MenuEntry(icon: Icons.blur_circular_rounded, label: 'Visualizer', onTap: () => _open(context, const VisualizerPage())),
-          _MenuEntry(icon: Icons.equalizer_rounded, label: 'Equalizer', onTap: () => _open(context, const EqualizerPage())),
-          const _MenuEntry(icon: Icons.auto_stories_rounded, label: 'Mind Space', enabled: false),
-          const _MenuEntry(icon: Icons.nightlight_round, label: 'Late Night Radio', enabled: false),
-          const _MenuEntry(icon: Icons.video_library_rounded, label: 'Movies & Shows', enabled: false),
-          const _MenuEntry(icon: Icons.animation_rounded, label: 'Anime & Manga', enabled: false),
-          const _MenuEntry(icon: Icons.settings_rounded, label: 'Settings', enabled: false),
-          const SizedBox(height: 18),
-          const Text('Unavailable destinations remain disabled until their real screens are implemented.', style: TextStyle(color: Colors.white54, fontSize: 11)),
-        ])),
-      ),
-      body: SafeArea(child: Builder(builder: (pageContext) => Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-            child: Row(children: [
-              Builder(builder: (context) => IconButton(
-                tooltip: 'Open navigation',
-                onPressed: () => Scaffold.of(context).openDrawer(),
-                icon: const Icon(Icons.menu_rounded, color: Colors.white),
-              )),
-              const SizedBox(width: 5),
-              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('MMS', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 3)),
-                Text('YOUR MUSIC, MOVIES & STORIES', style: TextStyle(fontSize: 9, letterSpacing: 1.5, color: Color(0xFFB9D9ED))),
-              ])),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(period, style: const TextStyle(fontSize: 9, letterSpacing: 1.5, color: Color(0xFFE7CB93), fontWeight: FontWeight.w800)),
-                const SizedBox(height: 3),
-                Text(TimeOfDay.now().format(pageContext), style: const TextStyle(fontSize: 12, color: Colors.white70)),
-              ]),
-            ]),
-          ),
-          const Spacer(),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 26),
-            child: Text('ENTER YOUR UNIVERSE', textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, letterSpacing: 3, color: Colors.white70, fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: AspectRatio(
-              aspectRatio: .94,
-              child: GridView.count(
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-                childAspectRatio: 1.05,
-                children: [
-                  _Gateway(title: 'ONLINE SONG', subtitle: 'Discover & listen', icon: Icons.language_rounded,
-                    accent: const Color(0xFF8BD5F5), onTap: () => _open(pageContext, const OnlineMusicPage())),
-                  _Gateway(title: 'OFFLINE SONG', subtitle: 'Your device library', icon: Icons.library_music_rounded,
-                    accent: const Color(0xFFD7B6FF), onTap: () => _open(pageContext, const OfflineMusicPage())),
-                  const _Gateway(title: 'EBOOK', subtitle: 'Library in progress', icon: Icons.menu_book_rounded,
-                    accent: Color(0xFFE7CB93), enabled: false),
-                  const _Gateway(title: 'MOVIE', subtitle: 'Player in progress', icon: Icons.movie_creation_outlined,
-                    accent: Color(0xFF8BD9C2), enabled: false),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 28),
-            child: Text('A quiet place for sound, stories and cinema', textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: Colors.white54, letterSpacing: .5)),
-          ),
-          const Spacer(),
-          const SizedBox(height: 16),
-        ])),
-      floatingActionButton: const HeyJoyButton(),
+  void _unavailable(BuildContext context, String feature) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$feature is not available yet. It will be enabled when its real catalogue and player are ready.')),
     );
   }
 
-  static void _open(BuildContext context, Widget page) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  @override
+  Widget build(BuildContext context) {
+    final items = <_ExploreItem>[
+      _ExploreItem(number: '01', title: 'Online Music', subtitle: 'Discover songs and preview samples', icon: Icons.language_rounded, colors: const [Color(0xFF55B9F2), Color(0xFF3265A7)], onTap: () => _open(context, const OnlineMusicPage())),
+      _ExploreItem(number: '02', title: 'Offline Music', subtitle: 'Play music stored on your device', icon: Icons.library_music_rounded, colors: const [Color(0xFFB98BFF), Color(0xFF654E9E)], onTap: () => _open(context, const OfflineMusicPage())),
+      _ExploreItem(number: '03', title: 'E-books', subtitle: 'Read and continue your saved books', icon: Icons.menu_book_rounded, colors: const [Color(0xFFE6BD76), Color(0xFF9B7042)], onTap: () => _unavailable(context, 'E-books'), available: false),
+      _ExploreItem(number: '04', title: 'Visualization', subtitle: 'Audio-reactive visual worlds', icon: Icons.blur_circular_rounded, colors: const [Color(0xFF54D9D0), Color(0xFF327F9B)], onTap: () => _open(context, const VisualizerPage())),
+      _ExploreItem(number: '05', title: 'Equalizer', subtitle: 'Tune your device audio output', icon: Icons.equalizer_rounded, colors: const [Color(0xFFFF9A78), Color(0xFFAD5268)], onTap: () => _open(context, const EqualizerPage())),
+      _ExploreItem(number: '06', title: 'Offline Movies', subtitle: 'Play compatible videos on your device', icon: Icons.movie_creation_rounded, colors: const [Color(0xFF8EAAFF), Color(0xFF555A9B)], onTap: () => _unavailable(context, 'Offline Movies'), available: false),
+      _ExploreItem(number: '07', title: 'Online Movies', subtitle: 'Browse supported online movie sources', icon: Icons.live_tv_rounded, colors: const [Color(0xFFFF8EB2), Color(0xFF9C4F82)], onTap: () => _unavailable(context, 'Online Movies'), available: false),
+    ];
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Explore', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800, letterSpacing: -.7)),
+                      SizedBox(height: 4),
+                      Text('MUSIC · STORIES · CINEMA', style: TextStyle(fontSize: 9, letterSpacing: 2, color: Color(0xFFB9D9ED), fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+                  IconButton(
+                    tooltip: 'Search music',
+                    onPressed: () => _open(context, const OnlineMusicPage()),
+                    icon: const Icon(Icons.search_rounded, size: 25),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 11),
+                itemBuilder: (context, index) => _ExploreTile(item: items[index]),
+              ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: const HeyJoyButton(),
+      bottomNavigationBar: NavigationBar(
+        height: 66,
+        backgroundColor: const Color(0xCC101B2B),
+        indicatorColor: const Color(0x334DA9DB),
+        selectedIndex: 1,
+        onDestinationSelected: (index) {
+          if (index == 0) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          } else if (index == 2) {
+            _open(context, const OnlineMusicPage());
+          } else if (index == 3) {
+            _open(context, const OfflineMusicPage());
+          }
+        },
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
+          NavigationDestination(icon: Icon(Icons.search_rounded), label: 'Search'),
+          NavigationDestination(icon: Icon(Icons.bookmark_border_rounded), selectedIcon: Icon(Icons.bookmark_rounded), label: 'Library'),
+        ],
+      ),
+    );
   }
 }
 
-class _Gateway extends StatelessWidget {
-  const _Gateway({required this.title, required this.subtitle, required this.icon,
-    required this.accent, this.onTap, this.enabled = true});
+class _ExploreItem {
+  const _ExploreItem({
+    required this.number,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.colors,
+    required this.onTap,
+    this.available = true,
+  });
+
+  final String number;
   final String title;
   final String subtitle;
   final IconData icon;
-  final Color accent;
-  final VoidCallback? onTap;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) => Opacity(
-    opacity: enabled ? 1 : .68,
-    child: Material(
-      color: const Color(0x8F172638),
-      borderRadius: BorderRadius.circular(25),
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(25),
-        child: Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(25),
-            border: Border.all(color: accent.withValues(alpha: .48), width: 1.1),
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: [accent.withValues(alpha: .17), const Color(0x33101A2B), const Color(0x66101A2B)]),
-            boxShadow: [BoxShadow(color: accent.withValues(alpha: .08), blurRadius: 22, spreadRadius: 1)],
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(width: 48, height: 48,
-              decoration: BoxDecoration(color: accent.withValues(alpha: .15), borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: accent.withValues(alpha: .42))),
-              child: Icon(icon, color: accent, size: 25)),
-            const Spacer(),
-            Text(title, style: const TextStyle(fontSize: 12, letterSpacing: 1.15, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 5),
-            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, color: Colors.white70)),
-            const SizedBox(height: 8),
-            Align(alignment: Alignment.centerRight,
-              child: Icon(enabled ? Icons.arrow_forward_rounded : Icons.lock_clock_rounded, color: accent, size: 17)),
-          ]),
-        ),
-      ),
-    ),
-  );
+  final List<Color> colors;
+  final VoidCallback onTap;
+  final bool available;
 }
 
-class _MenuEntry extends StatelessWidget {
-  const _MenuEntry({required this.icon, required this.label, this.onTap, this.enabled = true});
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  final bool enabled;
+class _ExploreTile extends StatelessWidget {
+  const _ExploreTile({required this.item});
+  final _ExploreItem item;
+
   @override
-  Widget build(BuildContext context) => ListTile(
-    enabled: enabled,
-    leading: Icon(icon, color: enabled ? const Color(0xFFE7CB93) : Colors.white38),
-    title: Text(label, style: TextStyle(color: enabled ? Colors.white : Colors.white38)),
-    trailing: enabled ? const Icon(Icons.chevron_right_rounded) : const Text('SOON', style: TextStyle(fontSize: 9, color: Colors.white38)),
-    onTap: enabled ? () { Navigator.pop(context); onTap?.call(); } : null,
-  );
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: item.available ? 1 : .62,
+      child: Material(
+        color: const Color(0xBDF7F9FC),
+        borderRadius: BorderRadius.circular(23),
+        child: InkWell(
+          onTap: item.onTap,
+          borderRadius: BorderRadius.circular(23),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 91),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(23),
+              border: Border.all(color: Colors.white.withValues(alpha: .78), width: 1.1),
+              boxShadow: const [BoxShadow(color: Color(0x180B1D32), blurRadius: 16, offset: Offset(0, 5))],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 62,
+                  height: 62,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: item.colors),
+                    boxShadow: [BoxShadow(color: item.colors.first.withValues(alpha: .28), blurRadius: 12, offset: const Offset(0, 4))],
+                  ),
+                  child: Icon(item.icon, color: Colors.white, size: 29),
+                ),
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF182434), fontSize: 16, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Text(item.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF637184), fontSize: 11, height: 1.25)),
+                  ]),
+                ),
+                const SizedBox(width: 8),
+                Text(item.number, style: const TextStyle(color: Color(0xFF8B96A5), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                const SizedBox(width: 5),
+                Icon(item.available ? Icons.chevron_right_rounded : Icons.lock_outline_rounded, color: const Color(0xFF66778B), size: 21),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

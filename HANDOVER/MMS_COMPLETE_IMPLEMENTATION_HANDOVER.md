@@ -2009,3 +2009,57 @@ The MX Player comparison is limited to user experience and playback capabilities
 - No fake success, fake play/download, false “3D/IMAX” or false decoder claims. Do not display a generic “failed/failure” message to the user when a recoverable source/playback issue occurs: use calm, actionable wording such as “Couldn't start this track. Try again” or “This format isn't supported on this device.” This wording requirement does not suppress internal error logging, diagnostics, crash reporting, developer logs or truthful technical status in diagnostics. Never hide a safety, rights, security or payment disclosure that must be shown.
 - The above requirements are SPECIFIED, not IMPLEMENTED/TESTED/DEVICE VERIFIED unless actual source, test and device evidence is obtained.
 - The existing no-code-execution instruction remains active. Do not run app code, tests, Gradle/Flutter builds, APK/AAB builds or GitHub Actions/CI until the user explicitly authorizes execution.
+
+
+---
+
+## 47. Internal All Site Hub video player — premium high-graphics experience (2026-12-02)
+
+### 47.1 Mandatory internal player
+- All Site Hub videos must use an MMS-owned internal video player as the normal viewing experience wherever the site/provider authorizes embedded/internal playback. It must not routinely hand off to an unrelated external player app.
+- Build a first-class playback screen integrated into MMS navigation, styling, playback state and Android lifecycle. The All Site Hub remains a third-party destination; MMS owns its player UI, not the site's catalogue, streams or content rights.
+- Use only an authorized embedded player/site playback surface or playback URI/API explicitly permitted by the site/provider. No scraping, protected endpoint reverse-engineering, hidden stream extraction, DRM/paywall/login bypass, anti-embedding circumvention or unauthorized downloads.
+- If a site/video does not permit internal playback or expose an authorized route, use the site's legitimate permitted viewing route and explain the limitation. Never fake internal playback or use a prohibited workaround.
+
+### 47.2 Three genuinely distinct playback modes
+1. **Standard / Adaptive:** source-preserving playback, correct aspect ratio, fit/fill/zoom, stable frame pacing and device-compatible decoding.
+2. **Cinema Immersive:** immersive full-screen cinema layout, minimal controls, cinematic framing options, supported display processing, optional compatible spatial audio and high-quality subtitle/audio presentation. Preserve source aspect ratio by default; do not crop important action just to fill the screen.
+3. **3D / Spatial Experience:** genuine stereoscopic/spatial presentation only when source format, handset/display and playback pipeline support it. Ordinary 2D video must not be presented as genuine 3D. An optional labelled 2D spatial-style effect is acceptable only if it is a real image-processing effect and clearly not stereoscopic 3D.
+
+- Modes must change actual playback presentation/rendering, not just labels, colors or decorative overlays.
+- Keep modes discoverable and switchable when technically safe. Persist the last mode where appropriate.
+- Automatically fall back to Standard/Adaptive when the source/device cannot support a selected mode, with a calm explanation. Never fake an unsupported feature.
+
+### 47.3 High-graphics, premium quality target
+- Push graphics quality as high as the actual handset, source, Android graphics stack and thermal/power limits safely allow. The user prioritizes an exceptional high-quality experience over aggressive APK-size reduction or visual-quality cuts.
+- Use hardware-accelerated decoding/compositing where supported, correct color handling, stable frame pacing, efficient texture upload, high-quality scaling/filtering and synchronized video/subtitle/control rendering.
+- Preserve source resolution and aspect ratio. Use the best available supported resolution, frame rate and HDR/color path; do not upscale and claim native detail the source does not contain. Avoid post-processing that softens detail, creates halos, distorts skin tones or adds excessive latency.
+- Where source/device/decoder/audio route support it, provide HDR/wide color, high frame rate, high resolution, multi-channel/spatial audio and hardware decoding. Never claim HDR, 4K, 60/120 fps, 10-bit, surround, Atmos, IMAX or 3D unless the source, decoder, display, audio route and licences support it.
+- Optional enhancement controls (sharpness/detail, contrast/color, noise reduction, motion interpolation) must perform real operations, be reversible, and avoid unacceptable artifacts. Keep original/source mode available.
+- High graphics must not mean unbounded GPU/CPU load. Use capability-aware quality tiers, thermal/memory safeguards, graceful adaptation under sustained load, decoder/resource release on exit and no runaway background rendering. Stable high-quality playback takes priority over settings that overheat, drop frames or terminate the app.
+- Do not shrink APK size at the expense of visual quality merely to meet an arbitrary tiny target. Measure actual package size only after an authorized build.
+
+### 47.4 Advanced internal-player controls
+Where supported by the player engine, source and device: play/pause; seek and buffered position; precise time; skip forward/back; speed and repeat; fit/fill/original ratio/crop/zoom/rotate/orientation lock; audio-track selection; subtitle selection, styling, position and sync offset; brightness/volume/seek gestures with accessible alternatives; immersive full-screen and auto-hide; screen-on while watching; PiP/background audio only when Android and source policy permit; audio output/spatial modes only when truly supported; hardware/software decoder selection only if genuinely implemented and reported. Include accessibility, readable contrast, large touch targets and portrait/landscape adaptation. Do not show fake HW/HW+/SW or codec controls.
+
+### 47.5 Reliability and resource lifecycle
+- Coordinate one shared media-session/player-state architecture so notification/lock-screen controls, audio focus, player UI and lifecycle remain coherent.
+- Handle calls, audio-focus loss, headphone/Bluetooth disconnect, background/foreground, orientation, memory pressure, decoder/network errors and site navigation without crashing or unexpectedly restarting MMS.
+- Preserve watch position where permitted; never persist credentials or protected stream URLs.
+- Release decoder, surface, textures, audio resources, WebView/player objects and listeners on disposal. Prevent duplicate players and overlapping sessions. Keep decode/network/image processing off the UI thread and caches bounded.
+- While an opaque video player covers the app, pause/suspend the global animated wallpaper renderer to avoid wasting GPU/decoder resources; resume smoothly when returning to MMS.
+- On interruption/unavailable playback, show a calm actionable explanation and preserve previous screen/state. Keep real internal diagnostics.
+
+### 47.6 Differentiation and truthful claims
+- The user wants an exceptionally premium, distinctive experience. Treat “an experience unlike other apps” as an ambitious design goal, not a verifiable claim that no competitor has similar features.
+- Differentiate through the combined MMS-native internal player, three meaningful modes, capability-aware high-quality rendering, immersive controls and continuity with MMS music/library/navigation.
+- “Like MX Player” is a usability/capability reference only; do not copy proprietary layout, assets, code or trademarks.
+
+### 47.7 Acceptance and status
+- Verify an authorized All Site Hub video plays inside the MMS player without launching an unrelated external player.
+- Verify each mode changes real presentation; unsupported 3D/HDR/spatial modes are honestly unavailable and fall back cleanly.
+- Verify source resolution/aspect ratio, frame pacing, audio/subtitle controls, gestures, full-screen, lifecycle restoration and resource cleanup on actual supported devices.
+- Verify sustained high-quality playback without crashes, runaway memory, unsafe thermal behavior or wallpaper/video GPU contention.
+- Verify site restrictions and rights are respected; no stream extraction, DRM bypass or unauthorized downloads.
+- This is SPECIFIED only; no implementation, benchmark, playback success or device compatibility is claimed until source, test and device evidence exist.
+- The user's “code run korba na” restriction remains active. Do not execute app code, tests, Flutter/Gradle builds, APK/AAB builds or GitHub Actions/CI until explicit permission.

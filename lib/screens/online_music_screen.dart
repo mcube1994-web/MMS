@@ -9,8 +9,9 @@ const _musicInk = Color(0xFFF9F8FF);
 const _musicMuted = Color(0xFFDCE0FF);
 
 class MmsOnlineMusicScreen extends StatefulWidget {
-  const MmsOnlineMusicScreen({super.key, this.initialQuery});
+  const MmsOnlineMusicScreen({super.key, this.initialQuery, this.autoPlayFirst = false});
   final String? initialQuery;
+  final bool autoPlayFirst;
   @override
   State<MmsOnlineMusicScreen> createState() => _MmsOnlineMusicScreenState();
 }
@@ -72,6 +73,16 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
             ? null
             : 'No results found from the available providers. Try another search.';
       });
+      if (widget.autoPlayFirst && mounted) {
+        AggregatedTrack? firstPlayable;
+        for (final provider in result) {
+          for (final track in provider.tracks) {
+            if (track.isPlayable) { firstPlayable = track; break; }
+          }
+          if (firstPlayable != null) break;
+        }
+        if (firstPlayable != null) await _play(firstPlayable);
+      }
     } catch (error) {
       if (!mounted || generation != _searchGeneration) return;
       setState(() {

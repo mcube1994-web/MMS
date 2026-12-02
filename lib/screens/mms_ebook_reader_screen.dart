@@ -23,6 +23,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false, _femaleVoice = false;
   String _generationStatus = '';
   File? _narrationFile;
+  String? _narrationVoiceKey;
   int _sleepMinutes = 0;
   double _fontSize = 18, _volume = .13;
 
@@ -74,6 +75,14 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     _sleep?.cancel();
     final languageCode = _language.startsWith('bn') ? 'bn' : (_language.startsWith('hi') ? 'hi' : 'en');
     final voice = _notevibes.voiceFor(languageCode, female: _femaleVoice);
+    if (_narrationFile != null && _narrationVoiceKey == voice && await _narrationFile!.exists()) {
+      await _narration.setFilePath(_narrationFile!.path);
+      if (_ambienceOn) await _ambience.play();
+      if (mounted) setState(() => _speaking = true);
+      await _narration.play();
+      if (mounted) setState(() => _speaking = false);
+      return;
+    }
     setState(() { _generating = true; _generationStatus = 'Checking narration cost…'; });
     try {
       final quote = await _notevibes.estimate(title: widget.book.title, text: widget.text, voice: voice);
@@ -95,6 +104,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         onStatus: (status) { if (mounted) setState(() => _generationStatus = status == 'queued' ? 'Waiting in voice queue…' : 'Creating natural narration…'); },
       );
       _narrationFile = rendered.file;
+      _narrationVoiceKey = voice;
       await _narration.setFilePath(rendered.file.path);
       await _narration.setVolume(1);
       if (_ambienceOn) await _ambience.play();
@@ -173,7 +183,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
               onChanged: (v) async {
                 if (v == null) return;
                 await _pause(); _language = v;
-                _narrationFile = null;
+                _narrationFile = null; _narrationVoiceKey = null;
                 if (mounted) setState(() {});
               }),
             IconButton(onPressed: () => setState(() => _fontSize = (_fontSize - 1).clamp(14, 30).toDouble()),

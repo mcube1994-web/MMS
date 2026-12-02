@@ -12,6 +12,17 @@ class _MovieBrowserScreenState extends State<MovieBrowserScreen> {
   late final WebViewController _controller;
   int _progress = 0;
   bool _failed = false;
+  String _selectedSite = 'Discover';
+  static const _sites = <(String, String)>[
+    ('Discover', 'https://www.justwatch.com/'),
+    ('Netflix', 'https://www.netflix.com/'),
+    ('Prime Video', 'https://www.primevideo.com/'),
+    ('Disney+', 'https://www.disneyplus.com/'),
+    ('Apple TV', 'https://tv.apple.com/'),
+    ('YouTube Movies', 'https://www.youtube.com/feed/storefront'),
+    ('Plex', 'https://watch.plex.tv/'),
+    ('Tubi', 'https://tubitv.com/'),
+  ];
 
   bool _allowHttps(String value) {
     final uri = Uri.tryParse(value);
@@ -96,7 +107,30 @@ class _MovieBrowserScreenState extends State<MovieBrowserScreen> {
               ))
           : null,
     ),
-    body: _failed
+    body: Column(children: [
+      SizedBox(
+        height: 48,
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          scrollDirection: Axis.horizontal,
+          children: _sites.map((site) => Padding(
+            padding: const EdgeInsets.only(right: 7),
+            child: ChoiceChip(
+              label: Text(site.$1),
+              selected: _selectedSite == site.$1,
+              onSelected: (_) {
+                setState(() { _selectedSite = site.$1; _failed = false; });
+                _controller.loadRequest(Uri.parse(site.$2));
+              },
+              selectedColor: const Color(0xFF5A5B9D),
+              backgroundColor: const Color(0xFF202849),
+              labelStyle: TextStyle(color: _selectedSite == site.$1 ? Colors.white : Colors.white70, fontSize: 10),
+              side: BorderSide(color: _selectedSite == site.$1 ? Colors.white54 : Colors.white12),
+            ),
+          )).toList(),
+        ),
+      ),
+      Expanded(child: _failed
         ? Center(child: Padding(
             padding: const EdgeInsets.all(26),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -113,6 +147,7 @@ class _MovieBrowserScreenState extends State<MovieBrowserScreen> {
                 icon: const Icon(Icons.refresh_rounded), label: const Text('Retry')),
             ]),
           ))
-        : WebViewWidget(controller: _controller),
+        : WebViewWidget(controller: _controller)),
+    ]),
   );
 }

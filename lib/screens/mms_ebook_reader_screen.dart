@@ -20,10 +20,13 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   final _playback = MmsPlaybackBridge();
   StreamSubscription<MmsPlaybackState>? _playbackSubscription;
   final _ambience = AudioPlayer();
+  final _voicePreview = AudioPlayer();
+  final List<NotevibesVoice> _voices = [];
   Timer? _sleep;
   DateTime? _sleepDeadline;
   String _language = 'en-US', _sound = 'rain';
-  bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false, _femaleVoice = false;
+  String _preferredVoiceName = 'Aoede', _selectedVoiceId = '';
+  bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false, _femaleVoice = true, _voiceLoading = false;
   String _generationStatus = '', _resolvedVoiceName = '';
   int _sleepMinutes = 0;
   double _fontSize = 18, _volume = .13;
@@ -45,6 +48,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       await _restoreSleepTimer();
       final connected = await _notevibes.hasApiKey();
       if (mounted) setState(() => _ready = connected);
+      if (connected) await _loadVoices();
     } catch (_) { if (mounted) setState(() => _ready = false); }
   }
   Future<void> _loadSound() async {
@@ -52,6 +56,79 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     await _ambience.setLoopMode(LoopMode.one);
     await _ambience.setVolume(_volume);
   }
+  NotevibesVoice? get _selectedVoice {
+    for (final voice in _voices) {
+      if (voice.id == _selectedVoiceId) return voice;
+    }
+    return null;
+  }
+
+  Future<void> _loadVoices() async {
+    if (!_ready || _voiceLoading) return;
+    setState(() => _voiceLoading = true);
+    try {
+      final voices = await _notevibes.listVoices(locale: _language);
+      if (!mounted) return;
+      NotevibesVoice? selected;
+      for (final voice in voices) {
+        if (voice.name.toLowerCase() == _preferredVoiceName.toLowerCase() ||
+            voice.id.toLowerCase().endsWith('-${_preferredVoiceName.toLowerCase()}')) {
+          selected = voice;
+          break;
+        }
+      }
+      selected ??= voices.isEmpty ? null : voices.first;
+      setState(() {
+        _voices
+          ..clear()
+          ..addAll(voices);
+        _selectedVoiceId = selected?.id ?? '';
+        if (selected != null) {
+          _preferredVoiceName = selected.name;
+          _resolvedVoiceName = selected.name;
+          _femaleVoice = selected.gender == 'female';
+        }
+      });
+      if (voices.isEmpty) _toast('No ready Notevibes voices were returned for $_language.');
+    } catch (e) {
+      if (mounted) _toast('Could not load narrator voices: $e');
+    } finally {
+      if (mounted) setState(() => _voiceLoading = false);
+    }
+  }
+
+  Future<void> _selectVoice(String? id) async {
+    if (id == null) return;
+    NotevibesVoice? selected;
+    for (final voice in _voices) {
+      if (voice.id == id) { selected = voice; break; }
+    }
+    if (selected == null) return;
+    await _voicePreview.stop();
+    setState(() {
+      _selectedVoiceId = selected!.id;
+      _preferredVoiceName = selected.name;
+      _resolvedVoiceName = selected.name;
+      _femaleVoice = selected.gender == 'female';
+    });
+  }
+
+  Future<void> _previewSelectedVoice() async {
+    final voice = _selectedVoice;
+    final sample = voice?.sampleUrl;
+    if (sample == null) {
+      _toast('A preview sample is not available for this voice.');
+      return;
+    }
+    try {
+      await _voicePreview.stop();
+      await _voicePreview.setUrl(sample);
+      await _voicePreview.play();
+    } catch (e) {
+      _toast('Voice preview could not play: $e');
+    }
+  }
+
   Future<void> _connectNotevibes() async {
     final controller = TextEditingController();
     final key = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
@@ -73,59 +150,117 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     try {
       await _notevibes.saveApiKey(key);
       if (mounted) setState(() => _ready = true);
-      _toast('Notevibes connected. Narration cost is checked before generation.');
+      await _loadVoices();
+      _toast('Notevibes connected. Choose and preview a narrator before generating.');
     } catch (e) { _toast(e.toString()); }
   }
 
   Future<void> _speak() async {
-    final languageCode = _language.startsWith('bn') ? 'bn' : (_language.startsWith('hi') ? 'hi' : 'en');
-    final savedVoice = await _notevibes.savedVoiceId(languageCode, female: _femaleVoice);
-    if (savedVoice != null) {
-      final cached = await _notevibes.cachedNarration(title: widget.book.title, text: widget.text, voice: savedVoice);
-      if (cached != null) {
-        if (mounted) setState(() => _generationStatus = 'Playing saved narration · no extra credits');
-        await _playNarration(cached);
+    if (!_ready) {
+      await _connectNotevibes();
+      if (!_ready || !mounted) return;
+    }
+    if (_voices.isEmpty) await _loadVoices();
+    if (!mounted) return;
+
+    final languageCode = _language.startsWith('bn')
+        ? 'bn'
+        : (_language.startsWith('hi') ? 'hi' : 'en');
+    var voice = _selectedVoiceId;
+    if (voice.isEmpty) {
+      try {
+        final resolved = await _notevibes.resolveVoiceDetails(
+          languageCode,
+          female: _femaleVoice,
+          locale: _language,
+          preferredName: _preferredVoiceName,
+        );
+        voice = resolved.id;
+        if (mounted) setState(() {
+          _selectedVoiceId = resolved.id;
+          _resolvedVoiceName = resolved.name;
+        });
+      } catch (e) {
+        _toast('No compatible narrator is available: $e');
         return;
       }
     }
-    if (!_ready) { await _connectNotevibes(); if (!_ready || !mounted) return; }
-    setState(() { _generating = true; _generationStatus = 'Finding a natural $languageCode narrator…'; });
-    try {
-      final voice = savedVoice ?? await _notevibes.resolveVoice(languageCode, female: _femaleVoice);
-      if (!mounted) return;
-      setState(() { _resolvedVoiceName = voice; _generationStatus = 'Checking narration cost…'; });
-      final quote = await _notevibes.estimate(
-        title: widget.book.title, text: widget.text, voice: voice, language: languageCode,
-      );
-      if (!mounted) return;
-      setState(() => _generating = false);
-      final approved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-        title: const Text('Generate Night Radio narration?'),
-        content: Text('Estimated cost: ${quote.estimatedCredits} credits\\nAvailable balance: ${quote.currentBalance} credits\\n\\nVoice: ${_resolvedVoiceName.isEmpty ? voice : _resolvedVoiceName}\\nStyle: warm, expressive, slow bedtime storyteller.'),
+
+    final cached = await _notevibes.cachedNarration(
+      title: widget.book.title,
+      text: widget.text,
+      voice: voice,
+    );
+    if (cached != null) {
+      if (mounted) setState(() =>
+          _generationStatus = 'Playing saved narration · no extra credits');
+      await _playNarration(cached);
+      return;
+    }
+
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Send this book for Night Radio narration?'),
+        content: Text(
+          'MMS will upload the full text of “${widget.book.title}” to Notevibes and generate audio using ${_resolvedVoiceName.isEmpty ? _preferredVoiceName : _resolvedVoiceName}. '
+          'This provider API uses one voice for the entire job. Credits may be deducted; the documented API does not provide a pre-generation balance/quote check. '
+          'The provider returns its estimated usage after the job is created. Continue?',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Generate')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Upload & generate'),
+          ),
         ],
-      )) ?? false;
-      if (!approved) {
-        if (mounted) setState(() => _generationStatus = '');
-        return;
-      }
-      if (!mounted) return;
-      if (!quote.sufficient) {
-        setState(() => _generationStatus = 'Not enough Notevibes credits');
-        _toast('Notevibes credits are insufficient. Top up your account first.');
-        return;
-      }
-      setState(() { _generating = true; _speaking = false; _generationStatus = 'Preparing narrator…'; });
+      ),
+    ) ?? false;
+    if (!approved || !mounted) return;
+
+    setState(() {
+      _generating = true;
+      _speaking = false;
+      _generationStatus = 'Sending approved text to Notevibes…';
+    });
+    try {
       final rendered = await _notevibes.generate(
-        title: widget.book.title, text: widget.text, voice: voice, language: languageCode,
-        onStatus: (status) { if (mounted) setState(() => _generationStatus = status == 'queued' ? 'Waiting in voice queue…' : 'Creating natural narration…'); },
+        title: widget.book.title,
+        text: widget.text,
+        voice: voice,
+        language: languageCode,
+        onEstimatedCredits: (credits) {
+          if (mounted) {
+            setState(() => _generationStatus =
+                'Provider estimate: $credits credits · creating narration…');
+          }
+        },
+        onStatus: (status) {
+          if (mounted) {
+            setState(() => _generationStatus = status == 'queued'
+                ? 'Waiting in Notevibes voice queue…'
+                : 'Creating neural narration…');
+          }
+        },
       );
-      if (mounted) setState(() { _generating = false; _generationStatus = 'Playing · ${rendered.credits} credits'; });
+      if (mounted) {
+        setState(() {
+          _generating = false;
+          _generationStatus = 'Narration ready · ${rendered.credits} credits used';
+        });
+      }
       await _playNarration(rendered.file);
     } catch (e) {
-      if (mounted) setState(() { _generating = false; _speaking = false; _generationStatus = ''; });
+      if (mounted) {
+        setState(() {
+          _generating = false;
+          _speaking = false;
+          _generationStatus = '';
+        });
+      }
       _toast('Notevibes narration failed: $e');
     }
   }
@@ -202,7 +337,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
   @override
   void dispose() {
-    _sleep?.cancel(); _playbackSubscription?.cancel(); _ambience.dispose(); _notevibes.dispose(); super.dispose();
+    _sleep?.cancel(); _playbackSubscription?.cancel(); _ambience.dispose(); _voicePreview.dispose(); _notevibes.dispose(); super.dispose();
   }
   @override
   Widget build(BuildContext context) => PopScope(
@@ -231,15 +366,24 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
             DropdownButton<String>(value: _language, dropdownColor: const Color(0xFF252947),
               underline: const SizedBox.shrink(), style: const TextStyle(color: Colors.white, fontSize: 12),
               items: const [
-                DropdownMenuItem(value: 'bn-BD', child: Text('বাংলা')),
+                DropdownMenuItem(value: 'bn-BD', child: Text('বাংলা · Dhaka')),
+                DropdownMenuItem(value: 'bn-IN', child: Text('বাংলা · Kolkata')),
                 DropdownMenuItem(value: 'en-US', child: Text('English')),
                 DropdownMenuItem(value: 'hi-IN', child: Text('हिन्दी')),
               ],
               onChanged: (v) async {
                 if (v == null) return;
-                await _pause(); _language = v;
-                _resolvedVoiceName = '';
-                if (mounted) setState(() {});
+                await _pause();
+                await _voicePreview.stop();
+                setState(() {
+                  _language = v;
+                  _selectedVoiceId = '';
+                  _resolvedVoiceName = '';
+                  _voices.clear();
+                  _preferredVoiceName = 'Aoede';
+                  _femaleVoice = true;
+                });
+                if (_ready) await _loadVoices();
               }),
             IconButton(onPressed: () => setState(() => _fontSize = (_fontSize - 1).clamp(14, 30).toDouble()),
               icon: const Icon(Icons.text_decrease, color: Colors.white)),
@@ -257,14 +401,49 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           Row(children: [
             const Text('Narrator voice', style: TextStyle(color: Colors.white70, fontSize: 11)),
             const Spacer(),
-            ChoiceChip(label: const Text('Male narrator'), selected: !_femaleVoice,
-              onSelected: (_) => setState(() { _femaleVoice = false; _resolvedVoiceName = ''; })),
-            const SizedBox(width: 6),
-            ChoiceChip(label: const Text('Female narrator'), selected: _femaleVoice,
-              onSelected: (_) => setState(() { _femaleVoice = true; _resolvedVoiceName = ''; })),
+            if (_voiceLoading)
+              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            IconButton(
+              tooltip: 'Preview selected voice',
+              onPressed: _selectedVoice?.sampleUrl == null ? null : _previewSelectedVoice,
+              icon: const Icon(Icons.play_circle_outline, color: Colors.white),
+            ),
           ]),
-          if (_resolvedVoiceName.isNotEmpty)
-            Align(alignment: Alignment.centerRight, child: Text(_resolvedVoiceName, style: const TextStyle(color: Colors.white38, fontSize: 8))),
+          DropdownButtonFormField<String>(
+            value: _voices.any((voice) => voice.id == _selectedVoiceId) ? _selectedVoiceId : null,
+            isExpanded: true,
+            dropdownColor: const Color(0xFF252947),
+            decoration: const InputDecoration(
+              labelText: 'Choose a real Notevibes voice',
+              labelStyle: TextStyle(color: Colors.white70, fontSize: 11),
+            ),
+            style: const TextStyle(color: Colors.white, fontSize: 12),
+            hint: Text(_ready ? 'Load voices to choose' : 'Connect Notevibes first',
+              style: const TextStyle(color: Colors.white54, fontSize: 11)),
+            items: _voices.map((voice) => DropdownMenuItem(
+              value: voice.id,
+              child: Text('${voice.name} · ${voice.gender}',
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            )).toList(),
+            onChanged: _voiceLoading ? null : _selectVoice,
+          ),
+          if (_selectedVoice != null && _selectedVoice!.description.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(_selectedVoice!.description,
+                  style: const TextStyle(color: Colors.white54, fontSize: 9),
+                ),
+              ),
+            ),
+          const Padding(
+            padding: EdgeInsets.only(top: 5),
+            child: Text(
+              'The TTS API renders one selected voice per book. Character-by-character casting and SSML pause controls are not exposed by this API.',
+              style: TextStyle(color: Colors.white38, fontSize: 9, height: 1.35),
+            ),
+          ),
           if (_generationStatus.isNotEmpty)
             Padding(padding: const EdgeInsets.only(bottom: 6),
               child: Text(_generationStatus, style: const TextStyle(color: Color(0xFF9EDFCB), fontSize: 10))),

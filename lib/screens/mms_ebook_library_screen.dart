@@ -11,7 +11,7 @@ class MmsEbookLibraryScreen extends StatefulWidget {
 class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
   final _repository = MmsEbookRepository();
   final _search = TextEditingController();
-  String _language = 'en', _genre = 'Mystery', _tab = 'Browse';
+  String _language = 'bn', _genre = 'Mystery', _tab = 'Browse';
   List<MmsEbook> _books = [], _downloads = [];
   bool _loading = false;
   String? _error;

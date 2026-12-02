@@ -315,7 +315,7 @@ class _DaypartPainter extends CustomPainter {
       [Color(0xFFFF9B78), Color(0xFF8067A4), Color(0xFF193B66)],
       [Color(0xFF07132F), Color(0xFF172B55), Color(0xFF061B35)],
     ];
-    final colors = palettes[_index.clamp(0, 4)];
+    final colors = palettes[_index.clamp(0, palettes.length - 1)];
     canvas.drawRect(rect, Paint()..shader = const LinearGradient(
       begin: Alignment.topCenter, end: Alignment.bottomCenter,
       colors: [Color(0xFF263F69), Color(0xFF092B49)],

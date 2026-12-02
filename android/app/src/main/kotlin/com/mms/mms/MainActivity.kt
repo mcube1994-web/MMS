@@ -109,7 +109,7 @@ class MainActivity : FlutterActivity() {
                         Manifest.permission.RECORD_AUDIO, 7411, result
                     )
                     "requestNotifications" -> {
-                        if (Build.VERSION.SDK_INT < 33) result.success(true)
+                        if (Build.VERSION.SDK_INT < 33) result.success(mapOf("granted" to true, "permanentlyDenied" to false))
                         else requestRuntimePermission(
                             Manifest.permission.POST_NOTIFICATIONS, 7412, result
                         )

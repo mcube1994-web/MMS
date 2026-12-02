@@ -54,6 +54,7 @@ class MmsPlaybackService : MediaSessionService() {
     private var fadeProgress = 0f
     private var failedPreloadIndex = C.INDEX_UNSET
     private var tickerStarted = false
+    private var pausedAtItemEnd = false
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -140,10 +141,14 @@ class MmsPlaybackService : MediaSessionService() {
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                if (player === activePlayer && !playWhenReady &&
-                    reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
-                    (crossfading || preloading)) {
-                    cancelCrossfadeInternal()
+                if (player !== activePlayer) return
+                if (playWhenReady) {
+                    pausedAtItemEnd = false
+                } else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                    pausedAtItemEnd = true
+                } else {
+                    pausedAtItemEnd = false
+                    if (crossfading || preloading) cancelCrossfadeInternal()
                 }
             }
 
@@ -200,10 +205,9 @@ class MmsPlaybackService : MediaSessionService() {
             return
         }
         if (!active.isPlaying) {
-            if (preloading && !crossfading) {
-                // If the current item ended while the next source was preparing,
-                // leave it paused until the standby player is ready.
-                if (standby.playbackState == Player.STATE_READY) beginCrossfade(active, standby)
+            if (preloading && !crossfading && pausedAtItemEnd &&
+                standby.playbackState == Player.STATE_READY) {
+                beginCrossfade(active, standby)
             } else if (!preloading && !crossfading) {
                 stopTicker()
             }
@@ -244,6 +248,7 @@ class MmsPlaybackService : MediaSessionService() {
             standby.volume = 0f
             standby.prepare()
             active.pauseAtEndOfMediaItems = true
+            pausedAtItemEnd = false
             preloading = true
             preloadingIndex = nextIndex
         }.onFailure {
@@ -297,6 +302,7 @@ class MmsPlaybackService : MediaSessionService() {
         preloading = false
         preloadingIndex = C.INDEX_UNSET
         crossfading = false
+        pausedAtItemEnd = false
         fadeProgress = 0f
         if (activePlayer?.isPlaying != true) stopTicker()
     }
@@ -319,6 +325,7 @@ class MmsPlaybackService : MediaSessionService() {
         preloading = false
         preloadingIndex = C.INDEX_UNSET
         crossfading = false
+        pausedAtItemEnd = false
         fadeProgress = 0f
         if (active?.isPlaying != true) stopTicker()
     }

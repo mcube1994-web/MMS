@@ -351,6 +351,25 @@ class NotevibesTtsService {
     return chunks;
   }
 
+  Future<List<File>?> cachedBookNarrations({
+    required String title,
+    required String text,
+    required String voice,
+  }) async {
+    final chunks = splitBookText(text);
+    final files = <File>[];
+    for (var index = 0; index < chunks.length; index++) {
+      final file = await cachedNarration(
+        title: title + ' · Part ' + (index + 1).toString(),
+        text: chunks[index],
+        voice: voice,
+      );
+      if (file == null) return null;
+      files.add(file);
+    }
+    return files;
+  }
+
   Future<List<NotevibesNarration>> generateBook({
     required String title,
     required String text,

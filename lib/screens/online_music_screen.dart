@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../audio/streaming_aggregator_repository.dart';
 import '../audio/mms_playback_bridge.dart';
 import '../audio/mms_downloads_bridge.dart';
+import 'now_playing_screen.dart';
 
 const _musicInk = Color(0xFFF9F8FF);
 const _musicMuted = Color(0xFFDCE0FF);
@@ -140,6 +141,10 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
         )).toList(),
         startIndex: index,
       );
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const NowPlayingScreen(),
+      ));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

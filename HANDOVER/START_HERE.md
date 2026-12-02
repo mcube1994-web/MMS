@@ -66,3 +66,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Narration continues on Home/background/lock screen with a synchronized Now Listening player and media notification. Gentle background ambience/music is independently adjustable and automatically ducked under speech. Show an audio-reactive waveform only when driven by real audio analysis; otherwise label it ambient animation.
 - Late Night Radio remains a separate discoverable storytelling category within Mind Space, with warm radio-style narration and ambience. Preserve exact bookmark/resume position and screen-off rendering rules.
 - Full details and acceptance criteria are in Section 48 of the canonical master. Status remains SPECIFIED until implementation, test and device evidence. The no-code-execution restriction remains active.
+
+
+## Latest lock-screen timer and Hey Joy requirement (2026-12-02)
+- While listening with the screen locked, provide a user-selected **15–120 minute** listening/sleep timer. At zero, gracefully stop/pause playback, save exact position and update the media session. It must **not** shut down/force-stop MMS, close screens, clear the queue or turn off the phone. This is a listening timer, not an app-shutdown timer.
+- Add an opt-in hands-free wake phrase **“Hey Joy”** for the MMS assistant. After wake, Joy must acknowledge with the exact phrase **“Yes bro.”**
+- Prefer on-device wake-word detection; no continuous ambient audio upload. Require contextual microphone permission, clear listening indicator/foreground-service notification when needed, immediate disable/pause control and battery-aware operation. Follow Android background microphone restrictions; provide a manual activation fallback where locked/background wake is not allowed. Do not claim universal always-on support without device tests.
+- After acknowledgement, accept only allowlisted MMS commands, with confirmation for ambiguous/consequential actions.
+- Full details and acceptance criteria are in Section 49 of the canonical master. Status is SPECIFIED, not implemented/tested/device-verified. The no-code-execution restriction remains active.

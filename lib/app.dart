@@ -52,7 +52,7 @@ class _MmsAppState extends State<MmsApp> {
     ),
     home: _loading
       ? const Scaffold(
-          backgroundColor: Color(0xFF10152E),
+          backgroundColor: Colors.transparent,
           body: Center(child: CircularProgressIndicator(color: Color(0xFF9FEAFF))),
         )
       : (_setupComplete

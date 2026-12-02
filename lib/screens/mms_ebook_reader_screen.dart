@@ -193,23 +193,31 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       }
     }
 
-    final cached = await _notevibes.cachedNarration(
-      title: widget.book.title,
-      text: widget.text,
-      voice: voice,
-    );
+    File? cached;
+    List<File>? cachedParts;
+    try {
+      cached = await _notevibes.cachedNarration(
+        title: widget.book.title,
+        text: widget.text,
+        voice: voice,
+      );
+      if (cached == null) {
+        cachedParts = await _notevibes.cachedBookNarrations(
+          title: widget.book.title,
+          text: widget.text,
+          voice: voice,
+        );
+      }
+    } catch (e) {
+      _toast('Could not check saved narration: $e');
+      return;
+    }
     if (cached != null) {
       if (mounted) setState(() =>
           _generationStatus = 'Playing saved narration · no extra credits');
       await _playNarration([cached]);
       return;
     }
-
-    final cachedParts = await _notevibes.cachedBookNarrations(
-      title: widget.book.title,
-      text: widget.text,
-      voice: voice,
-    );
     if (cachedParts != null) {
       if (mounted) setState(() =>
           _generationStatus = 'Playing saved narration · no extra credits');

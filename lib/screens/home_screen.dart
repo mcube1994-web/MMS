@@ -14,6 +14,7 @@ import '../audio/mms_equalizer_bridge.dart';
 import '../audio/mms_downloads_bridge.dart';
 import '../widgets/mms_in_app_quick_bubble.dart';
 import '../background/scenic_city_location.dart';
+import '../background/mms_global_wallpaper.dart';
 import 'visualizer_prototype_screen.dart';
 import 'mind_space_screen.dart';
 import 'quick_bubble_settings_screen.dart';
@@ -35,7 +36,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
   int libraryInitialTab = 1;
-  int scenicWeatherRevision = 0;
   final search = TextEditingController();
 
   @override
@@ -325,7 +325,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Navigator.pop(c);
                   final changed = await _chooseWeatherCity();
                   if (changed && mounted) {
-                    setState(() => scenicWeatherRevision++);
+                    mmsWallpaperRefresh.value++;
                   }
                 }),
                 _SheetRow(Icons.graphic_eq_rounded, 'Visualizers', () {

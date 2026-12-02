@@ -330,7 +330,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     );
   }
 
-  static String _format(Duration d) =>
+  static String formatDuration(Duration d) =>
       '${d.inMinutes}:${d.inSeconds.remainder(60).toString().padLeft(2, '0')}';
 }
 

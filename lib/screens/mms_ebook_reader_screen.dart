@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../audio/mms_ebook_repository.dart';
-import '../audio/notevibes_tts_service.dart';
+import '../audio/fish_audio_tts_service.dart';
 import '../audio/mms_playback_bridge.dart';
 
 class MmsEbookReaderScreen extends StatefulWidget {
@@ -17,17 +17,15 @@ class MmsEbookReaderScreen extends StatefulWidget {
   State<MmsEbookReaderScreen> createState() => _MmsEbookReaderScreenState();
 }
 class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
-  final _notevibes = NotevibesTtsService();
+  final _fishAudio = FishAudioTtsService();
   final _playback = MmsPlaybackBridge();
   StreamSubscription<MmsPlaybackState>? _playbackSubscription;
   final _ambience = AudioPlayer();
-  final _voicePreview = AudioPlayer();
-  final List<NotevibesVoice> _voices = [];
   Timer? _sleep;
   DateTime? _sleepDeadline;
   String _language = 'en-US', _sound = 'rain';
-  String _preferredVoiceName = 'Aoede', _selectedVoiceId = '';
-  bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false, _femaleVoice = true, _voiceLoading = false;
+  String _selectedVoiceId = '';
+  bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false;
   String _generationStatus = '', _resolvedVoiceName = '';
   int _sleepMinutes = 0;
   double _fontSize = 18, _volume = .10, _narrationVolume = .92, _narrationSpeed = .86;
@@ -58,9 +56,12 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         if (!state.isPlaying && _ambience.playing) _ambience.pause();
       });
       await _restoreSleepTimer();
-      final connected = await _notevibes.hasApiKey();
-      if (mounted) setState(() => _ready = connected);
-      if (connected) await _loadVoices();
+      final savedVoice = await _fishAudio.savedReferenceId();
+      final connected = await _fishAudio.hasApiKey();
+      if (mounted) setState(() {
+        _ready = connected;
+        _selectedVoiceId = savedVoice ?? '';
+      });
     } catch (_) { if (mounted) setState(() => _ready = false); }
   }
   Future<void> _saveAudioPreferences() async {
@@ -78,171 +79,117 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     await _ambience.setVolume(_volume);
     await _saveAudioPreferences();
   }
-  NotevibesVoice? get _selectedVoice {
-    for (final voice in _voices) {
-      if (voice.id == _selectedVoiceId) return voice;
-    }
-    return null;
-  }
-
-  Future<void> _loadVoices() async {
-    if (!_ready || _voiceLoading) return;
-    setState(() => _voiceLoading = true);
+  Future<void> _connectFishAudio() async {
+    final keyController = TextEditingController();
+    final voiceController = TextEditingController(text: _selectedVoiceId);
+    final values = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Connect free Fish Audio'),
+        content: SingleChildScrollView(child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Create a free developer API key at fish.audio/app/api-keys. '
+              'MMS pins requests to s2.1-pro-free and never switches to a paid model. '
+              'The key is stored in Android encrypted storage.',
+            ),
+            const SizedBox(height: 12),
+            TextField(controller: keyController, obscureText: true,
+              decoration: const InputDecoration(labelText: 'Fish Audio API key')),
+            const SizedBox(height: 12),
+            TextField(controller: voiceController,
+              decoration: const InputDecoration(labelText: 'Voice model ID (optional)')),
+            const SizedBox(height: 6),
+            const Text(
+              'Leave the voice ID empty for Fish Audio’s default voice. '
+              'Find public voice IDs at fish.audio/app/discovery.',
+              style: TextStyle(fontSize: 11, color: Colors.white70),
+            ),
+          ],
+        )),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, {
+            'key': keyController.text, 'voice': voiceController.text,
+          }), child: const Text('Save')),
+        ],
+      ),
+    );
+    keyController.dispose();
+    voiceController.dispose();
+    if (values == null) return;
     try {
-      final voices = await _notevibes.listVoices(locale: _language);
-      if (!mounted) return;
-      NotevibesVoice? selected;
-      for (final voice in voices) {
-        if (voice.name.toLowerCase() == _preferredVoiceName.toLowerCase() ||
-            voice.id.toLowerCase().endsWith('-${_preferredVoiceName.toLowerCase()}')) {
-          selected = voice;
-          break;
-        }
+      final key = values['key']?.trim() ?? '';
+      if (key.isNotEmpty) await _fishAudio.saveApiKey(key);
+      await _fishAudio.saveReferenceId(values['voice'] ?? '');
+      final connected = await _fishAudio.hasApiKey();
+      final savedVoice = await _fishAudio.savedReferenceId();
+      if (!connected) {
+        _toast('Paste your Fish Audio API key to connect.');
+        return;
       }
-      selected ??= voices.isEmpty ? null : voices.first;
-      final chosen = selected;
-      setState(() {
-        _voices
-          ..clear()
-          ..addAll(voices);
-        _selectedVoiceId = chosen?.id ?? '';
-        if (chosen != null) {
-          _preferredVoiceName = chosen.name;
-          _resolvedVoiceName = chosen.name;
-          _femaleVoice = chosen.gender == 'female';
-        }
+      if (mounted) setState(() {
+        _ready = true;
+        _selectedVoiceId = savedVoice ?? '';
       });
-      if (voices.isEmpty) _toast('No ready Notevibes voices were returned for $_language.');
+      _toast('Fish Audio connected · free model locked · no paid fallback.');
     } catch (e) {
-      if (mounted) _toast('Could not load narrator voices: $e');
-    } finally {
-      if (mounted) setState(() => _voiceLoading = false);
+      _toast('Fish Audio setup failed: $e');
     }
   }
 
-  Future<void> _selectVoice(String? id) async {
-    if (id == null) return;
-    NotevibesVoice? selected;
-    for (final voice in _voices) {
-      if (voice.id == id) { selected = voice; break; }
-    }
-    final chosen = selected;
-    if (chosen == null) return;
-    await _voicePreview.stop();
-    setState(() {
-      _selectedVoiceId = chosen.id;
-      _preferredVoiceName = chosen.name;
-      _resolvedVoiceName = chosen.name;
-      _femaleVoice = chosen.gender == 'female';
-    });
-  }
-
-  Future<void> _previewSelectedVoice() async {
-    final voice = _selectedVoice;
-    final sample = voice?.sampleUrl;
-    if (sample == null) {
-      _toast('A preview sample is not available for this voice.');
-      return;
-    }
-    try {
-      await _voicePreview.stop();
-      await _voicePreview.setUrl(sample);
-      await _voicePreview.play();
-    } catch (e) {
-      _toast('Voice preview could not play: $e');
-    }
-  }
-
-  Future<void> _connectNotevibes() async {
-    final controller = TextEditingController();
-    final key = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Connect Notevibes'),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Paste your Notevibes API key. API generation requires an active Notevibes subscription (API access is listed on Pro) and a key with both Read and Write permissions. The key is stored in Android encrypted storage on this device.'),
-        const SizedBox(height: 12),
-        TextField(controller: controller, obscureText: true, decoration: const InputDecoration(labelText: 'API key', hintText: 'nvb_…')),
-        const SizedBox(height: 8),
-        const Text('Create/manage your key at notevibes.com/developer', style: TextStyle(fontSize: 11)),
-      ]),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Connect')),
-      ],
-    ));
+  Future<void> _editFishVoice() async {
+    final controller = TextEditingController(text: _selectedVoiceId);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Night Radio narrator voice'),
+        content: TextField(controller: controller,
+          decoration: const InputDecoration(
+            labelText: 'Fish Audio voice/model ID',
+            hintText: 'Paste a voice ID or leave empty for default',
+          )),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text),
+            child: const Text('Save voice')),
+        ],
+      ),
+    );
     controller.dispose();
-    if (key == null || key.trim().isEmpty) return;
+    if (value == null) return;
     try {
-      await _notevibes.saveApiKey(key);
-      if (mounted) setState(() => _ready = true);
-      await _loadVoices();
-      _toast('Notevibes connected. Choose and preview a narrator before generating.');
-    } catch (e) { _toast(e.toString()); }
+      await _fishAudio.saveReferenceId(value);
+      if (mounted) setState(() => _selectedVoiceId = value.trim());
+      _toast('Narrator voice saved. New audio will use this voice.');
+    } catch (e) {
+      _toast(e.toString());
+    }
   }
 
   Future<void> _speak() async {
-    await _voicePreview.stop();
-    if (_voiceLoading) {
-      _toast('Please wait while the narrator list loads.');
-      return;
-    }
     if (!_ready) {
-      await _connectNotevibes();
+      await _connectFishAudio();
       if (!_ready || !mounted) return;
     }
-    if (_voices.isEmpty) await _loadVoices();
-    if (!mounted) return;
-
-    final languageCode = _language.startsWith('bn')
-        ? 'bn'
-        : (_language.startsWith('hi') ? 'hi' : 'en');
-    var voice = _selectedVoiceId;
-    if (voice.isEmpty) {
-      try {
-        final resolved = await _notevibes.resolveVoiceDetails(
-          languageCode,
-          female: _femaleVoice,
-          locale: _language,
-          preferredName: _preferredVoiceName,
-        );
-        voice = resolved.id;
-        if (mounted) setState(() {
-          _selectedVoiceId = resolved.id;
-          _resolvedVoiceName = resolved.name;
-        });
-      } catch (e) {
-        _toast('No compatible narrator is available: $e');
-        return;
-      }
-    }
-
-    File? cached;
+    final voice = _selectedVoiceId.trim();
     List<File>? cachedParts;
     try {
-      cached = await _notevibes.cachedNarration(
+      cachedParts = await _fishAudio.cachedBookNarrations(
         title: widget.book.title,
         text: widget.text,
-        voice: voice,
+        referenceId: voice,
+        locale: _language,
       );
-      if (cached == null) {
-        cachedParts = await _notevibes.cachedBookNarrations(
-          title: widget.book.title,
-          text: widget.text,
-          voice: voice,
-        );
-      }
     } catch (e) {
-      _toast('Could not check saved narration: $e');
-      return;
-    }
-    if (cached != null) {
-      if (mounted) setState(() =>
-          _generationStatus = 'Playing saved narration · no extra credits');
-      await _playNarration([cached]);
+      _toast('Could not check saved Fish Audio narration: $e');
       return;
     }
     if (cachedParts != null) {
       if (mounted) setState(() =>
-          _generationStatus = 'Playing saved narration · no extra credits');
+          _generationStatus = 'Playing saved narration · no new API request');
       await _playNarration(cachedParts);
       return;
     }
@@ -250,21 +197,15 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Send this book for Night Radio narration?'),
+        title: const Text('Generate free Night Radio narration?'),
         content: Text(
-          'MMS may upload uncached text parts of “${widget.book.title}” to Notevibes and generate audio using ${_resolvedVoiceName.isEmpty ? _preferredVoiceName : _resolvedVoiceName}. '
-          'This API uses one voice for the whole book. Large books are split into multiple jobs; each job may consume credits. '
-          'The documented API has no pre-generation balance/quote check, so estimated usage appears only after each job is created. Continue?',
+          'MMS will send uncached text from “${widget.book.title}” to Fish Audio using s2.1-pro-free. '
+          'The model is listed at $0, subject to current Fair Use terms and provider availability. '
+          'Fish Audio may retain requests to improve its models. MMS will not fall back to a paid model. Continue?',
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Not now'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Upload & generate'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Use free model')),
         ],
       ),
     ) ?? false;
@@ -273,52 +214,34 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     setState(() {
       _generating = true;
       _speaking = false;
-      _generationStatus = 'Sending approved text to Notevibes…';
+      _generationStatus = 'Preparing free Fish Audio narration…';
     });
     try {
-      final rendered = await _notevibes.generateBook(
+      final rendered = await _fishAudio.generateBook(
         title: widget.book.title,
         text: widget.text,
-        voice: voice,
+        referenceId: voice,
+        locale: _language,
         onPartProgress: (part, total) {
-          if (mounted) {
-            setState(() => _generationStatus =
-                'Preparing narration part $part of $total…');
-          }
-        },
-        onEstimatedCredits: (credits) {
-          if (mounted) {
-            setState(() => _generationStatus =
-                'Provider estimate so far: $credits credits · generating…');
-          }
+          if (mounted) setState(() =>
+              _generationStatus = 'Generating free narration part $part of $total…');
         },
         onStatus: (status) {
-          if (mounted) {
-            setState(() => _generationStatus = status == 'queued'
-                ? 'Waiting in Notevibes voice queue…'
-                : 'Creating neural narration…');
-          }
+          if (mounted) setState(() => _generationStatus = status);
         },
       );
-      final actualCredits = rendered.fold<int>(
-        0, (total, part) => total + part.credits,
-      );
-      if (mounted) {
-        setState(() {
-          _generating = false;
-          _generationStatus = 'Narration ready · ' + actualCredits.toString() + ' credits used';
-        });
-      }
-      await _playNarration(rendered.map((part) => part.file).toList());
+      if (mounted) setState(() {
+        _generating = false;
+        _generationStatus = 'Free Fish Audio narration ready · saved on this device';
+      });
+      await _playNarration(rendered);
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _generating = false;
-          _speaking = false;
-          _generationStatus = '';
-        });
-      }
-      _toast('Notevibes narration failed: $e');
+      if (mounted) setState(() {
+        _generating = false;
+        _speaking = false;
+        _generationStatus = '';
+      });
+      _toast('Fish Audio free narration failed: $e');
     }
   }
   Future<void> _playNarration(List<File> files) async {
@@ -400,7 +323,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
   @override
   void dispose() {
-    _sleep?.cancel(); _playbackSubscription?.cancel(); _ambience.dispose(); _voicePreview.dispose(); _notevibes.dispose(); super.dispose();
+    _sleep?.cancel(); _playbackSubscription?.cancel(); _ambience.dispose(); _fishAudio.dispose(); super.dispose();
   }
   @override
   Widget build(BuildContext context) => PopScope(
@@ -437,16 +360,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
               onChanged: (v) async {
                 if (v == null) return;
                 await _pause();
-                await _voicePreview.stop();
-                setState(() {
-                  _language = v;
-                  _selectedVoiceId = '';
-                  _resolvedVoiceName = '';
-                  _voices.clear();
-                  _preferredVoiceName = 'Aoede';
-                  _femaleVoice = true;
-                });
-                if (_ready) await _loadVoices();
+                if (mounted) setState(() => _language = v);
               }),
             IconButton(onPressed: () => setState(() => _fontSize = (_fontSize - 1).clamp(14, 30).toDouble()),
               icon: const Icon(Icons.text_decrease, color: Colors.white)),
@@ -464,49 +378,17 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           Row(children: [
             const Text('Narrator voice', style: TextStyle(color: Colors.white70, fontSize: 11)),
             const Spacer(),
-            if (_voiceLoading)
-              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-            IconButton(
-              tooltip: 'Preview selected voice',
-              onPressed: _selectedVoice?.sampleUrl == null ? null : _previewSelectedVoice,
-              icon: const Icon(Icons.play_circle_outline, color: Colors.white),
-            ),
+            Flexible(child: Text(
+              _selectedVoiceId.isEmpty ? 'Fish Audio default voice' : _selectedVoiceId,
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white54, fontSize: 9),
+            )),
+            TextButton(onPressed: _editFishVoice, child: const Text('Change')),
           ]),
-          DropdownButtonFormField<String>(
-            value: _voices.any((voice) => voice.id == _selectedVoiceId) ? _selectedVoiceId : null,
-            isExpanded: true,
-            dropdownColor: const Color(0xFF252947),
-            decoration: const InputDecoration(
-              labelText: 'Choose a real Notevibes voice',
-              labelStyle: TextStyle(color: Colors.white70, fontSize: 11),
-            ),
-            style: const TextStyle(color: Colors.white, fontSize: 12),
-            hint: Text(_ready ? 'Load voices to choose' : 'Connect Notevibes first',
-              style: const TextStyle(color: Colors.white54, fontSize: 11)),
-            items: _voices.map((voice) => DropdownMenuItem(
-              value: voice.id,
-              child: Text('${voice.name} · ${voice.gender}',
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-            )).toList(),
-            onChanged: _voiceLoading ? null : _selectVoice,
-          ),
-          if (_selectedVoice != null && _selectedVoice!.description.isNotEmpty)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Text([
-                  if (_selectedVoice!.accent.isNotEmpty) _selectedVoice!.accent,
-                  _selectedVoice!.description,
-                ].join(' · '),
-                  style: const TextStyle(color: Colors.white54, fontSize: 9),
-                ),
-              ),
-            ),
           const Padding(
-            padding: EdgeInsets.only(top: 5),
+            padding: EdgeInsets.only(top: 3, bottom: 5),
             child: Text(
-              'The TTS API renders one selected voice per book. Character-by-character casting and SSML pause controls are not exposed by this API.',
+              'Fish Audio S2.1 Pro supports multi-speaker voice IDs. This reader currently uses one narrator voice for the whole book; automatic character-to-speaker casting is not yet wired.',
               style: TextStyle(color: Colors.white38, fontSize: 9, height: 1.35),
             ),
           ),
@@ -514,9 +396,9 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
             Padding(padding: const EdgeInsets.only(bottom: 6),
               child: Text(_generationStatus, style: const TextStyle(color: Color(0xFF9EDFCB), fontSize: 10))),
           Row(children: [
-            Expanded(child: Text(_ready ? 'Notevibes neural narration connected' : 'Connect Notevibes for natural AI narration',
+            Expanded(child: Text(_ready ? 'Fish Audio · S2.1 Pro Free connected' : 'Connect free Fish Audio neural narration',
               style: const TextStyle(color: Colors.white54, fontSize: 9))),
-            TextButton(onPressed: _connectNotevibes, child: Text(_ready ? 'Change key' : 'Connect')),
+            TextButton(onPressed: _connectFishAudio, child: Text(_ready ? 'Settings' : 'Connect')),
           ]),
           Row(children: [
             const Icon(Icons.water_drop_outlined, color: Color(0xFF9CCFEA), size: 17),
@@ -576,7 +458,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
             style: TextStyle(color: Colors.white54, fontSize: 9, height: 1.4),
           ),
           const SizedBox(height: 4),
-          const Text('Sleep timer pauses narration and ambience only; MMS stays open. Generated Notevibes audio is saved locally for replay.',
+          const Text('Sleep timer pauses narration and ambience only; MMS stays open. Generated Fish Audio audio is saved locally for replay.',
             style: TextStyle(color: Colors.white54, fontSize: 9, height: 1.4)),
         ]))),
     ]),

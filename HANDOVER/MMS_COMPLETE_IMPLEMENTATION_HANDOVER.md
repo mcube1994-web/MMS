@@ -2491,3 +2491,28 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 ### Verification
 - These are source edits only. No Notevibes API request, Flutter analysis, test, build, CI run or device verification was performed.
 - Build/test attempts remain **0 of 6**.
+
+---
+
+## 61. Night Radio — slow storyteller, relaxation soundscapes and short sleep timer — 2026-12-02
+
+### User's clarified experience target
+- Narration should feel like a real, warm human storyteller speaking slowly, gently and clearly, not rushed or robotic.
+- The background should have a separate, lower-volume ambient bed. The user wants optional brainwave-inspired or other calming sound textures, with 5–10 minute and 30-minute listening sessions to help settle down and prepare for sleep.
+- The experience may support relaxation and a restful atmosphere. Do not claim that binaural beats or ambience improve intelligence, increase brain power, develop the brain, remove all physical fatigue, or restore physical energy. Those are not established outcomes and must not be advertised as medical effects.
+
+### Source changes
+- Changed Night Radio's initial playback speed to 0.86× and kept an adjustable 0.75×–1.00× range for slower, clearer listening. Narration volume remains independently adjustable from ambience volume.
+- Added optional generated stereo ambience presets: Delta-style 2 Hz, Theta-style 6 Hz and Alpha-style 10 Hz binaural-style tones, plus soft rain, ocean, wind, soft melody and deep ambient bed.
+- Added a UI disclosure that stereo beat effects require headphones and are not proven to improve memory, brain power or physical recovery. These are synthesized ambient tones, not clinical brainwave stimulation or a medical intervention.
+- Persisted the selected ambience, ambience toggle, ambience volume, narration volume and narration speed using app preferences.
+- Added a five-minute sleep timer choice and extended the native Android playback timer to accept 5–120 minutes. Timer end pauses narration and the ambience while leaving MMS open.
+- Kept music crossfade disabled for spoken-word book narration so adjacent narration parts do not overlap.
+
+### Important voice-quality boundary
+- The app can select and audition actual voices returned by Notevibes, and can play the generated speech more slowly. The reviewed public Notevibes TTS API remains single-voice plain text and does not expose style/emotion/SSML/character-casting controls. Therefore the app cannot guarantee a human-like emotional performance, natural per-sentence acting or dialogue-specific character voices through this API alone. The selected voice must be auditioned on a real account and device; do not label quality verified until that has happened.
+- A truly expressive radio-host performance may require a provider-supported Studio workflow or a separate licensed expressive TTS API that exposes delivery controls. Do not invent unsupported API fields or claim this is already implemented.
+
+### Verification
+- Source edits only. No Flutter analyze, unit/widget tests, Gradle build, APK/AAB build, CI or physical-device listening test was run.
+- The user's restriction against running code/builds remains active. Verification budget remains **0 of 6**.

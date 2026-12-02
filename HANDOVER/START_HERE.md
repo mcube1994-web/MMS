@@ -204,3 +204,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - This applies to every future MMS chat/agent. Read this START_HERE and the complete master first.
 - Honest limitation: this is an automatic assistant workflow when processing each MMS-related turn, not a continuously running background sync. No silent GitHub writes occur between turns; if GitHub access/update fails, disclose it and mark the sync pending.
 - Detailed entry: Section 76 of the master. No app source code changed in this update.
+
+
+## Latest coding instruction and progress (2026-12-02)
+- User said: “Puro coading ses kore dao” — continue implementing the entire agreed MMS app scope; do not stop at a plan or handover-only work.
+- Current source progress: Online Music now rechecks known duration >=120,000 ms at the final queue boundary and on Favorites/History/download/playlist actions. Source commit 77b2d6c23b57c61d688e2cacce114f599f322e15.
+- This change is committed but not formatted/analyzed/tested/built/device-verified. No code execution was run.
+- Confirmed open work: Hey Joy still lacks a genuine offline wake-word engine + microphone foreground service; the scenic GIF manifest remains empty (although the widget already precaches and crossfades a present asset); other incomplete scope remains in the canonical master.
+- Continue source implementation. Final Debug APK only after all coding and final verification. Full exchange and evidence: Section 77 of the master.

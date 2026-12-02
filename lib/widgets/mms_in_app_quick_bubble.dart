@@ -20,7 +20,13 @@ class _MmsInAppQuickBubbleState extends State<MmsInAppQuickBubble> {
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((prefs) {
-      if (mounted) setState(() => _enabled = prefs.getBool('mms_in_app_quick_bubble') ?? true);
+      if (!mounted) return;
+      final dx = prefs.getDouble('mms_in_app_quick_bubble.dx');
+      final dy = prefs.getDouble('mms_in_app_quick_bubble.dy');
+      setState(() {
+        _enabled = prefs.getBool('mms_in_app_quick_bubble') ?? true;
+        if (dx != null && dy != null) _offset = Offset(dx, dy);
+      });
     });
   }
 
@@ -58,6 +64,11 @@ class _MmsInAppQuickBubbleState extends State<MmsInAppQuickBubble> {
               (top + details.delta.dy).clamp(90.0, size.height - bubbleSize - 100),
             );
           });
+        },
+        onPanEnd: (_) async {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setDouble('mms_in_app_quick_bubble.dx', left);
+          await prefs.setDouble('mms_in_app_quick_bubble.dy', top);
         },
         child: Material(
           color: Colors.transparent,

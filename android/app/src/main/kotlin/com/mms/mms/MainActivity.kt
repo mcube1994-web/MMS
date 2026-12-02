@@ -665,6 +665,7 @@ class MainActivity : FlutterActivity() {
                     val samples = FloatArray(waveform.size) { i -> ((waveform[i].toInt() and 0xFF) - 128) / 128f }
                     liveAudioFeatures = analyzer.analyze(samples, (samplingRate / 1000).coerceAtLeast(1))
                     MmsNotificationWaveContract.update(liveAudioFeatures)
+                    MmsNotificationWaveContract.updateWaveform(waveform)
                     val notificationNow = SystemClock.elapsedRealtime()
                     if (notificationNow - lastNotificationRefreshMs >= 1000L) {
                         lastNotificationRefreshMs = notificationNow
@@ -694,6 +695,7 @@ class MainActivity : FlutterActivity() {
         analyzer.reset()
         liveAudioFeatures = mapOf("bass" to 0.0, "mid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
         MmsNotificationWaveContract.update(liveAudioFeatures)
+        MmsNotificationWaveContract.updateWaveform(byteArrayOf())
     }
 
     override fun onDestroy() {

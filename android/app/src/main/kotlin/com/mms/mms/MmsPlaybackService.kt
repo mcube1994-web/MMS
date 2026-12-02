@@ -10,7 +10,7 @@ import androidx.media3.session.MediaSessionService
 class MmsPlaybackService : MediaSessionService() {
     companion object {
         @Volatile var currentAudioSessionId: Int = 0
-        @Volatile var notificationProvider: MmsMediaNotificationProvider? = null
+        @Volatile internal var notificationProvider: MmsMediaNotificationProvider? = null
     }
     private var mediaSession: MediaSession? = null
 

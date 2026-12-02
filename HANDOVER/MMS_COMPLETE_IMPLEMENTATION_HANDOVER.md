@@ -2578,3 +2578,9 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Source commit: `724202723b80b96c56832bee34738618c3b38a15`.
 - No Flutter/Gradle code execution, tests, APK build, device test, or CI run was performed. The current handover's no-code-execution restriction remains active until the user explicitly authorizes running code.
 - UI preservation is based on changing only the provider repository file; visual/device verification remains outstanding.
+
+
+### 63.1 Follow-up source review
+- A post-commit source review found and corrected a malformed Archive file-extension validation expression before any build/test was attempted.
+- Corrective source commit: `b0d1cc9f3d910109b86d1b4e0e01e77e183978be`.
+- The Archive playable-file check now explicitly accepts only .mp3, .ogg, .flac and .m4a download paths. This is source inspection only, not runtime verification.

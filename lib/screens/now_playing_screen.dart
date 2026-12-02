@@ -121,7 +121,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         onPressed: () => Navigator.maybePop(context),
                         icon: const Icon(Icons.keyboard_arrow_down_rounded,
                             color: _npInk, size: 30)),
-                    const Expanded(
+                    Expanded(
                       child: Column(children: [
                         Text('Now Playing',
                             style: TextStyle(
@@ -129,8 +129,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14)),
                         SizedBox(height: 3),
-                        Text('Playlist · MMS',
-                            style: TextStyle(color: _npMuted, fontSize: 10)),
+                        Text(
+                            state != null && state.queueSize > 0
+                                ? 'TRACK ${state.currentIndex + 1} OF ${state.queueSize}'
+                                : 'MMS PLAYER',
+                            style: const TextStyle(color: _npMuted, fontSize: 10)),
                       ]),
                     ),
                     IconButton(
@@ -191,7 +194,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                 const SizedBox(height: 5),
                                 Text(
                                     hasTrack
-                                        ? 'MMS · Local audio'
+                                        ? (state!.artist.isNotEmpty ? state.artist : 'MMS audio')
                                         : 'Choose a song from your library',
                                     style: const TextStyle(
                                         color: _npMuted, fontSize: 13)),

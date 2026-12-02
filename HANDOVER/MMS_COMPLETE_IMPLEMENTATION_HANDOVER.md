@@ -2310,3 +2310,42 @@ Latest continuation work was committed on `migration/mms-native-app-port`; lates
 
 ### Verification budget
 - Build/test attempts used: **0 of 6**.
+
+
+---
+
+## 57. eBook scope reactivated — 2026-12-02
+
+The user reactivated eBook work after previously excluding it. Treat this as an active requirement from this point forward.
+
+### Source changes committed
+- Added `lib/audio/mms_ebook_repository.dart`:
+  - Searches English titles through Gutendex / Project Gutenberg.
+  - Searches Bengali and Hindi titles through their Wikisource APIs.
+  - Excludes Gutendex entries marked copyrighted.
+  - Downloads text editions directly into MMS app-private storage; no external browser, manual PDF upload or copy/paste step.
+  - Stores download metadata and restores the local downloads list.
+  - Rejects unsupported download URLs and text entries with no readable full text.
+- Added `lib/screens/mms_ebook_library_screen.dart`:
+  - In-app multilingual library, genre chips (Mystery, Adventure, Classics, Mythology, Poetry), title search, downloads list and one-tap download/open.
+  - Sherlock Holmes is discoverable through the English Mystery search; epics and other classics can be searched in Bengali/Hindi Wikisource.
+  - Rights disclaimer notes that public-domain status varies by edition and jurisdiction.
+- Added `lib/screens/mms_ebook_reader_screen.dart`:
+  - Local text reading, voice-language control, read-aloud control, ambient rain/ocean/wind sound and a sleep timer.
+  - Sleep timer stops narration and ambience while keeping MMS open.
+- Updated the Home eBook gateway to open `MmsEbookLibraryScreen`.
+- Restored `just_audio` for generated ambient sound and added `path_provider` for app-private book storage.
+
+### Important incomplete items / limitations
+- Current read-aloud code still uses the device's `flutter_tts` voice. This is a temporary functional fallback, **not** the expressive human-like Night Radio voice the user requested. Do not call it premium, neural, or final quality. The user explicitly rejected mechanical TTS.
+- A proper offline neural voice path needs a verified model/engine integration. Research found sherpa-onnx 2.0.3 supports offline TTS and VITS/Piper, while Supertonic 3 supports English and Hindi but not Bengali in its published 31-language list. A Bengali Piper voice exists in the MIT-licensed rhasspy/piper-voices repository, but a compatible sherpa model bundle/conversion and all three voices have not yet been integrated or tested.
+- The Supertonic Flutter wrapper is an unofficial port with an unverified publisher/license and ~400 MB first-run model download; do not adopt without resolving package/model licensing and storage consent.
+- Ambient sound is synthesized procedural noise, not a licensed rain recording or composed soft melody. Current sound modes are rain/ocean/wind.
+- Wikisource API extracts a single page's text. Some long works are split into subpages; full multi-volume book assembly, chapter navigation and EPUB/PDF support are not complete.
+- Project Gutenberg's copyright flag reflects its own public-domain catalogue status; it is not a guarantee of public-domain status in every country. The UI warns about local rights. Edition-specific rights review remains necessary.
+- The catalogue currently fetches only the first result page and has no pagination or metadata/artwork-rich covers.
+- No live source API check, Flutter analyze, tests, Gradle build, APK/AAB build or device test has been run.
+
+### Verification budget
+- Build/test attempts used: **0 of 6**.
+- Continue to honor the user's restriction: do not run analysis, tests or builds until all coding is complete and the user explicitly authorizes verification.

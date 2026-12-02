@@ -63,7 +63,7 @@ class NotevibesTtsService {
     final gender = female ? 'female' : 'male';
     final uri = _base.resolve('voices').replace(queryParameters: {
       'locale': locale, 'gender': gender,
-      'bestFor': 'audiobook narration', 'energy': 'calm', 'tempo': 'slow', 'limit': '20',
+      'bestFor': 'audiobook narration', 'energy': 'calm', 'tempo': 'slow', 'q': 'warm bedtime storyteller', 'limit': '20',
     });
     var response = await _client.get(uri, headers: _headers(token)).timeout(const Duration(seconds: 30));
     var json = _decode(response);
@@ -80,7 +80,7 @@ class NotevibesTtsService {
       (item['id']?.toString().isNotEmpty ?? false)
     ).toList();
     if (choices.isEmpty) {
-      final fallback = _base.resolve('voices').replace(queryParameters: {'language': language, 'gender': gender, 'limit': '50'});
+      final fallback = _base.resolve('voices').replace(queryParameters: {'language': language, 'gender': gender, 'q': 'warm bedtime storyteller', 'limit': '50'});
       response = await _client.get(fallback, headers: _headers(token)).timeout(const Duration(seconds: 30));
       json = _decode(response);
       if (response.statusCode != 200) throw HttpException(json['error']?.toString() ?? 'Could not load voices for $language.');
@@ -97,6 +97,16 @@ class NotevibesTtsService {
         ).toList();
       }
     }
+    final preferredCatalogName = female ? 'Aoede' : 'Sadachbia';
+    choices.sort((a, b) {
+      int priority(Map<String, dynamic> item) {
+        final id = item['id']?.toString() ?? '';
+        if (id.startsWith('lib:')) return 0;
+        if (id.endsWith('-$preferredCatalogName')) return 1;
+        return 2;
+      }
+      return priority(a).compareTo(priority(b));
+    });
     final ready = choices.where((item) => item['status'] == null || item['status'] == 'ready').toList();
     if (ready.isEmpty) {
       throw StateError('Notevibes has no ready $gender audiobook voice for $locale. Choose another language or narrator.');

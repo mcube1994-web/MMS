@@ -156,7 +156,7 @@ class MmsEbookRepository {
     }
     final parts = titles.map((title) => extracts[title]).whereType<String>()
         .where((part) => part.length >= 40).toList();
-    return parts.join('\\n\\n');
+    return parts.join('\n\n');
   }
 
   Future<MmsEbook> download(MmsEbook book) async {

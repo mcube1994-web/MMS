@@ -2477,11 +2477,14 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Added an explicit pre-upload consent dialog. It states that the complete book text is sent to Notevibes and that credits may be consumed. It also explains that the documented API does not provide a pre-generation balance/quote check.
 - Removed the unsupported dry-run/estimate request and undocumented request fields. A single documented create request is made only after consent; any provider estimate is displayed only after the job is created.
 - Added separate narration-volume and narration-speed controls. Ambient volume remains independent.
+- Added paragraph/sentence-aware book splitting below the provider's single-job byte ceiling. Each part is independently cached and generated only when its cache is missing; completed parts are queued through the native Media3 session so a long book plays continuously and can continue under the lock screen.
+- Disabled music crossfade whenever the current or next Media3 item is tagged as MMS eBook narration, preventing overlapping spoken segments at chapter/part boundaries.
+- Filtered cloned/catalogue voice entries by the exact selected locale where the provider supplies locale metadata.
 - Tightened API-key whitespace validation and retained encrypted API-key storage, app-private MP3 cache, HTTPS storage-host validation and idempotent job creation.
 
 ### Provider capability boundary
 - The reviewed Notevibes TTS API describes itself as a single-voice, plain-text endpoint. It does not expose character detection, per-character voice assignment, SSML pause tags or music through this endpoint.
-- True dialogue casting therefore remains **not implemented** in the current API integration. Do not simulate it by randomly switching voices or claim that the API supports multi-cast books. A future implementation needs a documented multi-voice endpoint or a separately consented workflow built around supported provider functionality.
+- Notevibes Studio advertises multi-voice audiobook casting and character detection, but the reviewed public TTS API does not expose that workflow. True dialogue casting therefore remains **not implemented** in the current app integration. Do not simulate it by randomly switching voices or claim that the API supports multi-cast books. A future implementation needs a documented multi-voice endpoint or a separately consented, user-authenticated Studio workflow supported by the provider.
 - Sentence punctuation and paragraph breaks are preserved in the submitted text, but exact SSML pause timing is not controllable through the reviewed API.
 
 ### Verification

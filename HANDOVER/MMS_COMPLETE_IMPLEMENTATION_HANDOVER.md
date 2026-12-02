@@ -2415,3 +2415,35 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 
 ### Verification budget
 - Build/test attempts used: **0 of 6**.
+
+
+---
+
+## 59. Playback artwork and true crossfade — 2026-12-02
+
+### Artwork pipeline
+- Extended MmsTrack and MmsPlaybackState with optional artworkUri metadata.
+- Android MediaStore scans now return album-art content URIs using album IDs; local album art bytes are served through a narrowly scoped method-channel operation with an 8 MiB cap.
+- Online music artwork URLs are carried into Media3 MediaItem metadata.
+- MainActivity validates artwork URIs as HTTPS or MediaStore album-art content URIs, sets MediaMetadata.artworkUri, and publishes the current artwork URI in playback state.
+- Now Playing renders HTTPS artwork and reads local MediaStore album art into Image.memory, with a branded fallback.
+- Home and playlist persistence now retain artwork metadata.
+
+### True crossfade source implementation
+- Replaced the one-player playback service with two ExoPlayers attached to one shared Android audio-session ID, so the existing equalizer and visualizer can observe the mixed output session.
+- The active MediaSession player remains the user-facing player. The service preloads the next queue item on the standby player, pauses at item end as a safety boundary, and applies an equal-power cosine/sine volume ramp over the configured duration.
+- At the end of the overlap, MediaSession.setPlayer switches the session to the already-playing next player at its correct queue index; the former active player is reset as the next standby.
+- Added a 0–12 second Now Playing control (default 5 seconds), persisted across service restarts. Zero disables crossfade.
+- Master volume changes are routed through the crossfade mixer so both players follow the same output level.
+- Manual pause/seek, queue changes, repeat/shuffle changes and standby load errors cancel or reset the in-progress transition; the service avoids polling when no next track is available.
+
+### Review / limits
+- This is a new dual-player crossfade implementation, not merely a UI fade. However it has only been source-reviewed; no build, runtime, device, audio-focus, notification, Bluetooth, equalizer or queue-transition test has been run. Do not claim it is verified or production-ready until those checks pass.
+- Crossfade requires a known finite duration and a valid next queue item. Live/unknown-duration streams, repeat-one and single-item queues do not crossfade. If the next source fails to preload, normal playback continues without crossfade for that transition.
+- Both ExoPlayers are assigned the same Android audio-session ID so audio effects can apply to both; actual OEM/device behavior still needs verification.
+- MediaSession.setPlayer is documented by AndroidX Media3 and is used to hand the active session to the already-playing player. Controller continuity and system notification behavior still need device verification.
+- Online cover URLs are shown in Now Playing; local artwork retrieval is limited to Android MediaStore album-art URIs. Some local files without indexed album art use the fallback.
+- No Flutter analyze, tests, Gradle build, APK/AAB build, CI or physical-device test was run.
+
+### Verification budget
+- Build/test attempts used: **0 of 6**.

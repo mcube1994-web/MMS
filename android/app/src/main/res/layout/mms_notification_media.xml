@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="10dp"
+    android:background="#171A32">
+    <ImageView
+        android:id="@+id/mms_notification_visualizer"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:contentDescription="Live audio visualizer"
+        android:scaleType="centerCrop" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="12dp">
+        <TextView
+            android:id="@+id/mms_notification_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/mms_notification_artist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#CCD0E8"
+            android:maxLines="1" />
+    </LinearLayout>
+    <ImageButton
+        android:id="@+id/mms_notification_previous"
+        android:layout_width="42dp"
+        android:layout_height="48dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="Previous"
+        android:tint="#FFFFFF" />
+    <ImageButton
+        android:id="@+id/mms_notification_play_pause"
+        android:layout_width="42dp"
+        android:layout_height="48dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="Play or pause"
+        android:tint="#FFFFFF" />
+    <ImageButton
+        android:id="@+id/mms_notification_next"
+        android:layout_width="42dp"
+        android:layout_height="48dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="Next"
+        android:tint="#FFFFFF" />
+</LinearLayout>

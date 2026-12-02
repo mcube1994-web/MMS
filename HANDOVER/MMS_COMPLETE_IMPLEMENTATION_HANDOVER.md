@@ -2659,3 +2659,9 @@ The user reactivated eBook work after previously excluding it. Treat this as an 
 - Removed the entire malformed duplicate tail, retaining the first complete implementation with Audius/Internet Archive discovery and the 120-second minimum. File reduced from 607 lines to 343 lines.
 - Source commit: `bebc9c4b88c4d93f8c8f5657492bcc52c04c23cb`.
 - This was a source inspection/edit only. No Dart formatter, analyzer or compilation was run, so syntax/build validity is not yet confirmed.
+
+
+## 71. Exact two-minute Online Music boundary (2026-12-02)
+- Provider duration parsing now preserves fractional seconds as milliseconds and compares against 120,000 ms. A track of 119.6 seconds can no longer round up to 120 seconds and slip through the minimum-duration filter.
+- Source commit: `c1407edc8cbe74245f6d706d1508758cb8404cc4`.
+- Source-only; no analyzer, test, build or playback verification.

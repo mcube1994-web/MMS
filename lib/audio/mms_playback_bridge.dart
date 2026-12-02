@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
 class MmsLibraryBridge {
   static const MethodChannel _channel = MethodChannel('com.mms/library');
+  Future<Uint8List?> loadArtwork(String uri) =>
+      _channel.invokeMethod<Uint8List>('getArtworkBytes', {'uri': uri});
+
   Future<List<MmsTrack>> scanLocalAudio() async {
     final rows = await _channel.invokeListMethod<Object?>('scanLocalAudio') ?? const [];
     return rows.whereType<Map>().map((row) => MmsTrack(

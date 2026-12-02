@@ -230,3 +230,7 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Updated lib/screens/mms_ebook_reader_screen.dart to offer only 15–120 minute sleep timers (15, 20, 30, 45, 60, 90, 120) and apply/restore the shared playback timer only when at least 15 minutes remain.
 - Source commit: d45d4ce49feff29f5172f7b0935ad5b334e13de3. Source-only; not formatted/analyzed/tested/built/device-verified.
 - Full details: master Section 80. Final implementation and Debug APK remain pending.
+## Latest source progress — shared sleep-timer validation (2026-12-02)
+- Updated lib/audio/mms_playback_bridge.dart so setSleepTimer rejects durations below 15 minutes or above 120 minutes instead of silently clamping to the old 5-minute minimum.
+- Source commit: 31607ad401dfc475bbc71a137b66ac96bab1b261. Source-only; not formatted/analyzed/tested/built/device-verified.
+- Native timer implementation and end-to-end lock-screen behavior remain to be inspected. Full details: master Section 81.

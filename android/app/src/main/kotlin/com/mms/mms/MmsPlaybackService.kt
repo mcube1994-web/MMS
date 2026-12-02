@@ -130,6 +130,14 @@ class MmsPlaybackService : MediaSessionService() {
                 }
             }
 
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                if (player === activePlayer) cancelCrossfadeInternal()
+            }
+
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                if (player === activePlayer) cancelCrossfadeInternal()
+            }
+
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 if (player === standbyPlayer && preloading) cancelCrossfadeInternal()
             }
@@ -177,11 +185,12 @@ class MmsPlaybackService : MediaSessionService() {
         runCatching {
             standby.stop()
             standby.clearMediaItems()
+            standby.setMediaItems(queue, nextIndex, 0L)
+            standby.setShuffleOrder(active.shuffleOrder)
             standby.repeatMode = active.repeatMode
             standby.shuffleModeEnabled = active.shuffleModeEnabled
             standby.setAudioAttributes(AudioAttributes.DEFAULT, false)
             standby.volume = 0f
-            standby.setMediaItems(queue, nextIndex, 0L)
             standby.prepare()
             active.pauseAtEndOfMediaItems = true
             preloading = true

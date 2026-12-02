@@ -1909,3 +1909,45 @@ Until the user explicitly changes this instruction:
 - The next chat must read this full master handover from the actual MMS repository before changing source, must compare the current tree with all requirements in Sections 1–44, and must not ask the user to repeat any requirement already recorded here.
 
 **Permanent continuity rule:** This handover plus START_HERE must be sufficient for a new chat to understand MMS's purpose, appearance, navigation, music, books/Vedic audio, movies, anime/manga, player, lyrics, visualizers, sound processing, AI voice, permissions, pricing, privacy, technical constraints, old-source defects and current execution restriction. If a future user instruction adds or changes any detail, update the relevant full-detail section automatically and verify the documentation commit.
+
+
+---
+
+## 45. User-provided UI reference and crash-safe live wallpaper behavior (2026-12-02)
+
+### 45.1 Visual reference status
+
+- The user supplied a portrait screenshot of the **Explore** screen as a primary visual-design reference. It shows a translucent rain-on-glass overlay, a visible ocean/harbor horizon, pale frosted-glass search and mood tiles, a purple featured “Dreamy Escape” card, visualizer/library rows and a frosted bottom navigation bar.
+- The user also supplied a short portrait screen-recording video showing the broader MMS/Cube-style home presentation: greeting/search area, featured card, category row, recently played list, ocean/rain scenic background and bottom navigation.
+- Preserve this visual direction when designing MMS: photorealistic rainy coastal scenery, water droplets on glass, sea/horizon and harbor details, translucent frosted surfaces, soft white typography and restrained purple accents. The screenshot is an Explore-page reference, not a replacement for the four-gateway Home information architecture already specified in this handover.
+- These supplied files are design references only. Do not claim that their original app implementation or assets are available in the MMS source repository unless separately verified.
+
+### 45.2 User-reported defect in the earlier automatic background switching
+
+- The user reports that while debugging the earlier app, attempting to change the live background automatically caused the app to close/crash.
+- The precise crash stack trace and root cause have not been supplied or verified. Do not invent a diagnosis or claim that a particular fix has already been tested.
+- Treat crash-free automatic wallpaper switching as a release-blocking requirement. Do not repeat the previous implementation pattern if it caused process termination.
+
+### 45.3 Required live background behavior
+
+- The live background must automatically select and change an actual animated GIF based on the current local time period and current weather conditions, with location used when permission is granted.
+- Preserve the six time periods already specified elsewhere in this handover: morning, noon, afternoon, evening, night and midnight.
+- Weather and time together determine the best matching GIF/scene. Examples include rainy glass/coastal scenes for rain, clear bright coastal scenes for clear daytime, and appropriate dusk/night scenes for evening/night. These are selection examples, not a fixed exhaustive catalogue.
+- Refresh weather/location conditions on the previously specified best-effort approximately two-hour cadence, and when the app resumes if the cached data is stale. Do not switch GIF merely because a timer fired: if the current time/weather/location selection has not meaningfully changed, keep the current GIF.
+- If location permission is denied, use a safe coarse/default or manually selected fallback without blocking app startup. If weather/network is unavailable, continue with the last valid cached scene or a bundled fallback. Never leave a blank background while fetching.
+- The GIF must remain continuous across navigation and overlays using one shared wallpaper host/state, not be restarted independently by each screen.
+
+### 45.4 Crash-resilient implementation and acceptance requirements
+
+- Use one lifecycle-aware wallpaper coordinator/owner. Do not create duplicate periodic timers, weather observers, decoders or animation loops on each screen rebuild/navigation.
+- Fetch metadata and prepare/decode the next GIF off the UI thread using bounded memory. Validate the file/content and decode result before publishing it to the visible wallpaper.
+- Preload the candidate first, then atomically switch/crossfade only after the new animation is ready. Keep the currently displayed GIF alive until the replacement is ready; a failed fetch/decode must leave the current GIF visible.
+- Bound cache size and decoded frame memory; close/release obsolete decoders and cancel stale in-flight work. Guard against overlapping refreshes and out-of-order network responses so an older response cannot replace a newer selection.
+- Respect lifecycle: pause frame rendering/animation work while the app is backgrounded or the display is off; resume safely without a blank flash. Do not keep an unnecessary high-frequency background service running just to animate wallpaper.
+- Handle permission denial, missing location, no network, slow network, invalid GIF, corrupt/oversized GIF, decode failure, app background/foreground transitions, rotation/recreation and rapid navigation without crashing.
+- Add automated tests for time/weather selection, unchanged-condition no-op, stale response rejection, decode/fetch failure retaining current image, permission denial and lifecycle pause/resume. These tests are specified, not run; execution remains prohibited until the user explicitly authorizes it.
+- Before marking this feature IMPLEMENTED, inspect the actual code and verify there is a single owner and bounded resource lifecycle. Before marking TESTED or DEVICE VERIFIED, obtain real test/device evidence. Never infer success from a source edit.
+
+### 45.5 No-code-execution restriction remains active
+
+This new visual requirement does not revoke the user's earlier instruction “code run korba na.” Reading/reviewing source and updating documentation are allowed; do not run app code, scripts, tests, Gradle/Flutter builds, APK/AAB builds, or GitHub Actions/CI until the user explicitly authorizes execution.

@@ -215,9 +215,23 @@ class MmsPlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession
 
+    private fun isSpokenWordItem(item: MediaItem?): Boolean {
+        val album = item?.mediaMetadata?.albumTitle?.toString()
+            ?.trim()
+            ?.lowercase()
+            .orEmpty()
+        return album == "mms ebook" || album.startsWith("mms ebook ·") ||
+            album.startsWith("mind space")
+    }
+
     private fun updateCrossfade() {
         val active = activePlayer ?: return
         val standby = standbyPlayer ?: return
+        if (isSpokenWordItem(active.currentMediaItem)) {
+            if (preloading || crossfading) cancelCrossfadeInternal()
+            stopTicker()
+            return
+        }
         if (crossfadeDurationMs <= 0L || active.repeatMode == Player.REPEAT_MODE_ONE ||
             active.duration <= 0L || active.mediaItemCount < 2) {
             stopTicker()
@@ -235,6 +249,11 @@ class MmsPlaybackService : MediaSessionService() {
 
         val nextIndex = active.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET || nextIndex == active.currentMediaItemIndex) {
+            stopTicker()
+            return
+        }
+        if (isSpokenWordItem(active.getMediaItemAt(nextIndex))) {
+            if (preloading || crossfading) cancelCrossfadeInternal()
             stopTicker()
             return
         }
@@ -374,6 +393,10 @@ class MmsPlaybackService : MediaSessionService() {
     }
 
     private fun startTicker() {
+        if (isSpokenWordItem(activePlayer?.currentMediaItem)) {
+            stopTicker()
+            return
+        }
         if (tickerStarted) return
         tickerStarted = true
         handler.post(ticker)

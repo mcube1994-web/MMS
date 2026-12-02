@@ -123,3 +123,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - No code execution, tests, APK build, device verification or CI run performed; existing no-code-execution restriction remains active.
 
 - Follow-up review corrected provider file-extension validation in commit `b0d1cc9f3d910109b86d1b4e0e01e77e183978be`; still not runtime-tested.
+
+
+## Latest Quick Bubble and Online Music update (2026-12-02)
+- User confirms the Quick Bubble only needs to operate inside MMS. Do not implement a system-wide floating overlay, Android AccessibilityService or draw-over-other-apps permission for this feature.
+- Keep the existing Anime browser chips; the user has not asked to remove them.
+- Online Music should have a Spotify-inspired library experience with persistent Favorites and Recently Played visible inside the Music screen.
+- Source-level Favorites and Recently Played UI/persistence was committed in `lib/screens/online_music_screen.dart` (commit `9f59e1c04fad4c2ad2ee1b6b544d2e4e8bd45e7b`). It is NOT tested or build-verified.
+- See Section 64 of the canonical master for exact scope and status. The no-code-execution restriction remains active; do not run builds/tests until the user authorizes execution and G2F server work is complete.

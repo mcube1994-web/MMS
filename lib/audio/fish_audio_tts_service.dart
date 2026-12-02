@@ -149,6 +149,7 @@ class FishAudioTtsService {
   }
 
   Future<File> _generatePart({
+    required String title,
     required String text,
     required String referenceId,
     required String locale,
@@ -228,6 +229,7 @@ class FishAudioTtsService {
       final part = chunks[i];
       onPartProgress?.call(i + 1, chunks.length);
       final cached = await cachedNarration(
+        title: partTitle,
         text: part,
         voice: referenceId,
         locale: locale,

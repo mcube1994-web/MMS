@@ -1,0 +1,40 @@
+workflows:
+  mms-android:
+    name: MMS - Android QA APK
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+    scripts:
+      - name: Prepare Android scaffold and preserve project sources
+        script: |
+          set -euo pipefail
+          mkdir -p /tmp/mms-native /tmp/mms-source/test
+          cp android/app/src/main/kotlin/com/themms/mms/*.kt /tmp/mms-native/
+          cp lib/main.dart /tmp/mms-source/main.dart
+          cp test/widget_test.dart /tmp/mms-source/widget_test.dart
+          cp pubspec.yaml /tmp/mms-source/pubspec.yaml
+          rm -rf android .metadata
+          flutter create --overwrite --platforms=android --org com.mms --project-name mms .
+          cp /tmp/mms-source/main.dart lib/main.dart
+          cp /tmp/mms-source/widget_test.dart test/widget_test.dart
+          cp /tmp/mms-source/pubspec.yaml pubspec.yaml
+          mkdir -p android/app/src/main/kotlin/com/themms/mms
+          cp /tmp/mms-native/*.kt android/app/src/main/kotlin/com/themms/mms/
+      - name: Configure native Media3 playback
+        script: python3 tool/configure_android_media3.py
+      - name: Resolve Flutter packages
+        script: flutter pub get
+      - name: Static analysis
+        script: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Run Flutter tests
+        script: flutter test --coverage --reporter expanded
+      - name: Build installable debug APK
+        script: flutter build apk --debug
+      - name: Verify APK
+        script: |
+          test -s build/app/outputs/flutter-apk/app-debug.apk
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk
+    artifacts:
+      - build/app/outputs/flutter-apk/app-debug.apk
+      - coverage/lcov.info

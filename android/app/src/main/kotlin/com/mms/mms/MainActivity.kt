@@ -1,0 +1,890 @@
+package com.mms.mms
+
+import android.content.ComponentName
+import android.content.Intent
+import android.app.DownloadManager
+import android.os.Environment
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import android.media.audiofx.Equalizer
+import android.media.audiofx.Visualizer
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Virtualizer
+import android.media.audiofx.LoudnessEnhancer
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.MediaStore
+import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodChannel
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sqrt
+
+class MainActivity : FlutterActivity() {
+    companion object {
+        private const val DOWNLOAD_PREFS = "mms_authorized_downloads"
+        private const val DOWNLOAD_ROWS = "rows"
+    }
+
+    private val audioChannelName = "com.mms/audio_features"
+    private val playbackChannelName = "com.mms/playback"
+    private val libraryChannelName = "com.mms/library"
+    private var pendingLibraryResult: MethodChannel.Result? = null
+    private val analyzer = AudioFeatureAnalyzer()
+    private var outputVisualizer: Visualizer? = null
+    private var equalizer: Equalizer? = null
+    private var environmentBass: BassBoost? = null
+    private var environmentVirtualizer: Virtualizer? = null
+    private var environmentLoudness: LoudnessEnhancer? = null
+    @Volatile private var liveAudioFeatures = mapOf("bass" to 0.0, "mid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
+    @Volatile private var latestPlaybackState: Map<String, Any> = emptyMap()
+    private var playbackEvents: EventChannel.EventSink? = null
+    private var playbackListener: Player.Listener? = null
+    private var activePlaybackController: MediaController? = null
+    private val mainThreadHandler = Handler(Looper.getMainLooper())
+    @Volatile private var lastPlaybackTickMs = 0L
+    private var playbackSubscriptionGeneration: Long = 0L
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    @Volatile private var activityDestroyed = false
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, audioChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "analyzePcm" -> {
+                        val values = call.argument<List<Double>>("samples")
+                        val sampleRate = call.argument<Int>("sampleRate") ?: 44100
+                        if (values == null || values.isEmpty()) {
+                            result.error("INVALID_AUDIO", "PCM samples are required", null)
+                        } else {
+                            result.success(analyzer.analyze(values.map { it.toFloat() }.toFloatArray(), sampleRate))
+                        }
+                    }
+                    "reset" -> {
+                        analyzer.reset()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/equalizer")
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "initialize" -> {
+                            val sessionId = call.argument<Int>("audioSessionId") ?: 0
+                            if (sessionId <= 0) {
+                                result.error("NO_AUDIO_SESSION", "Start Mms playback before enabling the equalizer", null)
+                            } else {
+                                equalizer?.release()
+                                equalizer = Equalizer(0, sessionId).apply { enabled = true }
+                                val eq = equalizer!!
+                                val range = eq.bandLevelRange
+                                result.success(mapOf(
+                                    "bands" to eq.numberOfBands.toInt(),
+                                    "minLevel" to range[0].toInt(),
+                                    "maxLevel" to range[1].toInt(),
+                                    "centerFrequencies" to (0 until eq.numberOfBands).map { eq.getCenterFreq(it.toShort()).toInt() }
+                                ))
+                            }
+                        }
+                        "setBands" -> {
+                            val levels = call.argument<List<Int>>("levels") ?: emptyList()
+                            val eq = equalizer ?: throw IllegalStateException("Equalizer is not initialized")
+                            val range = eq.bandLevelRange
+                            val count = eq.numberOfBands.toInt()
+                            if (levels.size != 10) throw IllegalArgumentException("Exactly 10 EQ values are required")
+                            for (i in 0 until count) {
+                                val sourceIndex = if (count <= 1) 0 else (i * 9.0 / (count - 1)).toInt()
+                                eq.setBandLevel(i.toShort(), levels[sourceIndex].coerceIn(range[0].toInt(), range[1].toInt()).toShort())
+                            }
+                            result.success(null)
+                        }
+                        "setEnabled" -> {
+                            val enabled = call.argument<Boolean>("enabled") ?: false
+                            equalizer?.enabled = enabled
+                            result.success(null)
+                        }
+                        "release" -> {
+                            equalizer?.release()
+                            equalizer = null
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (error: Exception) {
+                    result.error("EQUALIZER", error.message ?: "Equalizer operation failed", null)
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/environment")
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "initialize" -> {
+                            val sessionId = call.argument<Int>("audioSessionId") ?: 0
+                            if (sessionId <= 0) {
+                                result.error("NO_AUDIO_SESSION", "Start Mms playback before selecting an environment", null)
+                            } else {
+                                releaseEnvironmentEffects()
+                                environmentBass = runCatching { BassBoost(0, sessionId) }.getOrNull()
+                                environmentVirtualizer = runCatching { Virtualizer(0, sessionId) }.getOrNull()
+                                environmentLoudness = runCatching { LoudnessEnhancer(sessionId) }.getOrNull()
+                                result.success(mapOf(
+                                    "bassBoost" to (environmentBass?.hasControl() == true),
+                                    "virtualizer" to (environmentVirtualizer?.hasControl() == true),
+                                    "loudnessEnhancer" to (environmentLoudness?.hasControl() == true)
+                                ))
+                            }
+                        }
+                        "applyProfile" -> {
+                            val bass = call.argument<Int>("bass") ?: 0
+                            val space = call.argument<Int>("space") ?: 0
+                            val gain = call.argument<Int>("gainMb") ?: 0
+                            val intensity = (call.argument<Int>("intensity") ?: 100).coerceIn(0, 100)
+                            val scale = intensity / 100.0
+                            environmentBass?.takeIf { effect -> effect.hasControl() }?.let {
+                                it.setStrength((bass * scale).toInt().coerceIn(0, 1000).toShort())
+                                it.enabled = bass > 0 && intensity > 0
+                            }
+                            environmentVirtualizer?.takeIf { effect -> effect.hasControl() }?.let {
+                                it.setStrength((space * scale).toInt().coerceIn(0, 1000).toShort())
+                                it.enabled = space > 0 && intensity > 0
+                            }
+                            environmentLoudness?.takeIf { effect -> effect.hasControl() }?.let {
+                                it.setTargetGain((gain * scale).coerceIn(0.0, 1200.0).toInt())
+                                it.enabled = gain > 0 && intensity > 0
+                            }
+                            result.success(mapOf(
+                                "bassBoost" to (environmentBass?.hasControl() == true),
+                                "virtualizer" to (environmentVirtualizer?.hasControl() == true),
+                                "loudnessEnhancer" to (environmentLoudness?.hasControl() == true)
+                            ))
+                        }
+                        "release" -> {
+                            releaseEnvironmentEffects()
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (error: Exception) {
+                    result.error("ENVIRONMENT", error.message ?: "Sound environment failed", null)
+                }
+            }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/playback_events")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    if (activityDestroyed) return
+                    playbackSubscriptionGeneration += 1
+                    val generation = playbackSubscriptionGeneration
+                    playbackEvents = events
+                    // Replace any previous listener rather than attaching a
+                    // second callback when Flutter re-subscribes.
+                    val existingController = controllerFuture
+                        ?.takeIf { it.isDone && !it.isCancelled }
+                        ?.let { runCatching { it.get() }.getOrNull() }
+                    playbackListener?.let { existingController?.removeListener(it) }
+                    playbackListener = null
+                    connectPlaybackController { controller, _ ->
+                        // The stream may have been cancelled while the
+                        // asynchronous MediaController connection was pending.
+                        if (generation != playbackSubscriptionGeneration ||
+                            playbackEvents == null || controller == null) {
+                            return@connectPlaybackController
+                        }
+                        playbackListener?.let { controller.removeListener(it) }
+                        val listener = object : Player.Listener {
+                            override fun onEvents(player: Player, events: Player.Events) {
+                                if (generation == playbackSubscriptionGeneration) {
+                                    publishPlaybackState(player)
+                                }
+                            }
+                        }
+                        playbackListener = listener
+                        activePlaybackController = controller
+                        controller.addListener(listener)
+                        publishPlaybackState(controller)
+                    }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    playbackSubscriptionGeneration += 1
+                    val controller = controllerFuture?.takeIf { it.isDone && !it.isCancelled }
+                        ?.let { runCatching { it.get() }.getOrNull() }
+                    playbackListener?.let { controller?.removeListener(it) }
+                    playbackListener = null
+                    activePlaybackController = null
+                    playbackEvents = null
+                    // The visualizer is only needed while a Flutter screen
+                    // is observing live audio features. Stop capture as soon
+                    // as the EventChannel subscription is cancelled.
+                    stopOutputVisualizer()
+                }
+            })
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/quick_bubble")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getStatus" -> {
+                        val prefs = getSharedPreferences(MmsQuickBubbleService.PREFS, MODE_PRIVATE)
+                        result.success(mapOf(
+                            "enabled" to prefs.getBoolean("enabled", false),
+                            "packageName" to (prefs.getString(MmsQuickBubbleService.KEY_PACKAGE, "") ?: "")
+                        ))
+                    }
+                    "hasPermission" -> result.success(
+                        Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)
+                    )
+                    "requestPermission" -> {
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)) {
+                            result.success(true)
+                        } else {
+                            val intent = Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:$packageName")
+                            )
+                            startActivity(intent)
+                            result.success(false)
+                        }
+                    }
+                    "listLaunchableApps" -> {
+                        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                        val apps = packageManager.queryIntentActivities(launcher, 0)
+                            .filter { it.activityInfo.packageName != packageName }
+                            .distinctBy { it.activityInfo.packageName }
+                            .map { info ->
+                                mapOf(
+                                    "packageName" to info.activityInfo.packageName,
+                                    "label" to info.loadLabel(packageManager).toString()
+                                )
+                            }
+                            .sortedBy { (it["label"] as String).lowercase() }
+                        result.success(apps)
+                    }
+                    "start" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                            result.error("OVERLAY_PERMISSION", "Allow display over other apps first", null)
+                        } else {
+                            val favorite = call.argument<String>("packageName")
+                            if (favorite.isNullOrBlank() || packageManager.getLaunchIntentForPackage(favorite) == null) {
+                                result.error("INVALID_APP", "Choose an installed app with a launcher icon", null)
+                            } else {
+                                getSharedPreferences(MmsQuickBubbleService.PREFS, MODE_PRIVATE)
+                                    .edit()
+                                    .putString(MmsQuickBubbleService.KEY_PACKAGE, favorite)
+                                    .putBoolean("enabled", true)
+                                    .apply()
+                                startService(Intent(this, MmsQuickBubbleService::class.java))
+                                result.success(true)
+                            }
+                        }
+                    }
+                    "stop" -> {
+                        getSharedPreferences(MmsQuickBubbleService.PREFS, MODE_PRIVATE)
+                            .edit().putBoolean("enabled", false).apply()
+                        stopService(Intent(this, MmsQuickBubbleService::class.java))
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/downloads")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "download" -> downloadAuthorizedTrack(call, result)
+                    "list" -> listAuthorizedDownloads(result)
+                    "remove" -> {
+                        val id = call.argument<Number>("id")?.toLong()
+                        if (id == null || id <= 0L) {
+                            result.error("INVALID_DOWNLOAD", "A valid download ID is required", null)
+                        } else {
+                            removeAuthorizedDownload(id)
+                            result.success(true)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, libraryChannelName)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "scanLocalAudio") scanLocalAudio(result)
+                else result.notImplemented()
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, playbackChannelName)
+            .setMethodCallHandler { call, result ->
+                val mediaController = controllerFuture?.takeIf { it.isDone && !it.isCancelled }?.let {
+                    runCatching { it.get() }.getOrNull()
+                }
+                if (mediaController != null) {
+                    executePlaybackCommand(mediaController, call, result)
+                } else {
+                    connectPlaybackController { controller, error ->
+                        if (error != null || controller == null) {
+                            result.error("PLAYBACK_CONNECTION", error ?: "Could not connect to playback service", null)
+                        } else {
+                            executePlaybackCommand(controller, call, result)
+                        }
+                    }
+                }
+            }
+    }
+
+
+    private fun downloadAuthorizedTrack(
+        call: io.flutter.plugin.common.MethodCall,
+        result: MethodChannel.Result
+    ) {
+        try {
+            val raw = call.argument<String>("uri")?.trim()
+                ?: throw IllegalArgumentException("A stream URL is required")
+            val uri = Uri.parse(raw)
+            val title = call.argument<String>("title")?.take(120) ?: "MMS track"
+            val artist = call.argument<String>("artist")?.take(120) ?: "Unknown artist"
+            val provider = call.argument<String>("provider") ?: ""
+            val license = call.argument<String>("license") ?: ""
+            if (!isDownloadUrlAllowed(uri, provider, license)) {
+                throw SecurityException("This provider URL or licence is not approved for offline download")
+            }
+            val extension = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase()
+                ?.takeIf { it in setOf("mp3", "m4a", "ogg", "flac", "wav", "opus") }
+                ?: "mp3"
+            val safeTitle = title.replace(Regex("[^A-Za-z0-9._-]+"), "_").trim('_').take(48)
+                .ifBlank { "mms_track" }
+            val request = DownloadManager.Request(uri)
+                .setTitle(title)
+                .setDescription("$artist · $provider · $license")
+                .setMimeType("audio/*")
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(false)
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalFilesDir(
+                    this,
+                    Environment.DIRECTORY_MUSIC,
+                    "$safeTitle-${System.currentTimeMillis()}.$extension"
+                )
+            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val id = manager.enqueue(request)
+            val prefs = getSharedPreferences(DOWNLOAD_PREFS, MODE_PRIVATE)
+            val rows = runCatching { JSONArray(prefs.getString(DOWNLOAD_ROWS, "[]")) }.getOrDefault(JSONArray())
+            rows.put(JSONObject()
+                .put("id", id)
+                .put("title", title)
+                .put("artist", artist)
+                .put("provider", provider)
+                .put("license", license))
+            prefs.edit().putString(DOWNLOAD_ROWS, rows.toString()).apply()
+            result.success(id)
+        } catch (error: Exception) {
+            result.error("DOWNLOAD_FAILED", error.message ?: "Could not queue this download", null)
+        }
+    }
+
+    private fun isDownloadUrlAllowed(uri: Uri, provider: String, rawLicense: String): Boolean {
+        if (!uri.scheme.equals("https", true) || uri.host.isNullOrBlank() || uri.userInfo != null) return false
+        val license = rawLicense.trim().lowercase()
+        if (license.contains("by-nc") || license.contains("by/ nc") ||
+            license.contains("by-nd") || license.contains("by/ nd") ||
+            license.contains("noncommercial") || license.contains("non-commercial") ||
+            license.contains("no-derivatives")) return false
+        val permissive = license.contains("creativecommons.org/publicdomain/zero/") ||
+            license.contains("creativecommons.org/publicdomain/mark/") ||
+            Regex("creativecommons\\.org/licenses/by/(3\\.0|4\\.0)(/|$)").containsMatchIn(license) ||
+            Regex("creativecommons\\.org/licenses/by-sa/(3\\.0|4\\.0)(/|$)").containsMatchIn(license) ||
+            license.startsWith("cc0") ||
+            Regex("^cc by (3\\.0|4\\.0)$").matches(license)
+        if (!permissive) return false
+        return when (provider) {
+            "Audius" -> uri.host.equals("api.audius.co", true) && uri.path.startsWith("/v1/tracks/") && uri.path.endsWith("/stream")
+            "Internet Archive" -> uri.host.equals("archive.org", true) && uri.path.startsWith("/download/")
+            else -> false
+        }
+    }
+
+    private fun listAuthorizedDownloads(result: MethodChannel.Result) {
+        try {
+            val prefs = getSharedPreferences(DOWNLOAD_PREFS, MODE_PRIVATE)
+            val rows = JSONArray(prefs.getString(DOWNLOAD_ROWS, "[]"))
+            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val output = mutableListOf<Map<String, Any?>>()
+            for (index in 0 until rows.length()) {
+                val item = rows.optJSONObject(index) ?: continue
+                val id = item.optLong("id", -1L)
+                if (id <= 0L) continue
+                val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+                cursor?.use {
+                    if (!it.moveToFirst()) return@use
+                    val statusValue = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    val status = when (statusValue) {
+                        DownloadManager.STATUS_PENDING -> "pending"
+                        DownloadManager.STATUS_RUNNING -> "downloading"
+                        DownloadManager.STATUS_PAUSED -> "paused"
+                        DownloadManager.STATUS_SUCCESSFUL -> "completed"
+                        DownloadManager.STATUS_FAILED -> "failed"
+                        else -> "unknown"
+                    }
+                    val localUri = it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
+                    val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    val soFar = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    output.add(mapOf(
+                        "id" to id,
+                        "title" to item.optString("title", "MMS track"),
+                        "artist" to item.optString("artist", "Unknown artist"),
+                        "provider" to item.optString("provider", ""),
+                        "license" to item.optString("license", ""),
+                        "status" to status,
+                        "uri" to if (status == "completed") (localUri ?: "") else "",
+                        "bytesTotal" to total,
+                        "bytesDownloaded" to soFar
+                    ))
+                }
+            }
+            result.success(output)
+        } catch (error: Exception) {
+            result.error("DOWNLOAD_LIST_FAILED", error.message ?: "Could not load offline downloads", null)
+        }
+    }
+
+    private fun removeAuthorizedDownload(id: Long) {
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        manager.remove(id)
+        val prefs = getSharedPreferences(DOWNLOAD_PREFS, MODE_PRIVATE)
+        val rows = JSONArray(prefs.getString(DOWNLOAD_ROWS, "[]"))
+        val kept = JSONArray()
+        for (index in 0 until rows.length()) {
+            val item = rows.optJSONObject(index) ?: continue
+            if (item.optLong("id") != id) kept.put(item)
+        }
+        prefs.edit().putString(DOWNLOAD_ROWS, kept.toString()).apply()
+    }
+
+    private fun scanLocalAudio(result: MethodChannel.Result) {
+        val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
+                         else Manifest.permission.READ_EXTERNAL_STORAGE
+        if (ActivityCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+            if (pendingLibraryResult != null) {
+                result.error("PERMISSION_PENDING", "Music permission request is already active", null)
+                return
+            }
+            pendingLibraryResult = result
+            ActivityCompat.requestPermissions(this, arrayOf(permission), 7402)
+            return
+        }
+        completeAudioScan(result)
+    }
+
+    private fun completeAudioScan(result: MethodChannel.Result) {
+        try {
+            result.success(queryLocalAudio())
+        } catch (_: SecurityException) {
+            result.error("AUDIO_ACCESS_REVOKED", "Audio access changed. Grant music permission and try again.", null)
+        } catch (error: Exception) {
+            result.error("AUDIO_SCAN_FAILED", error.message ?: "Could not scan device audio", null)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 7402) {
+            val callback = pendingLibraryResult
+            pendingLibraryResult = null
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                callback?.let { completeAudioScan(it) }
+            } else callback?.error("PERMISSION_DENIED", "Allow audio access to scan music stored on this device", null)
+        }
+    }
+
+    private fun queryLocalAudio(): List<Map<String, Any>> {
+        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        else MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION)
+        val selection = MediaStore.Audio.Media.IS_MUSIC + " != 0"
+        val sortOrder = MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC"
+        val tracks = mutableListOf<Map<String, Any>>()
+        val cursor = contentResolver.query(collection, projection, selection, null, sortOrder)
+            ?: throw IllegalStateException("The media provider did not return a music cursor")
+        cursor.use {
+            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+            val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+            val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+            val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idCol)
+                val duration = cursor.getLong(durationCol)
+                if (duration <= 0L) continue
+                tracks.add(mapOf("id" to id.toString(),
+                    "uri" to Uri.withAppendedPath(collection, id.toString()).toString(),
+                    "title" to (cursor.getString(titleCol) ?: "Unknown track"),
+                    "artist" to (cursor.getString(artistCol)?.takeUnless { it == "<unknown>" } ?: "Unknown artist"),
+                    "album" to (cursor.getString(albumCol)?.takeUnless { it == "<unknown>" } ?: "Unknown album"),
+                    "durationMs" to duration))
+            }
+        }
+        return tracks
+    }
+
+    private fun publishPlaybackState(player: Player) {
+        if (player.isPlaying) startOutputVisualizer() else stopOutputVisualizer()
+        latestPlaybackState = mapOf(
+                "isPlaying" to player.isPlaying,
+                "playbackState" to player.playbackState,
+                "title" to (player.mediaMetadata.title?.toString() ?: ""),
+                "artist" to (player.mediaMetadata.artist?.toString() ?: ""),
+                "positionMs" to player.currentPosition,
+                "durationMs" to player.duration.coerceAtLeast(0L),
+                "currentIndex" to player.currentMediaItemIndex,
+                "queueSize" to player.mediaItemCount,
+                "shuffleEnabled" to player.shuffleModeEnabled,
+                "repeatMode" to player.repeatMode,
+                "audioSessionId" to MmsPlaybackService.currentAudioSessionId
+            ) + liveAudioFeatures
+        playbackEvents?.success(latestPlaybackState)
+    }
+
+
+    private fun startOutputVisualizer() {
+        if (outputVisualizer != null) return
+        val sessionId = MmsPlaybackService.currentAudioSessionId
+        if (sessionId <= 0) return
+        try {
+            val v = Visualizer(sessionId)
+            v.captureSize = Visualizer.getCaptureSizeRange()[1]
+            v.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
+                override fun onWaveFormDataCapture(v: Visualizer, waveform: ByteArray, samplingRate: Int) {
+                    val samples = FloatArray(waveform.size) { i -> ((waveform[i].toInt() and 0xFF) - 128) / 128f }
+                    liveAudioFeatures = analyzer.analyze(samples, (samplingRate / 1000).coerceAtLeast(1))
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastPlaybackTickMs >= 250L) {
+                        lastPlaybackTickMs = now
+                        mainThreadHandler.post {
+                            if (!activityDestroyed) {
+                                activePlaybackController?.let { publishPlaybackState(it) }
+                            }
+                        }
+                    }
+                }
+                override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) = Unit
+            }, Visualizer.getMaxCaptureRate() / 2, true, false)
+            v.enabled = true
+            outputVisualizer = v
+        } catch (_: Exception) { outputVisualizer = null }
+    }
+
+    private fun stopOutputVisualizer() {
+        try { outputVisualizer?.enabled = false } catch (_: Exception) {}
+        try { outputVisualizer?.release() } catch (_: Exception) {}
+        outputVisualizer = null
+        analyzer.reset()
+        liveAudioFeatures = mapOf("bass" to 0.0, "mid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
+    }
+
+    override fun onDestroy() {
+        // Mark the Activity unavailable before releasing resources so delayed
+        // MediaController callbacks cannot attach listeners or touch a dead UI.
+        activityDestroyed = true
+        // Invalidate any controller connection callback still in flight.
+        playbackSubscriptionGeneration += 1
+        val controller = controllerFuture
+            ?.takeIf { it.isDone && !it.isCancelled }
+            ?.let { runCatching { it.get() }.getOrNull() }
+        playbackListener?.let { listener ->
+            runCatching { controller?.removeListener(listener) }
+        }
+        playbackListener = null
+        activePlaybackController = null
+        playbackEvents = null
+
+        // A permission dialog can outlive this Activity instance. Do not keep
+        // a MethodChannel.Result that can never be completed by this instance.
+        pendingLibraryResult?.let { pending ->
+            runCatching {
+                pending.error("ACTIVITY_DESTROYED", "Audio scan was interrupted; please try again.", null)
+            }
+        }
+        pendingLibraryResult = null
+
+        stopOutputVisualizer()
+        runCatching { equalizer?.release() }
+        equalizer = null
+        releaseEnvironmentEffects()
+        controllerFuture?.let { future ->
+            runCatching { MediaController.releaseFuture(future) }
+        }
+        controllerFuture = null
+        super.onDestroy()
+    }
+
+    private fun releaseEnvironmentEffects() {
+        try { environmentBass?.release() } catch (_: Exception) {}
+        try { environmentVirtualizer?.release() } catch (_: Exception) {}
+        try { environmentLoudness?.release() } catch (_: Exception) {}
+        environmentBass = null
+        environmentVirtualizer = null
+        environmentLoudness = null
+    }
+
+    private fun connectPlaybackController(onConnected: (MediaController?, String?) -> Unit) {
+        if (activityDestroyed || isFinishing || isDestroyed) {
+            onConnected(null, "Activity is no longer available")
+            return
+        }
+        val existing = controllerFuture
+        if (existing != null) {
+            existing.addListener({
+                if (activityDestroyed || isFinishing || isDestroyed) return@addListener
+                try {
+                    onConnected(existing.get(), null)
+                } catch (error: Exception) {
+                    // A completed failed/cancelled future must not poison all
+                    // later playback attempts. Only clear the future we read;
+                    // a newer connection may already have replaced it.
+                    if (controllerFuture === existing) {
+                        controllerFuture = null
+                    }
+                    onConnected(null, error.message ?: "Media controller connection failed")
+                }
+            }, ContextCompat.getMainExecutor(this))
+            return
+        }
+
+        try {
+            val serviceIntent = Intent(this, MmsPlaybackService::class.java)
+            ContextCompat.startForegroundService(this, serviceIntent)
+            val token = SessionToken(this, ComponentName(this, MmsPlaybackService::class.java))
+            val future = MediaController.Builder(this, token).buildAsync()
+            controllerFuture = future
+            future.addListener({
+                if (activityDestroyed || isFinishing || isDestroyed) return@addListener
+                try {
+                    onConnected(future.get(), null)
+                } catch (error: Exception) {
+                    if (controllerFuture === future) {
+                        controllerFuture = null
+                    }
+                    onConnected(null, error.message ?: "Media controller connection failed")
+                }
+            }, ContextCompat.getMainExecutor(this))
+        } catch (error: Exception) {
+            if (!activityDestroyed && !isFinishing && !isDestroyed) {
+                onConnected(null, error.message ?: "Could not start playback service")
+            }
+        }
+    }
+
+    private fun validatedPlaybackUri(raw: String?): Uri {
+        if (raw.isNullOrBlank()) {
+            throw IllegalArgumentException("A media URI is required")
+        }
+        val uri = Uri.parse(raw.trim())
+        val validHttps = uri.scheme.equals("https", ignoreCase = true) &&
+            !uri.host.isNullOrBlank() && uri.userInfo == null
+        val validMediaStore = uri.scheme.equals("content", ignoreCase = true) &&
+            uri.authority == "media"
+        val musicRoot = getExternalFilesDir(Environment.DIRECTORY_MUSIC)?.canonicalFile
+        val candidate = if (uri.scheme.equals("file", ignoreCase = true) && !uri.path.isNullOrBlank())
+            runCatching { File(uri.path!!).canonicalFile }.getOrNull() else null
+        val validAppFile = musicRoot != null && candidate != null && candidate.isFile &&
+            candidate.canonicalPath.startsWith(musicRoot.canonicalPath + File.separator)
+        if (!validHttps && !validMediaStore && !validAppFile) {
+            throw IllegalArgumentException("Only HTTPS streams, Android MediaStore URIs and Mms-managed offline files are supported")
+        }
+        return uri
+    }
+
+    private fun executePlaybackCommand(
+        controller: MediaController,
+        call: io.flutter.plugin.common.MethodCall,
+        result: MethodChannel.Result
+    ) {
+        try {
+            when (call.method) {
+                "play" -> {
+                    val uri = validatedPlaybackUri(call.argument<String>("uri")).toString()
+                    val title = call.argument<String>("title") ?: "MMS"
+                    val artist = call.argument<String>("artist") ?: "Unknown artist"
+                    val album = call.argument<String>("album") ?: "Unknown album"
+                    val item = MediaItem.Builder()
+                        .setUri(uri)
+                        .setMediaMetadata(
+                            androidx.media3.common.MediaMetadata.Builder()
+                                .setTitle(title)
+                                .setArtist(artist)
+                                .setAlbumTitle(album)
+                                .build()
+                        )
+                        .build()
+                    controller.setMediaItem(item)
+                    controller.prepare()
+                    controller.play()
+                }
+                "queue" -> {
+                    val tracks = call.argument<List<Map<String, String>>>("tracks")
+                    if (tracks.isNullOrEmpty() || tracks.size > 500) {
+                        result.error("INVALID_QUEUE", "Queue must contain between 1 and 500 tracks", null)
+                        return
+                    }
+                    val items = tracks.map { track ->
+                        val uri = validatedPlaybackUri(track["uri"])
+                        MediaItem.Builder()
+                            .setUri(uri)
+                            .setMediaMetadata(
+                                androidx.media3.common.MediaMetadata.Builder()
+                                    .setTitle(track["title"] ?: "MMS")
+                                    .setArtist(track["artist"] ?: "Unknown artist")
+                                    .setAlbumTitle(track["album"] ?: "Unknown album")
+                                    .build()
+                            )
+                            .build()
+                    }
+                    val requestedStartIndex = call.argument<Int>("startIndex") ?: 0
+                    if (requestedStartIndex !in items.indices) {
+                        result.error("INVALID_QUEUE_INDEX", "Queue start index is outside the queue", null)
+                        return
+                    }
+                    controller.setMediaItems(items, requestedStartIndex, 0L)
+                    controller.prepare()
+                    controller.play()
+                }
+                "pause" -> controller.pause()
+                "resume" -> controller.play()
+                "next" -> controller.seekToNextMediaItem()
+                "previous" -> controller.seekToPreviousMediaItem()
+                "seekTo" -> {
+                    val positionMs = call.argument<Number>("positionMs")?.toLong()
+                    if (positionMs == null || positionMs < 0L) {
+                        result.error("INVALID_POSITION", "A non-negative seek position is required", null)
+                        return
+                    }
+                    controller.seekTo(positionMs)
+                }
+                "stop" -> {
+                    controller.stop()
+                    controller.clearMediaItems()
+                }
+                "setShuffleEnabled" -> {
+                    val enabled = call.argument<Boolean>("enabled")
+                    if (enabled == null) {
+                        result.error("INVALID_SHUFFLE", "Shuffle state is required", null)
+                        return
+                    }
+                    controller.shuffleModeEnabled = enabled
+                }
+                "setRepeatMode" -> {
+                    val mode = call.argument<Int>("mode")
+                    if (mode == null || mode !in Player.REPEAT_MODE_OFF..Player.REPEAT_MODE_ALL) {
+                        result.error("INVALID_REPEAT", "Repeat mode must be 0 (off), 1 (one) or 2 (all)", null)
+                        return
+                    }
+                    controller.repeatMode = mode
+                }
+                "setVolume" -> {
+                    val volume = call.argument<Number>("volume")?.toFloat()
+                    if (volume == null || !volume.isFinite() || volume !in 0f..1f) {
+                        result.error("INVALID_VOLUME", "Volume must be between 0 and 1", null)
+                        return
+                    }
+                    controller.volume = volume
+                }
+                "setSpeed" -> {
+                    val speed = call.argument<Number>("speed")?.toFloat()
+                    if (speed == null || !speed.isFinite() || speed !in 0.5f..2f) {
+                        result.error("INVALID_SPEED", "Playback speed must be between 0.5 and 2", null)
+                        return
+                    }
+                    controller.setPlaybackSpeed(speed)
+                }
+                else -> {
+                    result.notImplemented()
+                    return
+                }
+            }
+            result.success(null)
+        } catch (error: Exception) {
+            result.error("PLAYBACK_COMMAND", error.message ?: "Playback command failed", null)
+        }
+    }
+}
+
+private class AudioFeatureAnalyzer {
+    private var previousEnergy = 0.0
+    private var smoothedBass = 0.0
+    private var smoothedMid = 0.0
+    private var smoothedTreble = 0.0
+
+    @Synchronized
+    fun analyze(samples: FloatArray, sampleRate: Int): Map<String, Double> {
+        if (samples.isEmpty() || sampleRate <= 0) {
+            return mapOf("bass" to 0.0, "mid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
+        }
+        val bass = bandEnergy(samples, sampleRate, 40.0, 250.0)
+        val mid = bandEnergy(samples, sampleRate, 250.0, 4000.0)
+        val treble = bandEnergy(samples, sampleRate, 4000.0, 12000.0)
+        val energy = sqrt(samples.sumOf { (it * it).toDouble() } / samples.size).coerceIn(0.0, 1.0)
+        val beat = ((energy - previousEnergy) * 5.0).coerceIn(0.0, 1.0)
+        previousEnergy = energy * 0.82 + previousEnergy * 0.18
+        smoothedBass = smooth(smoothedBass, bass)
+        smoothedMid = smooth(smoothedMid, mid)
+        smoothedTreble = smooth(smoothedTreble, treble)
+        return mapOf("bass" to smoothedBass, "mid" to smoothedMid, "treble" to smoothedTreble, "energy" to energy, "beat" to beat)
+    }
+
+    private fun bandEnergy(samples: FloatArray, sampleRate: Int, low: Double, high: Double): Double {
+        val count = 6
+        var total = 0.0
+        for (index in 0 until count) {
+            val frequency = low + (high - low) * index / (count - 1)
+            val omega = 2.0 * PI * frequency / sampleRate
+            val coeff = 2.0 * cos(omega)
+            var q0: Double
+            var q1 = 0.0
+            var q2 = 0.0
+            for (i in samples.indices) {
+                val window = 0.5 - 0.5 * cos(2.0 * PI * i / (samples.size - 1).coerceAtLeast(1))
+                q0 = coeff * q1 - q2 + samples[i] * window
+                q2 = q1
+                q1 = q0
+            }
+            val power = q1 * q1 + q2 * q2 - coeff * q1 * q2
+            total += sqrt(abs(power)).coerceAtLeast(0.0) / samples.size
+        }
+        return (total * 2.4).coerceIn(0.0, 1.0)
+    }
+
+    private fun smooth(previous: Double, next: Double): Double =
+        (previous * 0.68 + next * 0.32).coerceIn(0.0, 1.0)
+
+    @Synchronized
+    fun reset() {
+        previousEnergy = 0.0
+        smoothedBass = 0.0
+        smoothedMid = 0.0
+        smoothedTreble = 0.0
+    }
+}

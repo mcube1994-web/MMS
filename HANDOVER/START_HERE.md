@@ -95,3 +95,8 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - No fake/random waveform, full visualizer scene, spectrum bars or heavy animation. Pause/stop must settle/freeze or hide the wave. Keep media controls and metadata synchronized and optimize update cadence/battery.
 - Android 13+ system media controls may not permit arbitrary custom animated content on every OEM/lock-screen surface; preserve standard controls and use a compliant companion notification presentation where supported.
 - Full detail and acceptance criteria are in Section 53 of the canonical master. Status is SPECIFIED only; no source implementation, tests, build or device verification claimed. No-code-execution restriction remains active.
+
+
+### Notification playback controls clarification (2026-12-02)
+- The notification-shade wave must sit alongside real **Previous, Play/Pause and Next** controls, with Stop where the platform/action layout permits. Previous/Next operate on the actual queue; Play/Pause controls the real media session. These are required functional controls, not decorative buttons.
+- Full detail is in Section 53 of the canonical master. SPECIFIED only; not yet implemented or tested.

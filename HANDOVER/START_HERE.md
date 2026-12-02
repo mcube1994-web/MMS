@@ -121,3 +121,5 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - The uploaded modified YouTube Music APK is not a reusable backend. Its private endpoints were not scraped or copied. MusicAPI YouTube auth still requires a verified backend exchange before YouTube Music playback can be claimed.
 - Source commit: `724202723b80b96c56832bee34738618c3b38a15`. Canonical details are in Section 63 of the master handover.
 - No code execution, tests, APK build, device verification or CI run performed; existing no-code-execution restriction remains active.
+
+- Follow-up review corrected provider file-extension validation in commit `b0d1cc9f3d910109b86d1b4e0e01e77e183978be`; still not runtime-tested.

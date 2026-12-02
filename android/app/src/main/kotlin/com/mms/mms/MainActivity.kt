@@ -70,6 +70,7 @@ class MainActivity : FlutterActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     @Volatile private var activityDestroyed = false
     private var notificationPermissionRequested = false
+    private val pendingPermissionResults = mutableMapOf<Int, MethodChannel.Result>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -94,6 +95,27 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/permissions")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "requestMedia" -> requestRuntimePermission(
+                        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
+                        else Manifest.permission.READ_EXTERNAL_STORAGE,
+                        7410, result
+                    )
+                    "requestMicrophone" -> requestRuntimePermission(
+                        Manifest.permission.RECORD_AUDIO, 7411, result
+                    )
+                    "requestNotifications" -> {
+                        if (Build.VERSION.SDK_INT < 33) result.success(true)
+                        else requestRuntimePermission(
+                            Manifest.permission.POST_NOTIFICATIONS, 7412, result
+                        )
+                    }
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/audio_output")
             .setMethodCallHandler { call, result ->
@@ -478,6 +500,11 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode in setOf(7410, 7411, 7412)) {
+            val callback = pendingPermissionResults.remove(requestCode)
+            callback?.success(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+            return
+        }
         if (requestCode == 7402) {
             val callback = pendingLibraryResult
             pendingLibraryResult = null
@@ -517,6 +544,23 @@ class MainActivity : FlutterActivity() {
             }
         }
         return tracks
+    }
+
+    private fun requestRuntimePermission(
+        permission: String,
+        requestCode: Int,
+        result: MethodChannel.Result
+    ) {
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+            result.success(true)
+            return
+        }
+        if (pendingPermissionResults.containsKey(requestCode)) {
+            result.error("PERMISSION_PENDING", "This permission request is already active", null)
+            return
+        }
+        pendingPermissionResults[requestCode] = result
+        ActivityCompat.requestPermissions(this, arrayOf(permission), requestCode)
     }
 
     private fun currentAudioOutputStatus(): Map<String, Any> {
@@ -769,7 +813,7 @@ class MainActivity : FlutterActivity() {
             ActivityCompat.requestPermissions(
                 this,
                 arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                7403
+                7412
             )
         }
     }

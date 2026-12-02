@@ -95,6 +95,27 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     super.dispose();
   }
 
+  Widget _fallbackArtwork() => const Center(child: Icon(
+    Icons.graphic_eq_rounded, color: Color(0xFF9FEAFF), size: 112,
+  ));
+
+  Widget _artwork(String? raw) {
+    final uri = Uri.tryParse(raw ?? '');
+    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
+      return _fallbackArtwork();
+    }
+    return Image.network(raw!, fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => _fallbackArtwork(),
+      loadingBuilder: (context, child, progress) => progress == null
+          ? child : Container(
+              decoration: const BoxDecoration(gradient: LinearGradient(
+                colors: [Color(0xFF343B78), Color(0xFF171C3C), Color(0xFF442B67)],
+              )),
+              child: _fallbackArtwork(),
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final player = _player;

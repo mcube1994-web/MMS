@@ -195,3 +195,12 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Do not write only a short summary. Preserve the conversational sequence and level of detail. Do not fabricate verbatim historical messages that are no longer visible; clearly label any reconstructed summary.
 - Update this START_HERE pointer in the same session to identify the newest master conversation-log section. Keep the full journal in the master; do not create a competing handover.
 - Latest detailed conversation journal: Section 75 of `HANDOVER/MMS_COMPLETE_IMPLEMENTATION_HANDOVER.md` (2026-12-02). It records Hey Joy automatic listening, final Debug APK only after completion, two-hour Live Wallpaper, whole-app coding, and the user's request for a detailed handover journal.
+
+
+## Automatic update timing — latest user correction (2026-12-02)
+- User clarified: “What theyer কর এটা আমি বলার পরে না যখনই কথা হবে তখনই ওটা আপডেট হবে অটোমেটিক”.
+- Do not wait for a reminder or end-of-session recap. Whenever an MMS-related exchange adds/clarifies/corrects requirements, decisions, implementation or status, proactively append the actual exchange to the canonical master journal and update this START_HERE pointer/summary during that turn.
+- Preserve original user wording/script and assistant response/decision; include paths, commit, status/evidence/blockers where relevant. Group only very short consecutive messages that form one instruction; never omit a material correction.
+- This applies to every future MMS chat/agent. Read this START_HERE and the complete master first.
+- Honest limitation: this is an automatic assistant workflow when processing each MMS-related turn, not a continuously running background sync. No silent GitHub writes occur between turns; if GitHub access/update fails, disclose it and mark the sync pending.
+- Detailed entry: Section 76 of the master. No app source code changed in this update.

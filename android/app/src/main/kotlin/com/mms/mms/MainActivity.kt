@@ -923,7 +923,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "setSleepTimer" -> {
                     val minutes = call.argument<Int>("minutes")
-                    if (minutes == null || minutes !in 15..120) {
+                    if (minutes == null || minutes !in 10..120) {
                         result.error("INVALID_SLEEP_TIMER", "Sleep timer must be between 15 and 120 minutes", null)
                         return
                     }

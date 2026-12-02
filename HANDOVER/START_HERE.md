@@ -131,3 +131,5 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Online Music should have a Spotify-inspired library experience with persistent Favorites and Recently Played visible inside the Music screen.
 - Source-level Favorites and Recently Played UI/persistence was committed in `lib/screens/online_music_screen.dart` (commit `9f59e1c04fad4c2ad2ee1b6b544d2e4e8bd45e7b`). It is NOT tested or build-verified.
 - See Section 64 of the canonical master for exact scope and status. The no-code-execution restriction remains active; do not run builds/tests until the user authorizes execution and G2F server work is complete.
+
+- Additional source edit: `lib/screens/mms_ebook_library_screen.dart` now guards overlapping book searches with a generation token and captures query/language per request (commit `58edda5e0c61528a6b997eca163d06865738bd8e`). Source-only; not formatted/analyzed/tested/built.

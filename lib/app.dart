@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'background/mms_global_wallpaper.dart';
 import 'screens/home_screen.dart';
 import 'screens/permission_setup_screen.dart';
 import 'theme/mms_theme.dart';
@@ -42,6 +43,13 @@ class _MmsAppState extends State<MmsApp> {
     title: 'MMS',
     debugShowCheckedModeBanner: false,
     theme: MmsTheme.dark(),
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [
+        const MmsGlobalWallpaper(),
+        if (child != null) child,
+      ],
+    ),
     home: _loading
       ? const Scaffold(
           backgroundColor: Color(0xFF10152E),

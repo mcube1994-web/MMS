@@ -907,6 +907,29 @@ class MainActivity : FlutterActivity() {
                     }
                     controller.repeatMode = mode
                 }
+                "setSleepTimer" -> {
+                    val minutes = call.argument<Int>("minutes")
+                    if (minutes == null || minutes !in 15..120) {
+                        result.error("INVALID_SLEEP_TIMER", "Sleep timer must be between 15 and 120 minutes", null)
+                        return
+                    }
+                    val remaining = MmsPlaybackService.scheduleSleepTimer(minutes)
+                    if (remaining == null) {
+                        result.error("NO_PLAYBACK_SERVICE", "Start MMS playback before setting a sleep timer", null)
+                        return
+                    }
+                    result.success(remaining)
+                    return
+                }
+                "cancelSleepTimer" -> {
+                    MmsPlaybackService.cancelSleepTimer()
+                    result.success(null)
+                    return
+                }
+                "getSleepTimerRemaining" -> {
+                    result.success(MmsPlaybackService.sleepTimerRemainingMs())
+                    return
+                }
                 "setVolume" -> {
                     val volume = call.argument<Number>("volume")?.toFloat()
                     if (volume == null || !volume.isFinite() || volume !in 0f..1f) {

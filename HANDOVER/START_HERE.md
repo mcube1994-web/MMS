@@ -155,3 +155,5 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Wallpaper weather follow-up: `d2501db` now uses a manually selected city first, otherwise already-granted device location (last-known or bounded low-accuracy fix); it never prompts for location from the background widget. No GIF assets have yet been added to the empty scenic manifest.
 
 - Wallpaper painter palette follow-up: `bdb2bcd` aligns midnight/night with dark sky, stars and moonlight palettes instead of dawn colors.
+
+- Hey Joy consent fix: `bfcc581` defers speech-recognition initialization until the user taps the microphone. No always-on wake-word claim; source-only and not runtime-tested.

@@ -20,6 +20,7 @@ import '../background/scenic_weather_provider.dart';
 import 'visualizer_prototype_screen.dart';
 import 'mind_space_screen.dart';
 import 'quick_bubble_settings_screen.dart';
+import 'voice_assistant_screen.dart';
 import 'playlist_detail_screen.dart';
 
 const ink = Color(0xFFF9F8FF);
@@ -58,6 +59,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openQuickDestination(String destination) {
     switch (destination) {
+      case 'voice':
+        Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => const MmsVoiceAssistantScreen()));
+        break;
       case 'music':
         Navigator.push(context, MaterialPageRoute<void>(
           builder: (_) => const MmsOnlineMusicScreen()));
@@ -135,7 +140,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const Text('Your music, your universe.', style: TextStyle(
           color: ink, fontSize: 27, height: 1.12, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        const Text('Songs, books and movies — together in one place.',
+        const Text('Music, movies and immersive worlds — together in one place.',
           style: TextStyle(color: muted, fontSize: 12, height: 1.45)),
         const SizedBox(height: 22),
         _Search(controller: search, onSubmit: (_) => setState(() => tab = 1)),
@@ -169,10 +174,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _MmsGatewayCard(
               icon: Icons.auto_stories_rounded,
               title: 'eBook',
-              subtitle: 'Read and listen',
+              subtitle: 'eBook features excluded from this build',
               accent: const Color(0xFFFFD69A),
-              onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-                builder: (_) => const MindSpaceScreen())),
+              onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('eBook features are outside this delivery scope.'))),
             ),
             _MmsGatewayCard(
               icon: Icons.movie_creation_outlined,
@@ -202,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _ExploreLink(
           icon: Icons.bubble_chart_rounded,
           title: 'Quick Bubble',
-          subtitle: 'A tiny edge launcher for your favourite app',
+          subtitle: 'In-app floating shortcuts',
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(
             builder: (_) => const QuickBubbleSettingsScreen()))),
         _MiniPlayer(onTap: openPlayer),
@@ -230,6 +235,12 @@ class _HomeScreenState extends State<HomeScreen> {
           _Featured(onPlay: openPlayer),
           const SizedBox(height: 18),
           _ExploreLink(
+              icon: Icons.mic_rounded,
+              title: 'Hey Joy · Voice Assistant',
+              subtitle: 'Use spoken commands to control MMS',
+              onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+                builder: (_) => const MmsVoiceAssistantScreen()))),
+          _ExploreLink(
               icon: Icons.cloud_download_rounded,
               title: 'Online Music',
               subtitle: 'Search available music providers without login',
@@ -238,7 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _ExploreLink(
               icon: Icons.graphic_eq_rounded,
               title: 'Immersive Visualizers',
-              subtitle: 'Explore ten visual worlds',
+              subtitle: 'Explore 30 visual worlds',
               onTap: openVisualizer),
           _ExploreLink(
               icon: Icons.library_music_rounded,
@@ -248,7 +259,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _ExploreLink(
               icon: Icons.bubble_chart_rounded,
               title: 'Quick Bubble',
-              subtitle: 'Choose an app for the always-available edge launcher',
+              subtitle: 'Configure the in-app floating shortcuts',
               onTap: () => Navigator.push(context, MaterialPageRoute<void>(
                 builder: (_) => const QuickBubbleSettingsScreen()))),
         ],
@@ -281,6 +292,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 _SheetRow(Icons.explore_rounded, 'Explore', () {
                   Navigator.pop(c);
                   setState(() => tab = 1);
+                }),
+                _SheetRow(Icons.mic_rounded, 'Hey Joy · Voice Assistant', () {
+                  Navigator.pop(c);
+                  Navigator.push(context, MaterialPageRoute<void>(
+                    builder: (_) => const MmsVoiceAssistantScreen()));
                 }),
                 _SheetRow(Icons.auto_stories_rounded, 'Mind Space · Night Radio', () {
                   Navigator.pop(c);

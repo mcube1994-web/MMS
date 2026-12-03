@@ -7,7 +7,7 @@ This audit follows `HANDOVER/USER_SCOPE_OVERRIDE_2026-12-02.md`: complete all MM
 - MMS main currently contains only `README.md` and the three `HANDOVER/*.md` documents. It has no Android/Flutter source, Gradle project, manifest, assets, tests, or CI workflow.
 - The referenced source repository `mcube1994-web/The-Cube-Android` is a separate Flutter scaffold, not an MMS source migration. Its README explicitly calls itself an initial scaffold and says no APK has been built or tested.
 - The source scaffold has `pubspec.yaml`, Dart files under `lib/`, a few Kotlin files, two WebP assets, a shader, and tests. Its tree does not contain `android/settings.gradle`, Gradle build files, `gradlew`, or `AndroidManifest.xml`; the Android build skeleton is therefore incomplete in the inspected default branch.
-- No source files have yet been migrated into MMS by this audit. The old Cube repository remains unchanged.
+- The initial Flutter/Dart and Kotlin source scaffold, existing Dart tests, shader and two WebP assets have now been copied into MMS main in separate source-migration commits. The old Cube repository remains unchanged. This is a scaffold migration only; no feature completion or buildability is implied.
 
 ## Verified implementation gaps in the inspected source scaffold
 
@@ -46,8 +46,8 @@ This audit follows `HANDOVER/USER_SCOPE_OVERRIDE_2026-12-02.md`: complete all MM
 - The current Android source is Cube-branded (`com.thecube`, Cube channels and labels); it is not yet renamed or integrated as MMS.
 
 ## Required next engineering sequence
-1. Establish the MMS Android project root and migrate the reviewed source without changing the original Cube repository.
-2. Complete the Android project skeleton, package/application identity, manifest, dependencies, resources and permission declarations before attempting any build.
+1. Complete the MMS Android project skeleton, package/application identity, manifest, dependencies, resources and permission declarations before attempting any build.
+2. Resolve source integration issues introduced or exposed by the migration, including native Media3 dependency wiring and missing notification resources.
 3. Implement the missing non-eBook modules in the user-priority order: genuine offline Hey Joy engine/service; licensed animated GIF assets and six-period selector; native internal video player; playback, DSP/EQ and route integration.
 4. Finish music discovery/library/queue/crossfade, notification wave and controls, Assistive Touch, permissions, privacy/security and remaining non-eBook requirements.
 5. Add focused automated tests and a traceable acceptance matrix.

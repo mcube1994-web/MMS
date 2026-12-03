@@ -296,3 +296,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Corrected the shared bridge to reject values below 15 or above 120 minutes; error text now matches the actual contract.
 - Source commit: `277e9fdbbfc0f7341a14f8d6979896d4310b5c00`. Full detail: master Section 89.
 - Source-only; no code execution, formatter, analyzer, tests, build, APK or CI. Not device verified. The no-execution restriction remains active.
+
+
+## Latest Hey Joy + eBook integration (2026-12-03)
+- Added allowlisted “play my book”, “play book”, “resume my book”, “start night radio” and Bengali book-command phrases in `lib/screens/voice_assistant_screen.dart`.
+- These foreground voice commands open `MmsEbookLibraryScreen(resumeCurrentBook: true)` and use its existing saved-book resume path. On-screen command help was updated.
+- Source commit: `303ff05f0864391e5141aab3307f49c0f42ecf8a`. Full details: master Section 90.
+- This is foreground command routing only; offline always-on wake-word detection, microphone foreground service and locked-screen operation remain unimplemented. No tests/build/device verification.

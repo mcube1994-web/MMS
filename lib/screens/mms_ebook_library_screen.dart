@@ -92,6 +92,66 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
     };
   }
 
+  Future<void> _showBookDetails(MmsEbook book) async {
+    final shouldOpen = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF202542),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(child: Container(
+                width: 42, height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white30,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              )),
+              const SizedBox(height: 20),
+              Text(book.title, style: const TextStyle(
+                color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800,
+              )),
+              const SizedBox(height: 7),
+              Text(book.author, style: const TextStyle(
+                color: Colors.white70, fontSize: 13,
+              )),
+              const SizedBox(height: 12),
+              Text('${book.source} · ${book.language.toUpperCase()}',
+                style: const TextStyle(color: Color(0xFF9EDFCB), fontSize: 11)),
+              if (book.description.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(book.description, style: const TextStyle(
+                  color: Colors.white70, fontSize: 12, height: 1.5,
+                )),
+              ],
+              const SizedBox(height: 18),
+              Text(
+                book.isDownloaded
+                  ? 'Saved inside MMS. This edition is available offline.'
+                  : 'This edition will be saved in MMS private storage for offline reading. Availability and reuse rights depend on the source edition and your location.',
+                style: const TextStyle(color: Colors.white54, fontSize: 10, height: 1.45),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(width: double.infinity, child: FilledButton.icon(
+                onPressed: () => Navigator.pop(sheetContext, true),
+                icon: Icon(book.isDownloaded ? Icons.menu_book_rounded : Icons.download_rounded),
+                label: Text(book.isDownloaded ? 'Read book' : 'Download & read'),
+              )),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (shouldOpen == true && mounted) await _openBook(book);
+  }
+
   Future<void> _openBook(MmsEbook book) async {
     MmsEbook saved = book;
     if (!book.isDownloaded) {
@@ -249,7 +309,7 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2))
                       : Icon(book.isDownloaded || _tab == 'Downloads' ? Icons.menu_book : Icons.download_rounded,
                         color: const Color(0xFFFFD69A)),
-                    onTap: busy ? null : () => _openBook(book),
+                    onTap: busy ? null : () => _showBookDetails(book),
                   ),
                 );
               },

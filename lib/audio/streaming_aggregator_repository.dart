@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// One normalized result from Cube's multi-provider music discovery layer.
+/// One normalized result from MMS's multi-provider music discovery layer.
 /// A result is playable only when its provider explicitly supplies an
 /// authorized stream URL; metadata/search URLs are never treated as audio.
 class AggregatedTrack {
@@ -69,7 +69,7 @@ class ProviderSearchResult {
 class StreamingAggregatorRepository {
   StreamingAggregatorRepository({
     http.Client? client,
-    this.audiusAppName = 'the_cube',
+    this.audiusAppName = 'mms',
   }) : _client = client ?? http.Client();
 
   final http.Client _client;
@@ -137,6 +137,35 @@ class StreamingAggregatorRepository {
     );
   }
 
+  /// Loads real trending tracks from Audius for the browse-first landing page.
+  /// Trending is discovery metadata only: Play is enabled later only when the
+  /// track is streamable and carries a supported permissive license.
+  Future<ProviderSearchResult> discoverTrending({int limit = 18}) async {
+    final safeLimit = limit.clamp(1, 50).toInt();
+    try {
+      final uri = Uri.https('api.audius.co', '/v1/tracks/trending', {
+        'limit': '$safeLimit',
+        'time': 'week',
+        'app_name': audiusAppName,
+      });
+      final json = await _getJson(uri);
+      final rows = _findList(json, const [['data']]);
+      final tracks = rows
+          .map(_audiusTrackFromRow)
+          .where((track) => track.title != 'Unknown track')
+          .toList(growable: false);
+      return ProviderSearchResult(provider: 'Audius', tracks: tracks);
+    } catch (_) {
+      // Provider diagnostics stay in developer logs; never expose raw errors
+      // or endpoints in the listener-facing music catalogue.
+      return const ProviderSearchResult(
+        provider: 'Audius',
+        tracks: <AggregatedTrack>[],
+        error: 'Trending catalogue unavailable',
+      );
+    }
+  }
+
   Future<ProviderSearchResult> _searchAudius(String query, int limit) async {
     try {
       final uri = Uri.https('discoveryprovider.audius.co', '/v1/tracks/search', {
@@ -146,36 +175,43 @@ class StreamingAggregatorRepository {
       });
       final json = await _getJson(uri);
       final rows = _findList(json, const [['data']]);
-      final tracks = rows.map((row) {
-        final user = row['user'] is Map ? row['user'] as Map : const {};
-        final id = _string(row['id']) ?? '';
-        return AggregatedTrack(
-          id: id,
-          title: _string(row['title']) ?? 'Unknown track',
-          artist: _string(user['name']) ?? 'Audius artist',
-          album: '',
-          provider: 'Audius',
-          artworkUrl: _audiusArtwork(row['artwork']),
-          duration: _duration(row['duration']),
-          permalink: _string(row['permalink']),
-          // Audius' streamable flag describes technical availability, not
-          // reuse rights. Only attach a playback URL for explicit permissive
-          // licences; unknown and all-rights-reserved tracks remain discovery
-          // results and cannot be queued by the app.
-          streamUrl: id.isEmpty ||
-                  row['is_streamable'] != true ||
-                  !_audiusLicenseAllowsPlayback(_string(row['license']))
-              ? null
-              : Uri.https('api.audius.co', '/v1/tracks/$id/stream',
-                  {'app_name': audiusAppName}).toString(),
-          license: _string(row['license']),
-        );
-      }).where((t) => t.title != 'Unknown track').toList();
+      final tracks = rows
+          .map(_audiusTrackFromRow)
+          .where((track) => track.title != 'Unknown track')
+          .toList(growable: false);
       return ProviderSearchResult(provider: 'Audius', tracks: tracks);
-    } catch (error) {
-      return ProviderSearchResult(
-          provider: 'Audius', tracks: const [], error: '$error');
+    } catch (_) {
+      return const ProviderSearchResult(
+        provider: 'Audius',
+        tracks: <AggregatedTrack>[],
+        error: 'Search unavailable',
+      );
     }
+  }
+
+  AggregatedTrack _audiusTrackFromRow(Map row) {
+    final user = row['user'] is Map ? row['user'] as Map : const {};
+    final id = _string(row['id']) ?? '';
+    final license = _string(row['license']);
+    final streamable = row['is_streamable'] == true;
+    return AggregatedTrack(
+      id: id,
+      title: _string(row['title']) ?? 'Unknown track',
+      artist: _string(user['name']) ?? 'Audius artist',
+      album: '',
+      provider: 'Audius',
+      artworkUrl: _audiusArtwork(row['artwork']),
+      duration: _duration(row['duration']),
+      permalink: _string(row['permalink']),
+      // A stream URL is created only for streamable tracks with a supported
+      // permissive license. Unknown/all-rights-reserved items remain metadata.
+      streamUrl: id.isEmpty || !streamable ||
+              !_audiusLicenseAllowsPlayback(license)
+          ? null
+          : Uri.https('api.audius.co', '/v1/tracks/$id/stream',
+              {'app_name': audiusAppName}).toString(),
+      license: license,
+    );
   }
 
   Future<ProviderSearchResult> _searchArchive(String query, int limit) async {
@@ -309,8 +345,8 @@ class StreamingAggregatorRepository {
 
   static String? _audiusArtwork(dynamic value) {
     if (value is Map) {
-      return _string(value['150x150']) ?? _string(value['480x480']) ??
-          _string(value['1000x1000']);
+      return _string(value['1000x1000']) ?? _string(value['480x480']) ??
+          _string(value['150x150']);
     }
     return null;
   }

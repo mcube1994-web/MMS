@@ -128,6 +128,60 @@ void main() {
     });
   });
 
+  group('Audius trending discovery', () {
+    test('loads live trending tracks and only enables licensed streams', () async {
+      final client = MockClient((request) async {
+        expect(request.url.host, 'api.audius.co');
+        expect(request.url.path, '/v1/tracks/trending');
+        expect(request.url.queryParameters['app_name'], 'mms');
+        expect(request.url.queryParameters['time'], 'week');
+        return http.Response(jsonEncode({
+          'data': [
+            {
+              'id': 'trend-licensed',
+              'title': 'Licensed Trending Track',
+              'user': {'name': 'Independent Artist'},
+              'is_streamable': true,
+              'license': 'CC BY 4.0',
+              'artwork': {'1000x1000': 'https://art.example/cover.jpg'},
+              'duration': 192,
+            },
+            {
+              'id': 'trend-restricted',
+              'title': 'Restricted Trending Track',
+              'user': {'name': 'Another Artist'},
+              'is_streamable': true,
+              'license': 'All rights reserved',
+            },
+          ],
+        }), 200);
+      });
+      final repository = StreamingAggregatorRepository(client: client);
+      try {
+        final result = await repository.discoverTrending();
+        expect(result.tracks, hasLength(2));
+        expect(result.tracks.first.isPlayable, isTrue);
+        expect(result.tracks.first.artworkUrl, 'https://art.example/cover.jpg');
+        expect(result.tracks.last.isPlayable, isFalse);
+        expect(result.tracks.last.streamUrl, isNull);
+      } finally {
+        repository.dispose();
+      }
+    });
+
+    test('returns an empty honest result when trending service is unavailable', () async {
+      final client = MockClient((_) async => http.Response('Unavailable', 503));
+      final repository = StreamingAggregatorRepository(client: client);
+      try {
+        final result = await repository.discoverTrending();
+        expect(result.tracks, isEmpty);
+        expect(result.error, 'Trending catalogue unavailable');
+      } finally {
+        repository.dispose();
+      }
+    });
+  });
+
   group('Audius playback rights', () {
     Future<AggregatedTrack> searchWithLicense(String? license) async {
       final client = MockClient((request) async {

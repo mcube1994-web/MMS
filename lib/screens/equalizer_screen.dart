@@ -35,10 +35,10 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
   double _liveBass = 0, _liveMid = 0, _liveTreble = 0, _liveEnergy = 0;
   double _volume = 1.0;
   bool _playing = false;
-  int _environmentIntensity = 75;
+  int _environmentIntensity = 50;
   bool _environmentLoading = true;
   String _environmentStatus = 'Waiting for MMS playback';
-  String _environmentSelected = 'Cinema Hall';
+  String _environmentSelected = 'MMS Spatial Surround';
   Map<Object?, Object?> _environmentCapabilities = const {};
 
   static const Map<String,List<double>> _profiles = {
@@ -58,7 +58,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
   static const Map<String, ({String subtitle, int bass, int space, int gain})> _environmentProfiles = {
     'INOX Theatre': (subtitle: 'Balanced premium theatre profile', bass: 220, space: 360, gain: 120),
     'IMAX Cinema': (subtitle: 'Wide cinematic impact profile', bass: 300, space: 520, gain: 180),
-    'Dolby Cinema': (subtitle: 'Controlled bass and spacious presentation', bass: 180, space: 420, gain: 100),
+    'MMS Spatial Surround': (subtitle: 'Headphone virtual surround with controlled bass', bass: 80, space: 700, gain: 0),
     'Premium Theatre': (subtitle: 'Full-range theatre listening', bass: 240, space: 300, gain: 140),
     'Cinema Hall': (subtitle: 'Cinematic default environment', bass: 200, space: 280, gain: 100),
     'Concert Hall': (subtitle: 'Live performance spaciousness', bass: 120, space: 620, gain: 80),

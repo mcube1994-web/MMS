@@ -11,6 +11,22 @@ class MmsLiveWallpaperScreen extends StatefulWidget {
 class _MmsLiveWallpaperScreenState extends State<MmsLiveWallpaperScreen> {
   static const _channel = MethodChannel('com.mms/wallpaper');
   bool _opening = false;
+  String _scene = 'cosmic';
+  static const _scenes = <String, String>{
+    'cosmic': 'Cosmic', 'aurora': 'Aurora', 'sunset': 'Sunset',
+    'ocean': 'Ocean', 'ember': 'Ember', 'mono': 'Monochrome',
+  };
+
+  Future<void> _selectScene(String scene) async {
+    try {
+      await _channel.invokeMethod<bool>('setScene', {'scene': scene});
+      if (mounted) setState(() => _scene = scene);
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.message ?? 'Could not change wallpaper scene.')));
+    }
+  }
 
   Future<void> _previewAndApply() async {
     if (_opening) return;
@@ -74,8 +90,22 @@ class _MmsLiveWallpaperScreenState extends State<MmsLiveWallpaperScreen> {
           style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         const Text(
-          'V1 uses a native animated starfield with orbiting planets. It runs as an Android live wallpaper and works offline. Licensed GIF packs and the six weather/time scene collection are still being added.',
+          'Choose one of six animated native scenes. The wallpaper runs offline and uses procedural artwork rather than unlicensed GIF packs.',
           style: TextStyle(color: Color(0xFFDCE0FF), height: 1.5, fontSize: 13)),
+        const SizedBox(height: 18),
+        const Text('CHOOSE YOUR SCENE',
+          style: TextStyle(color: Color(0xFF9FEAFF), fontSize: 11,
+            letterSpacing: 1.6, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: _scenes.entries.map((entry) =>
+          ChoiceChip(
+            label: Text(entry.value),
+            selected: _scene == entry.key,
+            onSelected: (_) => _selectScene(entry.key),
+            selectedColor: const Color(0xFF245B79),
+            backgroundColor: const Color(0xFF151D3A),
+            labelStyle: TextStyle(color: _scene == entry.key ? Colors.white : const Color(0xFFDCE0FF)),
+          )).toList()),
         const SizedBox(height: 22),
         FilledButton.icon(
           onPressed: _opening ? null : _previewAndApply,

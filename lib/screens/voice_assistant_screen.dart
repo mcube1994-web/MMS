@@ -10,6 +10,7 @@ import 'online_music_screen.dart';
 import 'sound_environment_screen.dart';
 import 'visualizer_prototype_screen.dart';
 import 'mms_ebook_library_screen.dart';
+import 'mms_video_library_screen.dart';
 
 class MmsVoiceAssistantScreen extends StatefulWidget {
   const MmsVoiceAssistantScreen({super.key});
@@ -194,6 +195,11 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
     if (command.contains('open movie') || command.contains('movies') || command.contains('মুভি খোলো')) {
       _open(const MovieBrowserScreen()); return;
     }
+    if (command.contains('open local videos') ||
+        command.contains('my videos') ||
+        command.contains('লোকাল ভিডিও')) {
+      _open(const MmsVideoLibraryScreen()); return;
+    }
     if (command.contains('anime') || command.contains('অ্যানিমে')) { _open(const AnimeBrowserScreen()); return; }
     if (command.contains('visualizer') || command.contains('ভিজুয়ালাইজার')) { _open(const VisualizerPrototypeScreen()); return; }
     if (command.contains('equalizer')) { _open(const MmsEqualizerScreen()); return; }
@@ -301,7 +307,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
           ('Play a song', '“Play [song name]” or “Hey Joy, play [song name]”'),
           ('Playback', '“Pause”, “Stop music”, “Resume”, “Play my last song”, “Next song”, “Previous song”'),
           ('Books', '“Play my book”, “Resume my book”, “Start Night Radio”'),
-          ('Open a section', '“Open movies”, “Open anime”, “Open visualizer”'),
+          ('Open a section', '“Open movies”, “Open local videos”, “Open anime”, “Open visualizer”'),
           ('Audio tools', '“Open equalizer”, “Open sound environment”'),
         ].map((item) => Container(
           margin: const EdgeInsets.only(bottom: 8),

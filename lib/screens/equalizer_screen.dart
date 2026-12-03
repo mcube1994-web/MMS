@@ -18,7 +18,7 @@ class _CubeEqualizerScreenState extends State<CubeEqualizerScreen> {
   StreamSubscription<CubePlaybackState>? _subscription;
   List<double> _gains = List<double>.filled(10, 0);
   bool _enabled = true, _autoAi = true, _loading = true, _supported = false;
-  String _status = 'Waiting for Cube playback';
+  String _status = 'Waiting for MMS playback';
   String _genre = 'Pop';
   int _sessionId = 0, _minLevel = -1500, _maxLevel = 1500, _nativeBands = 0;
   DateTime _lastAdaptiveApply = DateTime.fromMillisecondsSinceEpoch(0);
@@ -102,7 +102,7 @@ class _CubeEqualizerScreenState extends State<CubeEqualizerScreen> {
   @override
   Widget build(BuildContext context)=>Scaffold(
     backgroundColor: const Color(0xFF151A38),
-    appBar: AppBar(backgroundColor: Colors.transparent,foregroundColor:_eqInk,elevation:0,title:const Text('CUBE AI EQ ASSIST',style:TextStyle(fontSize:13,letterSpacing:1.3,fontWeight:FontWeight.w800))),
+    appBar: AppBar(backgroundColor: Colors.transparent,foregroundColor:_eqInk,elevation:0,title:const Text('MMS AI EQ ASSIST',style:TextStyle(fontSize:13,letterSpacing:1.3,fontWeight:FontWeight.w800))),
     body: SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
       Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xFF524E9B),Color(0xFF252D60)]),border:Border.all(color:Colors.white24)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
@@ -113,7 +113,7 @@ class _CubeEqualizerScreenState extends State<CubeEqualizerScreen> {
           const Expanded(child:Text('Auto AI · adapt to live music',style:TextStyle(color:_eqMuted,fontSize:12))),
           Switch(value:_autoAi,onChanged:(v){setState(()=>_autoAi=v);})
         ]),
-        const Text('Select the music style. Cube suggests a starting curve; adjust every band to taste.',style:TextStyle(color:_eqMuted,fontSize:12,height:1.45)),
+        const Text('Select the music style. MMS suggests a starting curve; adjust every band to taste.',style:TextStyle(color:_eqMuted,fontSize:12,height:1.45)),
         const SizedBox(height:12),
         DropdownButtonFormField<String>(value:_genre,dropdownColor:const Color(0xFF252D60),decoration:const InputDecoration(labelText:'Genre / content',labelStyle:TextStyle(color:_eqMuted)),style:const TextStyle(color:_eqInk),items:_profiles.keys.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),onChanged:(v){if(v!=null)_choose(v);}),
         Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>_choose(_genre),icon:const Icon(Icons.auto_awesome_rounded),label:const Text('Apply smart suggestion'))),
@@ -171,10 +171,10 @@ class _CubeEqualizerScreenState extends State<CubeEqualizerScreen> {
       Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white.withOpacity(.05),borderRadius:BorderRadius.circular(16)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(_loading?'CONNECTING…':_status,style:const TextStyle(color:_eqInk,fontSize:11,fontWeight:FontWeight.w700)),
         const SizedBox(height:6),
-        Text(_sessionId==0?'Start a song in The Cube to connect its audio session.':'Hardware bands: $_nativeBands · Gain range: '+(_minLevel/100).toStringAsFixed(1)+' to '+(_maxLevel/100).toStringAsFixed(1)+' dB',style:const TextStyle(color:_eqMuted,fontSize:10)),
+        Text(_sessionId==0?'Start a song in MMS to connect its audio session.':'Hardware bands: $_nativeBands · Gain range: '+(_minLevel/100).toStringAsFixed(1)+' to '+(_maxLevel/100).toStringAsFixed(1)+' dB',style:const TextStyle(color:_eqMuted,fontSize:10)),
       ])),
       const SizedBox(height:10),
-      const Text('Dolby Atmos is a licensed device/platform technology. Cube EQ does not claim Dolby certification or create Atmos channels on unsupported phones.',style:TextStyle(color:_eqMuted,fontSize:10,height:1.5)),
+      const Text('Dolby Atmos is a licensed device/platform technology. MMS EQ does not claim Dolby certification or create Atmos channels on unsupported phones.',style:TextStyle(color:_eqMuted,fontSize:10,height:1.5)),
     ])),
   );
 }

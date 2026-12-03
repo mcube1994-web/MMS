@@ -181,9 +181,15 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 20),
           _Featured(onPlay: openPlayer),
           const SizedBox(height: 23),
-          const _Heading('Categories', action: 'See All'),
+          const _Heading('Your destinations'),
           const SizedBox(height: 13),
-          const _Categories(),
+          _MainGateways(
+            onOnline: () => Navigator.push(context, MaterialPageRoute<void>(
+              builder: (_) => const CubeOnlineMusicScreen())),
+            onOffline: () => setState(() => tab = 2),
+            onMovie: () => Navigator.push(context, MaterialPageRoute<void>(
+              builder: (_) => const MovieBrowserScreen())),
+          ),
           const SizedBox(height: 22),
           const _Heading('Recently Played', action: 'See All'),
           const SizedBox(height: 12),
@@ -1103,43 +1109,158 @@ class _Featured extends StatelessWidget {
       );
 }
 
-class _Categories extends StatelessWidget {
-  const _Categories();
-  static const items = <(String, IconData, Color)>[
-    ('Pop', Icons.music_note_rounded, pink),
-    ('Chill', Icons.cloud_rounded, Color(0xFF8CE8F8)),
-    ('Workout', Icons.fitness_center_rounded, Color(0xFFFFA6C8)),
-    ('Party', Icons.celebration_rounded, Color(0xFFC3A7FF)),
-    ('Focus', Icons.self_improvement_rounded, Color(0xFFFFD889)),
-  ];
+class _MainGateways extends StatelessWidget {
+  const _MainGateways({
+    required this.onOnline,
+    required this.onOffline,
+    required this.onMovie,
+  });
+
+  final VoidCallback onOnline;
+  final VoidCallback onOffline;
+  final VoidCallback onMovie;
+
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: items
-            .map((e) => Column(children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(.2),
-                        border: Border.all(
-                            color: Colors.white.withOpacity(.32)),
-                        boxShadow: [
-                          BoxShadow(
-                              color: e.$3.withOpacity(.22), blurRadius: 14)
-                        ]),
-                    child: Icon(e.$2, color: e.$3, size: 22),
+  Widget build(BuildContext context) => GridView.count(
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    crossAxisCount: 2,
+    crossAxisSpacing: 12,
+    mainAxisSpacing: 12,
+    childAspectRatio: 1.30,
+    children: [
+      _MainGatewayTile(
+        icon: Icons.language_rounded,
+        title: 'Online Song',
+        subtitle: 'Discover free artist music',
+        accent: const Color(0xFF8FD5FF),
+        onTap: onOnline,
+      ),
+      _MainGatewayTile(
+        icon: Icons.library_music_rounded,
+        title: 'Offline Song',
+        subtitle: 'Play music on this phone',
+        accent: const Color(0xFFFFD58A),
+        onTap: onOffline,
+      ),
+      const _MainGatewayTile(
+        icon: Icons.auto_stories_rounded,
+        title: 'eBook',
+        subtitle: 'Not included in this build',
+        accent: Color(0xFFCBB9FF),
+        enabled: false,
+      ),
+      _MainGatewayTile(
+        icon: Icons.movie_creation_outlined,
+        title: 'Movie',
+        subtitle: 'Open movie destination',
+        accent: const Color(0xFFFFA9CF),
+        onTap: onMovie,
+      ),
+    ],
+  );
+}
+
+class _MainGatewayTile extends StatelessWidget {
+  const _MainGatewayTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    this.onTap,
+    this.enabled = true,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final VoidCallback? onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = ClipRRect(
+      borderRadius: BorderRadius.circular(21),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 13, sigmaY: 13),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(enabled ? .17 : .09),
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(
+              color: Colors.white.withOpacity(enabled ? .34 : .16),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: accent.withOpacity(enabled ? .15 : .06),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(children: [
+                Container(
+                  width: 39,
+                  height: 39,
+                  decoration: BoxDecoration(
+                    color: accent.withOpacity(enabled ? .22 : .10),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: accent.withOpacity(.45)),
                   ),
-                  const SizedBox(height: 6),
-                  Text(e.$1,
-                      style: const TextStyle(
-                          color: ink,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600)),
-                ]))
-            .toList(),
+                  child: Icon(icon, color: enabled ? accent : accent.withOpacity(.55), size: 21),
+                ),
+                const Spacer(),
+                if (enabled)
+                  Icon(Icons.arrow_outward_rounded, color: Colors.white.withOpacity(.72), size: 17)
+                else
+                  const Text('SOON', style: TextStyle(
+                    color: Color(0xFFC8C5D8), fontSize: 8,
+                    letterSpacing: 1.1, fontWeight: FontWeight.w800)),
+              ]),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: TextStyle(
+                  color: enabled ? ink : ink.withOpacity(.55),
+                  fontSize: 14, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 3),
+                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: enabled ? muted : muted.withOpacity(.48),
+                    fontSize: 9.5)),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!enabled || onTap == null) {
+      return Semantics(
+        button: false,
+        enabled: false,
+        label: '$title. $subtitle',
+        child: body,
       );
+    }
+    return Semantics(
+      button: true,
+      enabled: true,
+      label: '$title. $subtitle',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(21),
+          onTap: onTap,
+          child: body,
+        ),
+      ),
+    );
+  }
 }
 
 class _MoodGrid extends StatelessWidget {

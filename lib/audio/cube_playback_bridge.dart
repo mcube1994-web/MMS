@@ -100,7 +100,7 @@ class CubePlaybackBridge {
 
   Future<void> play(
     String uri, {
-    String title = 'The Cube',
+    String title = 'MMS',
     String artist = 'Unknown artist',
     String album = 'Unknown album',
   }) =>

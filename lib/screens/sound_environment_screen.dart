@@ -20,7 +20,7 @@ class _CubeSoundEnvironmentScreenState extends State<CubeSoundEnvironmentScreen>
   int _sessionId = 0;
   int _intensity = 75;
   bool _loading = true;
-  String _status = 'Start Cube playback to connect sound processing';
+  String _status = 'Start MMS playback to connect sound processing';
   String _selected = 'Cinema Hall';
   Map<Object?, Object?> _capabilities = const {};
 
@@ -58,7 +58,7 @@ class _CubeSoundEnvironmentScreenState extends State<CubeSoundEnvironmentScreen>
         _loading = false;
         final count = capabilities.values.where((v) => v == true).length;
         _status = count == 0
-            ? 'This device exposes no supported Cube environment effects'
+            ? 'This device exposes no supported MMS environment effects'
             : '$count audio processing components connected';
       });
       await _apply();
@@ -122,7 +122,7 @@ class _CubeSoundEnvironmentScreenState extends State<CubeSoundEnvironmentScreen>
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('IMMERSIVE ENVIRONMENT STUDIO', style: TextStyle(color: _envInk, fontWeight: FontWeight.w800, letterSpacing: .7)),
           const SizedBox(height: 7),
-          const Text('Choose a listening-space profile. Cube applies only audio effects supported by your device.', style: TextStyle(color: _envMuted, fontSize: 12, height: 1.45)),
+          const Text('Choose a listening-space profile. MMS applies only audio effects supported by your device.', style: TextStyle(color: _envMuted, fontSize: 12, height: 1.45)),
           const SizedBox(height: 16),
           Row(children: [
             const Expanded(child: Text('Environment intensity', style: TextStyle(color: _envInk, fontWeight: FontWeight.w700))),
@@ -182,7 +182,7 @@ class _CubeSoundEnvironmentScreenState extends State<CubeSoundEnvironmentScreen>
         ]),
       ),
       const SizedBox(height: 10),
-      const Text('INOX, IMAX and Dolby names describe Cube-inspired listening profiles only; they do not indicate brand certification or official processing.', style: TextStyle(color: _envMuted, fontSize: 10, height: 1.5)),
+      const Text('INOX, IMAX and Dolby names describe MMS-designed listening profiles only; they do not indicate brand certification or official processing.', style: TextStyle(color: _envMuted, fontSize: 10, height: 1.5)),
     ])),
   );
 }

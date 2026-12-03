@@ -15,7 +15,12 @@ void main() {
 
     expect(find.text('Good Morning'), findsOneWidget);
     expect(find.text('Dreamy\nEscape'), findsOneWidget);
-    expect(find.text('Categories'), findsOneWidget);
+    expect(find.text('Your destinations'), findsOneWidget);
+    expect(find.text('Online Song'), findsOneWidget);
+    expect(find.text('Offline Song'), findsOneWidget);
+    expect(find.text('eBook'), findsOneWidget);
+    expect(find.text('Not included in this build'), findsOneWidget);
+    expect(find.text('Movie'), findsOneWidget);
     expect(find.text('Recently Played'), findsOneWidget);
     expect(find.text('PREMIUM'), findsNothing);
   });

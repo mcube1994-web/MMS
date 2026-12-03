@@ -73,7 +73,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
           IconButton(onPressed: () => Navigator.maybePop(context),
             icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white)),
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('THE CUBE  /  VISUALIZER', style: TextStyle(color: Color(0xFFBDA8FF), fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w700)),
+            Text('MMS  /  VISUALIZER', style: TextStyle(color: Color(0xFFBDA8FF), fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w700)),
             SizedBox(height: 3),
             Text('Immersive Visual Worlds', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700)),
           ])),
@@ -139,7 +139,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
               _clock.repeat();
             }
           })),
-        const Text('LIVE PLAYBACK FFT · PLAY A CUBE TRACK',
+        const Text('LIVE PLAYBACK FFT · PLAY AN MMS TRACK',
           style: TextStyle(color: Colors.orangeAccent, fontSize: 9, letterSpacing: 1.0)),
       ])),
     ])),

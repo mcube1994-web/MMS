@@ -21,7 +21,7 @@ import androidx.media3.session.MediaNotification
 import com.google.common.collect.ImmutableList
 
 /**
- * Adds Cube's live blurred spectrum artwork to the existing Media3 media
+ * Adds MMS's live blurred spectrum artwork to the existing Media3 media
  * notification. Media3 still owns foreground-service and media-action handling.
  *
  * Android 13+ System UI may choose its own media-card presentation; the large
@@ -88,7 +88,7 @@ internal class CubeMediaNotificationProvider(context: Context) : MediaNotificati
         views.setImageViewBitmap(R.id.cube_notification_visualizer, artwork)
         views.setTextViewText(
             R.id.cube_notification_title,
-            player.mediaMetadata.title ?: "The Cube"
+            player.mediaMetadata.title ?: "MMS"
         )
         views.setTextViewText(
             R.id.cube_notification_artist,

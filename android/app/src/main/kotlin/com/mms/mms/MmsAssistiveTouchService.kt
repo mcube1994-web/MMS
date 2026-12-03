@@ -1,6 +1,10 @@
 package com.mms.mms
 
 import android.app.Service
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -8,6 +12,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
+import android.content.pm.ServiceInfo
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
@@ -35,10 +40,13 @@ class MmsAssistiveTouchService : Service() {
     private var bubbleView: View? = null
     private var panelView: View? = null
     private var panelVisible = false
+    private val notificationId = 8417
+    private val notificationChannelId = "mms_assistive_touch"
 
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        createNotificationChannel()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -51,8 +59,50 @@ class MmsAssistiveTouchService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        startAsForegroundService()
         showEdgeHandle()
         return START_STICKY
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                notificationChannelId,
+                "MMS Assistive Touch",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Keeps the user-enabled app shortcut edge handle available"
+                setShowBadge(false)
+            }
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+                .createNotificationChannel(channel)
+        }
+    }
+
+    private fun startAsForegroundService() {
+        val openApp = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+        )
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, notificationChannelId)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        val notification = builder
+            .setSmallIcon(android.R.drawable.ic_menu_view)
+            .setContentTitle("MMS Assistive Touch is on")
+            .setContentText("Tap the screen edge to open your selected app shortcuts.")
+            .setContentIntent(openApp)
+            .setOngoing(true)
+            .build()
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(notificationId, notification)
+        }
     }
 
     private fun overlayType(): Int =

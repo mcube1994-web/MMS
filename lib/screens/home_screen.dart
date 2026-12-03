@@ -9,6 +9,7 @@ import 'sound_environment_screen.dart';
 import 'anime_browser_screen.dart';
 import 'online_music_screen.dart';
 import 'movie_browser_screen.dart';
+import 'offline_video_screen.dart';
 import '../audio/cube_playback_bridge.dart';
 import '../audio/cube_equalizer_bridge.dart';
 import '../widgets/video_live_background.dart';
@@ -224,6 +225,12 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 22),
           _Featured(onPlay: openPlayer),
           const SizedBox(height: 18),
+          _ExploreLink(
+              icon: Icons.video_library_rounded,
+              title: 'Offline Videos',
+              subtitle: 'Play videos stored on this device',
+              onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+                builder: (_) => const OfflineVideoScreen()))),
           _ExploreLink(
               icon: Icons.cloud_download_rounded,
               title: 'Online Music',

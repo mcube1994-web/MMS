@@ -30,7 +30,9 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
   StreamSubscription<CubePlaybackState>? _subscription;
   CubePlaybackState? _playback;
   ui.FragmentProgram? _shader;
-  int _world = 0;\n  int _preset = 0;\n  static const _presetNames = <String>['Pulse', 'Flow', 'Prism', 'Surge', 'Dream'];
+  int _world = 0;
+  int _preset = 0;
+  static const _presetNames = <String>['Pulse', 'Flow', 'Prism', 'Surge', 'Dream'];
   bool _controlsVisible = true;
   bool _loadingShader = true;
   String? _shaderError;
@@ -152,7 +154,8 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                     mid: (state?.mid ?? 0),
                     treble: (state?.treble ?? 0),
                     energy: (state?.energy ?? 0),
-                    world: _world,\n                    preset: _preset,
+                    world: _world,
+                    preset: _preset,
                   ),
                 ),
               )
@@ -446,7 +449,8 @@ class _MmsPlayerShaderPainter extends CustomPainter {
     required this.energy, required this.world, required this.preset});
   final ui.FragmentProgram program;
   final double time, bass, mid, treble, energy;
-  final int world;\n  final int preset;
+  final int world;
+  final int preset;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -459,7 +463,8 @@ class _MmsPlayerShaderPainter extends CustomPainter {
       ..setFloat(4, mid)
       ..setFloat(5, treble)
       ..setFloat(6, energy)
-      ..setFloat(7, world.toDouble())\n      ..setFloat(8, preset.toDouble());
+      ..setFloat(7, world.toDouble())
+      ..setFloat(8, preset.toDouble());
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
     shader.dispose();
   }

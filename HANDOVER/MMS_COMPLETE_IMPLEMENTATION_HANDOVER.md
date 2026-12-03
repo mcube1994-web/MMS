@@ -3738,3 +3738,30 @@ This is an additive correction to the existing complete MMS scope, not permissio
 ### Status discipline
 
 This is a recorded product requirement, not proof of implementation. Keep SPECIFIED, IMPLEMENTED, TESTED and DEVICE VERIFIED separate. No claim of completion without source evidence, authorized test/build evidence and device verification where applicable. The previously recorded execution restrictions and verification budget remain in force unless the user explicitly changes them.
+
+
+## Section 115 — Night Radio wave presets, one-tap book Play and download progress source pass (2026-12-03)
+
+This is an additive source-code update to Section 114. All other MMS requirements remain in force.
+
+### Source changes committed
+
+- `lib/screens/mms_ebook_reader_screen.dart`: added the three persistent Night Radio mood selectors (**Mind Fresh**, **Tired / Recharge**, **Normal**). Each selects a distinct locally generated, smooth periodic harmonic ambience profile while retaining the same selected narrator and separate narration/ambience volume controls. The new profiles use low-level tonal layers with an 8-second periodic envelope; they are not a validated brainwave entrainment treatment and make no medical or fatigue-removal claim. Existing rain/ocean/wind/melody/delta/theta/alpha/ambient choices remain available.
+- `lib/screens/mms_ebook_library_screen.dart`: added a Play control beside every catalogue/download row. Selecting it opens the book reader with auto-start narration after reader preparation; for an undownloaded title, MMS first downloads the available text edition.
+- `lib/screens/mms_ebook_reader_screen.dart`: added the optional `autoStartNarration` reader parameter. Auto-start still uses the existing Fish Audio connection, user consent for uncached book text, and provider availability/quota constraints; it does not bypass consent or silently use a paid model.
+- `lib/audio/mms_ebook_repository.dart`: Project Gutenberg downloads now stream response chunks and report received-byte progress when the server supplies a content length. Wikisource reports progress by completed chapter batches after the chapter list is known. Both remain subject to the existing 10 MB limit and source/edition availability.
+- `lib/screens/mms_ebook_library_screen.dart`: shows a percentage ring when a measurable progress value is available, otherwise an indeterminate spinner. The percentage reflects received bytes for Gutenberg and completed chapter batches for Wikisource; it is not fabricated elapsed-time progress.
+
+### Commits
+
+- Night Radio mood wave presets: `f9f7e092f4a803232bebc03d99b4d5b4d67a9dd9`
+- Direct Play / reader auto-start support: `34569a4b0c7205481e336d77ab166b16b910ebcb` and `4f4d4f6784a5fe0e822b80b114a6733740bbeaf4`
+- Streamed download progress: `7e77005730511cbd3a255e7c8d17c65255952457` and `11af88b23df299db1bba8e7d726bd6b93e5dcffd`
+
+### Remaining qualifications
+
+- These source edits have not been built, formatted, analyzed, tested or device-verified. The user has explicitly reserved final build and phone testing for themselves; do not trigger Flutter/Dart/Gradle builds, tests or CI.
+- The Night Radio wave profiles are original synthesized ambient tones, not licensed recordings or validated neurological wave entrainment. Their sound quality and seamless looping must be auditioned on the target phone.
+- The current library remains limited to the configured Gutenberg/Wikisource catalogues and available full-text editions. This update does not establish a comprehensive Bengali/Hindi/English scripture catalogue or verified full editions of every requested epic/Purana/Vedic work.
+- Narration still requires a Fish Audio API key and explicit consent for uncached text. Provider language quality, quota and availability remain unverified on device.
+- Lock-screen/background coexistence of narration plus ambience is not established by these edits and remains a device-verification item.

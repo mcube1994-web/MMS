@@ -5,7 +5,6 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../audio/mms_playback_bridge.dart';
 import 'anime_browser_screen.dart';
 import 'equalizer_screen.dart';
-import 'movie_browser_screen.dart';
 import 'online_music_screen.dart';
 import 'sound_environment_screen.dart';
 import 'visualizer_prototype_screen.dart';
@@ -203,7 +202,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
     }
     if (command.contains('open movie') || command.contains('movies') ||
         command.contains('মুভি খোলো') || command.contains('সিনেমা খোলো')) {
-      _open(const MovieBrowserScreen()); return;
+      _open(const MmsVideoLibraryScreen()); return;
     }
     if (command.contains('open local videos') ||
         command.contains('my videos') ||

@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'background/mms_global_wallpaper.dart';
 import 'screens/home_screen.dart';
 import 'screens/permission_setup_screen.dart';
+import 'screens/mms_video_library_screen.dart';
 import 'theme/mms_theme.dart';
 
 final GlobalKey<NavigatorState> mmsNavigatorKey = GlobalKey<NavigatorState>();
@@ -25,6 +26,7 @@ void _openMmsShortcut(String destination) {
     'voice' => const MmsVoiceAssistantScreen(),
     'music' => const MmsOnlineMusicScreen(),
     'movies' => const MovieBrowserScreen(),
+    'videos' => const MmsVideoLibraryScreen(),
     'anime' => const AnimeBrowserScreen(),
     'visualizer' => const VisualizerPrototypeScreen(),
     'equalizer' => const MmsEqualizerScreen(),

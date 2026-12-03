@@ -8,11 +8,7 @@ import android.os.Environment
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import android.media.audiofx.Equalizer
 import android.media.audiofx.Visualizer
-import android.media.audiofx.BassBoost
-import android.media.audiofx.Virtualizer
-import android.media.audiofx.LoudnessEnhancer
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -58,10 +54,6 @@ class MainActivity : FlutterActivity() {
     private var audioDeviceCallback: AudioDeviceCallback? = null
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private var outputVisualizer: Visualizer? = null
-    private var equalizer: Equalizer? = null
-    private var environmentBass: BassBoost? = null
-    private var environmentVirtualizer: Virtualizer? = null
-    private var environmentLoudness: LoudnessEnhancer? = null
     @Volatile private var liveAudioFeatures = mapOf("bass" to 0.0, "mid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
     @Volatile private var latestPlaybackState: Map<String, Any> = emptyMap()
     private var playbackEvents: EventChannel.EventSink? = null
@@ -172,49 +164,24 @@ class MainActivity : FlutterActivity() {
                     when (call.method) {
                         "initialize" -> {
                             val sessionId = call.argument<Int>("audioSessionId") ?: 0
-                            if (sessionId <= 0) {
-                                result.error("NO_AUDIO_SESSION", "Start Mms playback before enabling the equalizer", null)
-                            } else {
-                                equalizer?.release()
-                                equalizer = Equalizer(0, sessionId).apply { enabled = true }
-                                val eq = equalizer!!
-                                val range = eq.bandLevelRange
-                                result.success(mapOf(
-                                    "bands" to eq.numberOfBands.toInt(),
-                                    "minLevel" to range[0].toInt(),
-                                    "maxLevel" to range[1].toInt(),
-                                    "centerFrequencies" to (0 until eq.numberOfBands).map { eq.getCenterFreq(it.toShort()).toInt() }
-                                ))
-                            }
+                            val state = MmsPlaybackService.initializeEqualizer(sessionId)
+                            if (state == null) result.error("NO_PLAYBACK_SERVICE", "Start MMS playback before enabling the equalizer", null)
+                            else result.success(state)
                         }
                         "setBands" -> {
                             val levels = call.argument<List<Int>>("levels") ?: emptyList()
-                            val eq = equalizer ?: throw IllegalStateException("Equalizer is not initialized")
-                            val range = eq.bandLevelRange
-                            val count = eq.numberOfBands.toInt()
-                            if (levels.size != 10) throw IllegalArgumentException("Exactly 10 EQ values are required")
-                            // Map the ten UI controls to the phone's actual hardware
-                            // band centre frequencies. Evenly spacing array indices is
-                            // incorrect: Android devices commonly expose 5, 7 or 9 bands.
-                            val uiFrequenciesHz = intArrayOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
-                            for (band in 0 until count) {
-                                val hardwareFrequencyHz = eq.getCenterFreq(band.toShort()).toDouble() / 1000.0
-                                val nearestUiIndex = uiFrequenciesHz.indices.minByOrNull { index ->
-                                    kotlin.math.abs(kotlin.math.ln(hardwareFrequencyHz) - kotlin.math.ln(uiFrequenciesHz[index].toDouble()))
-                                } ?: 0
-                                val level = levels[nearestUiIndex].coerceIn(range[0].toInt(), range[1].toInt())
-                                eq.setBandLevel(band.toShort(), level.toShort())
-                            }
-                            result.success(null)
+                            if (!MmsPlaybackService.setEqualizerBands(levels)) {
+                                result.error("NO_EQUALIZER", "Initialize the equalizer on the active playback session first", null)
+                            } else result.success(null)
                         }
                         "setEnabled" -> {
                             val enabled = call.argument<Boolean>("enabled") ?: false
-                            equalizer?.enabled = enabled
-                            result.success(null)
+                            if (!MmsPlaybackService.setEqualizerEnabled(enabled)) {
+                                result.error("NO_EQUALIZER", "Initialize the equalizer on the active playback session first", null)
+                            } else result.success(null)
                         }
                         "release" -> {
-                            equalizer?.release()
-                            equalizer = null
+                            MmsPlaybackService.releaseEqualizer()
                             result.success(null)
                         }
                         else -> result.notImplemented()
@@ -230,46 +197,21 @@ class MainActivity : FlutterActivity() {
                     when (call.method) {
                         "initialize" -> {
                             val sessionId = call.argument<Int>("audioSessionId") ?: 0
-                            if (sessionId <= 0) {
-                                result.error("NO_AUDIO_SESSION", "Start Mms playback before selecting an environment", null)
-                            } else {
-                                releaseEnvironmentEffects()
-                                environmentBass = runCatching { BassBoost(0, sessionId) }.getOrNull()
-                                environmentVirtualizer = runCatching { Virtualizer(0, sessionId) }.getOrNull()
-                                environmentLoudness = runCatching { LoudnessEnhancer(sessionId) }.getOrNull()
-                                result.success(mapOf(
-                                    "bassBoost" to (environmentBass?.hasControl() == true),
-                                    "virtualizer" to (environmentVirtualizer?.hasControl() == true),
-                                    "loudnessEnhancer" to (environmentLoudness?.hasControl() == true)
-                                ))
-                            }
+                            val state = MmsPlaybackService.initializeEnvironment(sessionId)
+                            if (state == null) result.error("NO_PLAYBACK_SERVICE", "Start MMS playback before selecting an environment", null)
+                            else result.success(state)
                         }
                         "applyProfile" -> {
                             val bass = call.argument<Int>("bass") ?: 0
                             val space = call.argument<Int>("space") ?: 0
                             val gain = call.argument<Int>("gainMb") ?: 0
                             val intensity = (call.argument<Int>("intensity") ?: 100).coerceIn(0, 100)
-                            val scale = intensity / 100.0
-                            environmentBass?.takeIf { effect -> effect.hasControl() }?.let {
-                                it.setStrength((bass * scale).toInt().coerceIn(0, 1000).toShort())
-                                it.enabled = bass > 0 && intensity > 0
-                            }
-                            environmentVirtualizer?.takeIf { effect -> effect.hasControl() }?.let {
-                                it.setStrength((space * scale).toInt().coerceIn(0, 1000).toShort())
-                                it.enabled = space > 0 && intensity > 0
-                            }
-                            environmentLoudness?.takeIf { effect -> effect.hasControl() }?.let {
-                                it.setTargetGain((gain * scale).coerceIn(0.0, 1200.0).toInt())
-                                it.enabled = gain > 0 && intensity > 0
-                            }
-                            result.success(mapOf(
-                                "bassBoost" to (environmentBass?.hasControl() == true),
-                                "virtualizer" to (environmentVirtualizer?.hasControl() == true),
-                                "loudnessEnhancer" to (environmentLoudness?.hasControl() == true)
-                            ))
+                            val state = MmsPlaybackService.applyEnvironmentProfile(bass, space, gain, intensity)
+                            if (state == null) result.error("NO_ENVIRONMENT", "Initialize the sound environment on the active playback session first", null)
+                            else result.success(state)
                         }
                         "release" -> {
-                            releaseEnvironmentEffects()
+                            MmsPlaybackService.releaseEnvironment()
                             result.success(null)
                         }
                         else -> result.notImplemented()
@@ -1004,23 +946,11 @@ class MainActivity : FlutterActivity() {
         pendingLibraryResult = null
 
         stopOutputVisualizer()
-        runCatching { equalizer?.release() }
-        equalizer = null
-        releaseEnvironmentEffects()
         controllerFuture?.let { future ->
             runCatching { MediaController.releaseFuture(future) }
         }
         controllerFuture = null
         super.onDestroy()
-    }
-
-    private fun releaseEnvironmentEffects() {
-        try { environmentBass?.release() } catch (_: Exception) {}
-        try { environmentVirtualizer?.release() } catch (_: Exception) {}
-        try { environmentLoudness?.release() } catch (_: Exception) {}
-        environmentBass = null
-        environmentVirtualizer = null
-        environmentLoudness = null
     }
 
     private fun connectPlaybackController(onConnected: (MediaController?, String?) -> Unit) {

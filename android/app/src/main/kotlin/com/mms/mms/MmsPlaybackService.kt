@@ -2,6 +2,10 @@ package com.mms.mms
 
 import android.content.Context
 import android.media.AudioManager
+import android.media.audiofx.Equalizer
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Virtualizer
+import android.media.audiofx.LoudnessEnhancer
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -38,11 +42,37 @@ class MmsPlaybackService : MediaSessionService() {
         }
         internal fun crossfadeDurationMs(): Long =
             serviceInstance?.crossfadeDurationMs ?: 5_000L
+
+        internal fun initializeEqualizer(sessionId: Int): Map<String, Any>? =
+            serviceInstance?.initializeEqualizerInternal(sessionId)
+        internal fun setEqualizerBands(levels: List<Int>): Boolean {
+            val service = serviceInstance ?: return false
+            service.setEqualizerBandsInternal(levels)
+            return true
+        }
+        internal fun setEqualizerEnabled(enabled: Boolean): Boolean {
+            val service = serviceInstance ?: return false
+            service.setEqualizerEnabledInternal(enabled)
+            return true
+        }
+        internal fun releaseEqualizer() { serviceInstance?.releaseEqualizerInternal() }
+        internal fun initializeEnvironment(sessionId: Int): Map<String, Any>? =
+            serviceInstance?.initializeEnvironmentInternal(sessionId)
+        internal fun applyEnvironmentProfile(
+            bass: Int, space: Int, gainMb: Int, intensity: Int
+        ): Map<String, Any>? = serviceInstance?.applyEnvironmentProfileInternal(
+            bass, space, gainMb, intensity
+        )
+        internal fun releaseEnvironment() { serviceInstance?.releaseEnvironmentInternal() }
     }
 
     private var mediaSession: MediaSession? = null
     private var activePlayer: ExoPlayer? = null
     private var standbyPlayer: ExoPlayer? = null
+    private var equalizerEffect: Equalizer? = null
+    private var environmentBass: BassBoost? = null
+    private var environmentVirtualizer: Virtualizer? = null
+    private var environmentLoudness: LoudnessEnhancer? = null
     private val handler = Handler(Looper.getMainLooper())
     private var sleepTimerTask: Runnable? = null
     private var sleepTimerDeadlineMs = 0L
@@ -129,6 +159,96 @@ class MmsPlaybackService : MediaSessionService() {
         restoreSleepTimerInternal()
         checkpointStarted = true
         handler.postDelayed(checkpointTask, 5_000L)
+    }
+
+    private fun requireActiveAudioSession(sessionId: Int) {
+        if (sessionId <= 0 || activePlayer?.audioSessionId != sessionId) {
+            throw IllegalStateException("The requested audio session is not the active MMS playback session")
+        }
+    }
+
+    private fun initializeEqualizerInternal(sessionId: Int): Map<String, Any> {
+        requireActiveAudioSession(sessionId)
+        releaseEqualizerInternal()
+        val effect = Equalizer(0, sessionId).apply { enabled = true }
+        equalizerEffect = effect
+        val range = effect.bandLevelRange
+        return mapOf(
+            "bands" to effect.numberOfBands.toInt(),
+            "minLevel" to range[0].toInt(),
+            "maxLevel" to range[1].toInt(),
+            "centerFrequencies" to (0 until effect.numberOfBands).map {
+                effect.getCenterFreq(it.toShort()).toInt()
+            }
+        )
+    }
+
+    private fun setEqualizerBandsInternal(levels: List<Int>) {
+        val effect = equalizerEffect ?: throw IllegalStateException("Equalizer is not initialized")
+        if (levels.size != 10) throw IllegalArgumentException("Exactly 10 EQ values are required")
+        val range = effect.bandLevelRange
+        val uiFrequenciesHz = intArrayOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+        for (band in 0 until effect.numberOfBands) {
+            val hardwareFrequencyHz = effect.getCenterFreq(band.toShort()).toDouble() / 1000.0
+            val nearestUiIndex = uiFrequenciesHz.indices.minByOrNull { index ->
+                kotlin.math.abs(kotlin.math.ln(hardwareFrequencyHz) - kotlin.math.ln(uiFrequenciesHz[index].toDouble()))
+            } ?: 0
+            val level = levels[nearestUiIndex].coerceIn(range[0].toInt(), range[1].toInt())
+            effect.setBandLevel(band.toShort(), level.toShort())
+        }
+    }
+
+    private fun setEqualizerEnabledInternal(enabled: Boolean) {
+        val effect = equalizerEffect ?: throw IllegalStateException("Equalizer is not initialized")
+        effect.enabled = enabled
+    }
+
+    private fun releaseEqualizerInternal() {
+        runCatching { equalizerEffect?.release() }
+        equalizerEffect = null
+    }
+
+    private fun initializeEnvironmentInternal(sessionId: Int): Map<String, Any> {
+        requireActiveAudioSession(sessionId)
+        releaseEnvironmentInternal()
+        environmentBass = runCatching { BassBoost(0, sessionId) }.getOrNull()
+        environmentVirtualizer = runCatching { Virtualizer(0, sessionId) }.getOrNull()
+        environmentLoudness = runCatching { LoudnessEnhancer(sessionId) }.getOrNull()
+        return environmentEffectStatus()
+    }
+
+    private fun applyEnvironmentProfileInternal(
+        bass: Int, space: Int, gainMb: Int, intensity: Int
+    ): Map<String, Any> {
+        val scale = intensity.coerceIn(0, 100) / 100.0
+        environmentBass?.takeIf { it.hasControl() }?.let {
+            it.setStrength((bass * scale).toInt().coerceIn(0, 1000).toShort())
+            it.enabled = bass > 0 && intensity > 0
+        }
+        environmentVirtualizer?.takeIf { it.hasControl() }?.let {
+            it.setStrength((space * scale).toInt().coerceIn(0, 1000).toShort())
+            it.enabled = space > 0 && intensity > 0
+        }
+        environmentLoudness?.takeIf { it.hasControl() }?.let {
+            it.setTargetGain((gainMb * scale).coerceIn(0.0, 1200.0).toInt())
+            it.enabled = gainMb > 0 && intensity > 0
+        }
+        return environmentEffectStatus()
+    }
+
+    private fun environmentEffectStatus(): Map<String, Any> = mapOf(
+        "bassBoost" to (environmentBass?.hasControl() == true),
+        "virtualizer" to (environmentVirtualizer?.hasControl() == true),
+        "loudnessEnhancer" to (environmentLoudness?.hasControl() == true)
+    )
+
+    private fun releaseEnvironmentInternal() {
+        runCatching { environmentBass?.release() }
+        runCatching { environmentVirtualizer?.release() }
+        runCatching { environmentLoudness?.release() }
+        environmentBass = null
+        environmentVirtualizer = null
+        environmentLoudness = null
     }
 
     private fun createPlayer(handleAudioFocus: Boolean): ExoPlayer =
@@ -561,6 +681,8 @@ class MmsPlaybackService : MediaSessionService() {
         handler.removeCallbacks(checkpointTask)
         stopTicker()
         handler.removeCallbacks(fadeTicker)
+        releaseEqualizerInternal()
+        releaseEnvironmentInternal()
         mediaSession?.release()
         mediaSession = null
         val active = activePlayer

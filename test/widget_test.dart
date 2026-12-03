@@ -10,7 +10,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const TheCubeApp());
+    await tester.pumpWidget(const MmsApp());
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Good Morning'), findsOneWidget);
@@ -27,7 +27,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const TheCubeApp());
+    await tester.pumpWidget(const MmsApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('Library').last);
     await tester.pump(const Duration(milliseconds: 500));

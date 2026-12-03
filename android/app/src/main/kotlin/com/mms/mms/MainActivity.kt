@@ -961,8 +961,8 @@ class MainActivity : FlutterActivity() {
                 }
                 "setSleepTimer" -> {
                     val minutes = call.argument<Int>("minutes")
-                    if (minutes == null || minutes !in 15..120) {
-                        result.error("INVALID_SLEEP_TIMER", "Sleep timer must be between 15 and 120 minutes", null)
+                    if (minutes == null || minutes !in 5..120) {
+                        result.error("INVALID_SLEEP_TIMER", "Sleep timer must be between 5 and 120 minutes", null)
                         return
                     }
                     val remaining = MmsPlaybackService.scheduleSleepTimer(minutes)

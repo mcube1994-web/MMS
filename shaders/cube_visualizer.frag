@@ -119,7 +119,7 @@ void main(){
    c+=vec3(1.,.12,.55)*beat*(.3+e);
  }else if(uWorld<15.5){ // Morning Wood — twelve dancers orbit a green planet
    float planet=length(p-vec2(0.,-.30));
-   c=vec3(.004,.018,.009)+vec3(.025,.22,.055)*smoothstep(.92,.15,planet);
+   c=vec3(.004,.018,.009)+vec3(.025,.22,.055)*(1.0-smoothstep(.15,.92,planet));
    c+=vec3(.08,.48,.16)*exp(-abs(planet-.72)*65.)*(.35+b);
    for(int i=0;i<12;i++){
      float fi=float(i);

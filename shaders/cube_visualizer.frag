@@ -146,7 +146,7 @@ void main(){
  float bandLevel=ringAngle<.333?b:(ringAngle<.666?m:h);
  float segmentPhase=fract(ringAngle*72.0);
  float segmentMask=1.0-smoothstep(.70,.82,segmentPhase);
- float ringRadius=.88+bandLevel*.105;
+ float ringRadius=.42+bandLevel*.075;
  float ringWidth=.009+e*.004;
  float ring=1.0-smoothstep(ringWidth,ringWidth+.012,abs(r-ringRadius));
  vec3 ringColor=ringAngle<.333?vec3(.20,.78,1.0):

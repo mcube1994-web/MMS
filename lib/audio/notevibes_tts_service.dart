@@ -76,7 +76,7 @@ class NotevibesTtsService {
   NotevibesTtsService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
-  static const _secure = FlutterSecureStorage();
+  static final _secure = FlutterSecureStorage();
   static const _keyName = 'mms.notevibes.api_key';
   static const _base = Uri.https('notevibes.com', '/api/tts/');
 

@@ -358,6 +358,20 @@ class MmsPlaybackService : MediaSessionService() {
                     cancelCrossfadeInternal()
                     activePlayer?.pauseAtEndOfMediaItems = false
                     stopTicker()
+                } else if (player === activePlayer) {
+                    // Do not strand continuous playback on a broken stream.
+                    handler.post {
+                        val current = activePlayer ?: return@post
+                        if (current.mediaItemCount > 0 &&
+                            current.currentMediaItemIndex < current.mediaItemCount - 1) {
+                            current.seekToNextMediaItem()
+                            current.prepare()
+                            current.play()
+                        } else {
+                            current.pause()
+                            persistPlaybackCheckpoint()
+                        }
+                    }
                 }
             }
 

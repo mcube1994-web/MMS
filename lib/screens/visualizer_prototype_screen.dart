@@ -16,6 +16,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _clock;
   ui.FragmentProgram? _program;
+  String? _shaderError;
   int _world = 0;
   double _intensity = .72;
   bool _reducedMotion = false;
@@ -39,8 +40,10 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
       setState(() { _bass = state.bass; _mid = state.mid; _treble = state.treble; _energy = state.energy; _isPlaying = state.isPlaying; });
     });
     _clock = AnimationController(vsync: this, duration: const Duration(seconds: 24))..repeat();
-    ui.FragmentProgram.fromAsset('shaders/mms_visualizer.frag').then((p) {
-      if (mounted) setState(() => _program = p);
+    ui.FragmentProgram.fromAsset('shaders/mms_visualizer.frag').then((program) {
+      if (mounted) setState(() => _program = program);
+    }).catchError((Object error) {
+      if (mounted) setState(() => _shaderError = error.toString());
     });
   }
 
@@ -128,7 +131,21 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
               final time = phase * 24;
               final ripple = (_touchStartedAt == 0 ? 0.0 : (1 - (time - _touchStartedAt) / 2.4)).clamp(0.0, 1.0);
               return _program == null
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFFBDA8FF)))
+                ? Center(child: _shaderError == null
+                    ? const CircularProgressIndicator(color: Color(0xFFBDA8FF))
+                    : Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.broken_image_outlined, color: Colors.white54, size: 36),
+                          const SizedBox(height: 12),
+                          const Text('Visualizer shader could not be loaded',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 8),
+                          Text(_shaderError!, textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                        ]),
+                      ))
                 : CustomPaint(
                     painter: _ShaderPainter(
                       program: _program!, time: time,

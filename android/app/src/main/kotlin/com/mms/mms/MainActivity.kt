@@ -103,60 +103,28 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/wallpaper")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "openSystemPreview" -> {
-                        try {
-                            val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
-                                putExtra(
-                                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                                    ComponentName(this@MainActivity, MmsLiveWallpaperService::class.java)
-                                )
-                            }
-                            startActivity(intent)
+                    "setScene" -> {
+                        val scene = call.argument<String>("scene") ?: "cosmic"
+                        val allowed = setOf("cosmic", "aurora", "sunset", "ocean", "ember", "mono")
+                        if (scene !in allowed) {
+                            result.error("INVALID_SCENE", "Unknown wallpaper scene", null)
+                        } else {
+                            getSharedPreferences("mms_live_wallpaper", MODE_PRIVATE)
+                                .edit().putString("scene", scene).apply()
                             result.success(true)
-                        } catch (error: Exception) {
-                            result.error("WALLPAPER_PREVIEW_FAILED",
-                                error.message ?: "Could not open Android wallpaper preview", null)
                         }
                     }
-                    else -> result.notImplemented()
-                }
-            }
-
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/permissions")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "requestMedia" -> requestRuntimePermission(
-                        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
-                        else Manifest.permission.READ_EXTERNAL_STORAGE,
-                        7410, result
-                    )
-                    "requestVideo" -> requestVideoRuntimePermission(result)
-                    "requestMicrophone" -> requestRuntimePermission(
-                        Manifest.permission.RECORD_AUDIO, 7411, result
-                    )
-                    "requestNotifications" -> {
-                        if (Build.VERSION.SDK_INT < 33) result.success(mapOf("granted" to true, "permanentlyDenied" to false))
-                        else requestRuntimePermission(
-                            Manifest.permission.POST_NOTIFICATIONS, 7412, result
-                        )
-                    }
-                    else -> result.notImplemented()
-                }
-            }
-
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/wallpaper")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "openPicker" -> {
+                    "openPicker", "openSystemPreview" -> {
                         try {
-                            val intent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
-                                putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                            val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
+                                putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
                                     ComponentName(this@MainActivity, MmsLiveWallpaperService::class.java))
                             }
                             startActivity(intent)
                             result.success(true)
                         } catch (error: Exception) {
-                            result.error("WALLPAPER_PICKER", error.message ?: "Could not open wallpaper preview", null)
+                            result.error("WALLPAPER_PREVIEW_FAILED",
+                                error.message ?: "Could not open wallpaper preview", null)
                         }
                     }
                     else -> result.notImplemented()

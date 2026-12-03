@@ -58,11 +58,13 @@ class ProviderSearchResult {
     required this.provider,
     required this.tracks,
     this.error,
+    this.sectionTitle,
   });
 
   final String provider;
   final List<AggregatedTrack> tracks;
   final String? error;
+  final String? sectionTitle;
 }
 
 /// StreamingAggregatorRepository federates discovery across independent
@@ -80,18 +82,26 @@ class StreamingAggregatorRepository {
 
   Future<List<ProviderSearchResult>> discover({int limit = 16}) async {
     final safeLimit = limit.clamp(1, 30).toInt();
-    final results = await Future.wait([
-      _discoverAudius(safeLimit),
+    // Real catalogue-backed discovery shelves. Genre labels are sent to the
+    // provider API; they are not locally invented playlists.
+    final requests = <Future<ProviderSearchResult>>[
+      _discoverAudius(safeLimit, sectionTitle: 'Trending now'),
+      _discoverAudius(safeLimit, genre: 'Electronic', sectionTitle: 'Electronic'),
+      _discoverAudius(safeLimit, genre: 'Hip-Hop/Rap', sectionTitle: 'Hip-Hop & Rap'),
+      _discoverAudius(safeLimit, genre: 'Dance', sectionTitle: 'Dance'),
+      _discoverAudius(safeLimit, genre: 'Classical', sectionTitle: 'Classical'),
+      _discoverAudius(safeLimit, genre: 'Ambient', sectionTitle: 'Ambient'),
       _searchArchive('music', safeLimit),
-    ]);
-    return results;
+    ];
+    return Future.wait(requests);
   }
 
-  Future<ProviderSearchResult> _discoverAudius(int limit) async {
+  Future<ProviderSearchResult> _discoverAudius(int limit, {String? genre, required String sectionTitle}) async {
     try {
       final uri = Uri.https('discoveryprovider.audius.co', '/v1/tracks/trending', {
         'time': 'week',
         'limit': '$limit',
+        if (genre != null) 'genre': genre,
         'app_name': audiusAppName,
       });
       final json = await _getJson(uri);
@@ -120,10 +130,10 @@ class StreamingAggregatorRepository {
         );
       }).where((track) => track.title != 'Unknown track' &&
           _meetsMinimumDuration(track.duration)).toList();
-      return ProviderSearchResult(provider: 'Audius', tracks: tracks);
+      return ProviderSearchResult(provider: 'Audius', tracks: tracks, sectionTitle: sectionTitle);
     } catch (error) {
       return ProviderSearchResult(
-        provider: 'Audius', tracks: const [], error: '$error');
+        provider: 'Audius', tracks: const [], error: '$error', sectionTitle: sectionTitle);
     }
   }
 

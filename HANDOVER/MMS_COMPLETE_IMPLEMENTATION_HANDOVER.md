@@ -3290,3 +3290,25 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only work across all seven workstreams; retain exact allowlists and distinguish destructive playback actions from pause/resume.
+
+
+---
+
+## Section 96 — Persist the eBook reader's on-screen reading position (2026-12-03)
+
+### Source review and change
+- Continued the eBook workstream and inspected the reader's text ListView and existing narration progress storage.
+- Narration part/position was persisted separately, but ordinary on-screen reading scroll position was not. Returning to a book could therefore restore the audio queue while opening the text at the top.
+- Added a dedicated `ScrollController` to the reader. On opening a book, the saved scroll offset is restored after the first frame and clamped to the current content's scroll extent.
+- Scroll changes are debounced by 500 ms and saved per book ID in SharedPreferences, with a last-updated timestamp. The latest offset is also flushed when the reader is disposed.
+- Changed path: `lib/screens/mms_ebook_reader_screen.dart`.
+- Source commit: `fbaf4579f8c764c42f246c460af375220b595b2f`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** ordinary text reading position is now saved and restored per book, separately from narration queue position.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build or CI was run.
+- This is scroll-offset persistence, not a true paginated book engine or the requested animated paper bookmark tied to exact narrated sentence/word position. That visual/narration synchronization remains incomplete.
+- The active “code run korba na” restriction remains in force.
+
+### Next action
+- Continue eBook reader and the remaining six workstreams; preserve separate, honest status for text-scroll restore versus exact narration bookmark animation.

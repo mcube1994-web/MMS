@@ -29,7 +29,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   Timer? _sleep;
   Timer? _readingProgressTimer;
   DateTime? _sleepDeadline;
-  String _language = 'en-US', _sound = 'rain';
+  String _language = 'en-US', _sound = 'rain', _mood = 'normal';
   String _selectedVoiceId = '';
   bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false;
   bool _cancelNarrationRequested = false;
@@ -56,8 +56,13 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       await preferences.setString('mms.ebooks.currentBookId', widget.book.id);
       final savedReadingOffset = preferences.getDouble('mms.ebooks.readingOffset.${widget.book.id}') ?? 0.0;
       final savedSound = preferences.getString('mms.nightRadio.sound');
-      if (const ['rain', 'ocean', 'wind', 'melody', 'delta', 'theta', 'alpha', 'ambient'].contains(savedSound)) {
+      final savedMood = preferences.getString('mms.nightRadio.mood');
+      if (const ['mind_fresh', 'recharge', 'normal'].contains(savedMood)) {
+        _mood = savedMood!;
+        _sound = _soundForMood(_mood);
+      } else if (const ['rain', 'ocean', 'wind', 'melody', 'delta', 'theta', 'alpha', 'ambient', 'wave_mind_fresh', 'wave_recharge', 'wave_normal'].contains(savedSound)) {
         _sound = savedSound!;
+        _mood = const {'wave_mind_fresh': 'mind_fresh', 'wave_recharge': 'recharge', 'wave_normal': 'normal'}[savedSound] ?? 'custom';
       }
       _ambienceOn = preferences.getBool('mms.nightRadio.ambienceOn') ?? true;
       _volume = (preferences.getDouble('mms.nightRadio.ambienceVolume') ?? .10).clamp(0.0, .35).toDouble();
@@ -113,8 +118,22 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     }
   }
 
+  String _soundForMood(String mood) => switch (mood) {
+    'mind_fresh' => 'wave_mind_fresh',
+    'recharge' => 'wave_recharge',
+    _ => 'wave_normal',
+  };
+
+  Future<void> _setMood(String mood) async {
+    if (!const ['mind_fresh', 'recharge', 'normal'].contains(mood)) return;
+    setState(() { _mood = mood; _sound = _soundForMood(mood); });
+    await _loadSound();
+    if (_speaking && _ambienceOn) await _ambience.play();
+  }
+
   Future<void> _saveAudioPreferences() async {
     final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('mms.nightRadio.mood', _mood);
     await preferences.setString('mms.nightRadio.sound', _sound);
     await preferences.setBool('mms.nightRadio.ambienceOn', _ambienceOn);
     await preferences.setDouble('mms.nightRadio.ambienceVolume', _volume);
@@ -495,6 +514,18 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     _readerScrollController.dispose();
     _playbackSubscription?.cancel(); _ambience.dispose(); _voicePreview.dispose(); _fishAudio.dispose(); super.dispose();
   }
+  Widget _moodChip(String value, String label) {
+    final selected = _mood == value;
+    return ChoiceChip(
+      label: Text(label), selected: selected,
+      onSelected: (_) => _setMood(value),
+      selectedColor: const Color(0xFF7966C8),
+      backgroundColor: Colors.white.withOpacity(.07),
+      labelStyle: TextStyle(color: selected ? Colors.white : Colors.white70, fontSize: 10),
+      side: BorderSide(color: selected ? const Color(0xFFB9A8FF) : Colors.white12),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_generating,
@@ -587,6 +618,14 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
               style: const TextStyle(color: Colors.white54, fontSize: 9))),
             TextButton(onPressed: _connectFishAudio, child: Text(_ready ? 'Settings' : 'Connect')),
           ]),
+          const Align(alignment: Alignment.centerLeft,
+            child: Text('NIGHT RADIO WAVE', style: TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.1))),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            _moodChip('mind_fresh', 'Mind Fresh'),
+            _moodChip('recharge', 'Tired / Recharge'),
+            _moodChip('normal', 'Normal'),
+          ]),
           Row(children: [
             const Icon(Icons.water_drop_outlined, color: Color(0xFF9CCFEA), size: 17),
             const SizedBox(width: 6),
@@ -603,9 +642,15 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
                 DropdownMenuItem(value: 'theta', child: Text('Theta-style · 6 Hz')),
                 DropdownMenuItem(value: 'alpha', child: Text('Alpha-style · 10 Hz')),
                 DropdownMenuItem(value: 'ambient', child: Text('Deep ambient bed')),
+                DropdownMenuItem(value: 'wave_mind_fresh', child: Text('Mind Fresh wave')),
+                DropdownMenuItem(value: 'wave_recharge', child: Text('Recharge wave')),
+                DropdownMenuItem(value: 'wave_normal', child: Text('Normal Night Radio wave')),
               ],
               onChanged: (v) async {
-                if (v == null) return; _sound = v; await _loadSound();
+                if (v == null) return;
+                _sound = v;
+                _mood = const {'wave_mind_fresh': 'mind_fresh', 'wave_recharge': 'recharge', 'wave_normal': 'normal'}[v] ?? 'custom';
+                await _loadSound();
                 if (_speaking && _ambienceOn) await _ambience.play();
                 if (mounted) setState(() {});
               }),
@@ -670,10 +715,17 @@ class _AmbientSource extends StreamAudioSource {
     for (var i = 0; i < count; i++) {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       final noise = seed / 0x3fffffff - 1.0; low = low * .94 + noise * .06;
-      final t = i / rate, swell = .82 + .18 * math.sin(2 * math.pi * t / 7.5);
+      final t = i / rate, swell = .84 + .16 * math.sin(2 * math.pi * t / 8.0);
+      final waveProfile = mode == 'wave_mind_fresh' || mode == 'wave_recharge' || mode == 'wave_normal';
       final beatHz = mode == 'delta' ? 2.0 : (mode == 'theta' ? 6.0 : 10.0);
       final binaural = mode == 'delta' || mode == 'theta' || mode == 'alpha';
-      final leftTone = binaural
+      final leftTone = waveProfile
+          ? (mode == 'wave_mind_fresh'
+              ? math.sin(2 * math.pi * 110 * t) * .018 + math.sin(2 * math.pi * 165 * t) * .010 + math.sin(2 * math.pi * 220 * t) * .005
+              : (mode == 'wave_recharge'
+                  ? math.sin(2 * math.pi * 131 * t) * .016 + math.sin(2 * math.pi * 196 * t) * .011 + math.sin(2 * math.pi * 262 * t) * .007
+                  : math.sin(2 * math.pi * 82 * t) * .018 + math.sin(2 * math.pi * 123 * t) * .010 + math.sin(2 * math.pi * 164 * t) * .005))
+          : (binaural
           ? math.sin(2 * math.pi * 180 * t) * .018
           : (mode == 'ocean'
               ? math.sin(2 * math.pi * .18 * t) * .13
@@ -685,14 +737,14 @@ class _AmbientSource extends StreamAudioSource {
                           math.sin(2 * math.pi * 329.63 * t) * .018
                       : (mode == 'ambient'
                           ? math.sin(2 * math.pi * 110 * t) * .025
-                          : 0.0))));
+                          : 0.0)))));
       final rightTone = binaural
           ? math.sin(2 * math.pi * (180 + beatHz) * t) * .018
           : leftTone * .97;
-      final noiseLevel = mode == 'rain' ? .075 :
+      final noiseLevel = waveProfile ? 0.0 : (mode == 'rain' ? .075 :
           (mode == 'melody' || binaural ? 0.0 :
-          (mode == 'ambient' ? .025 : .045));
-      final bed = low * (mode == 'melody' || binaural ? 0.0 : .10);
+          (mode == 'ambient' ? .025 : .045)));
+      final bed = low * (mode == 'melody' || binaural || waveProfile ? 0.0 : .10);
       final l = (noise * noiseLevel + bed + leftTone) * swell;
       final r = (noise * noiseLevel * .95 + bed * .97 + rightTone) * swell;
       data.setInt16(i * 4, (l * 32767).round().clamp(-32768, 32767).toInt(), Endian.little);

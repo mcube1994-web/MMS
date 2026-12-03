@@ -1628,7 +1628,14 @@ Future<ScenicWeatherSnapshot?> _loadSelectedScenicWeather() async {
   final locationStore = ScenicCityLocationStore();
   final ScenicCityLocation? location;
   try {
-    location = await locationStore.read();
+    final saved = await locationStore.read();
+    // A manually selected city is respected. Otherwise request a one-shot
+    // device location through Android's normal permission prompt.
+    if (saved != null && saved.name != 'Current location') {
+      location = saved;
+    } else {
+      location = await locationStore.currentDeviceLocationAndSave() ?? saved;
+    }
   } finally {
     locationStore.dispose();
   }

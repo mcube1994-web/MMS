@@ -60,6 +60,11 @@ void main(){
    float flow=sin(p.x*8.+sin(p.y*7.+t)*2.)+cos(p.y*11.-t*1.3);
    c=mix(vec3(.015,.02,.08),vec3(.35,.12,.8),smoothstep(-1.,1.5,flow));
    c=mix(c,vec3(.08,.8,.9),smoothstep(.7,1.7,flow+h*.4));
+ }else if(uWorld<9.5){ // NeuroFocus
+   float kale=abs(sin(a*8.+t*.15)*cos(r*34.-t*.5));
+   float rings=abs(sin(r*42.+kale*5.-t));
+   c=mix(vec3(.01,.015,.05),vec3(.18,.55,.8),pow(kale*rings,3.));
+   c+=vec3(.8,.3,.9)*pow(max(0.,1.-abs(fract(r*8.)-.5)*8.),8.)*(.3+h);
  }else if(uWorld<10.5){ // Aurora Cathedral
    float columns=pow(max(0.,cos(p.x*18.+sin(p.y*5.+t)*.8)),18.);
    float arches=pow(max(0.,cos(a*5.+r*9.-t*.25)),9.);
@@ -87,11 +92,12 @@ void main(){
    float beat=pow(max(0.,sin(a*5.-t*1.8)),16.)*exp(-r*1.3);
    c=vec3(.008,.012,.035)+vec3(.08,.75,1.)*particles*(.25+h);
    c+=vec3(1.,.12,.55)*beat*(.3+uEnergy);
- }else{ // NeuroFocus
-   float kale=abs(sin(a*8.+t*.15)*cos(r*34.-t*.5));
-   float rings=abs(sin(r*42.+kale*5.-t));
-   c=mix(vec3(.01,.015,.05),vec3(.18,.55,.8),pow(kale*rings,3.));
-   c+=vec3(.8,.3,.9)*pow(max(0.,1.-abs(fract(r*8.)-.5)*8.),8.)*(.3+h);
+ }else{ // Particle Orchestra
+   float orbit=abs(sin(a*13.+r*22.-t*(.6+b)));
+   float particles=pow(max(0.,1.-abs(orbit-.5)*12.),9.);
+   float beat=pow(max(0.,sin(a*5.-t*1.8)),16.)*exp(-r*1.3);
+   c=vec3(.008,.012,.035)+vec3(.08,.75,1.)*particles*(.25+h);
+   c+=vec3(1.,.12,.55)*beat*(.3+uEnergy);
  }
  c*=.86+.14*sin(t*2.+b*4.);
  fragColor=vec4(c,1.);

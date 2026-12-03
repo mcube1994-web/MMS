@@ -20,6 +20,9 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   final _fishAudio = FishAudioTtsService();
   final _playback = MmsPlaybackBridge();
   StreamSubscription<MmsPlaybackState>? _playbackSubscription;
+  MmsPlaybackState? _latestPlaybackState;
+  String _narrationKey = '';
+  DateTime _lastProgressWriteAt = DateTime.fromMillisecondsSinceEpoch(0);
   final _ambience = AudioPlayer();
   final _voicePreview = AudioPlayer();
   Timer? _sleep;
@@ -53,6 +56,10 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       if (mounted) setState(() {});
       _playbackSubscription = _playback.playbackState.listen((state) {
         if (!mounted || state.title != widget.book.title) return;
+        _latestPlaybackState = state;
+        if (_narrationKey.isNotEmpty && state.queueSize > 0) {
+          _persistNarrationProgress(state);
+        }
         if (_speaking != state.isPlaying) setState(() => _speaking = state.isPlaying);
         if (!state.isPlaying && _ambience.playing) _ambience.pause();
       });
@@ -287,7 +294,27 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       artist: 'Night Radio · $_language',
       album: 'MMS eBook',
     )).toList();
-    await _playback.setQueue(tracks);
+    final narrationKey = [
+      widget.book.id,
+      _language,
+      _selectedVoiceId.trim(),
+      ...files.map((file) => file.uri.toString()),
+    ].join('|');
+    final preferences = await SharedPreferences.getInstance();
+    final progressPrefix = 'mms.ebooks.progress.${widget.book.id}';
+    final savedKey = preferences.getString('$progressPrefix.key');
+    final savedIndex = savedKey == narrationKey
+        ? (preferences.getInt('$progressPrefix.index') ?? 0).clamp(0, tracks.length - 1)
+        : 0;
+    final savedPositionMs = savedKey == narrationKey
+        ? (preferences.getInt('$progressPrefix.positionMs') ?? 0).clamp(0, 24 * 60 * 60 * 1000)
+        : 0;
+    _narrationKey = narrationKey;
+    await _playback.setQueue(
+      tracks,
+      startIndex: savedIndex,
+      startPosition: Duration(milliseconds: savedPositionMs),
+    );
     await _playback.setVolume(_narrationVolume);
     await _playback.setSpeed(_narrationSpeed);
     if (_ambienceOn) await _ambience.play();
@@ -302,6 +329,10 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
 
   Future<void> _pause() async {
+    final latest = _latestPlaybackState;
+    if (latest != null && latest.title == widget.book.title) {
+      await _persistNarrationProgress(latest, force: true);
+    }
     await _playback.pause();
     await _ambience.setVolume(0);
     await _ambience.pause();
@@ -311,6 +342,29 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   void _toast(String message) {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
+  Future<void> _persistNarrationProgress(
+    MmsPlaybackState state, {
+    bool force = false,
+  }) async {
+    if (_narrationKey.isEmpty || state.queueSize <= 0 ||
+        state.title != widget.book.title) return;
+    final now = DateTime.now();
+    if (!force && now.difference(_lastProgressWriteAt) < const Duration(seconds: 5)) {
+      return;
+    }
+    _lastProgressWriteAt = now;
+    final prefix = 'mms.ebooks.progress.${widget.book.id}';
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('$prefix.key', _narrationKey);
+      await preferences.setInt('$prefix.index', state.currentIndex.clamp(0, state.queueSize - 1));
+      await preferences.setInt('$prefix.positionMs', state.position.inMilliseconds.clamp(0, 24 * 60 * 60 * 1000));
+      await preferences.setInt('$prefix.updatedAt', now.millisecondsSinceEpoch);
+    } catch (_) {
+      // Playback continues even if progress storage is temporarily unavailable.
+    }
+  }
+
   Future<void> _restoreSleepTimer() async {
     try {
       final remaining = await _playback.getSleepTimerRemaining();
@@ -356,6 +410,10 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   }
   @override
   void dispose() {
+    final latest = _latestPlaybackState;
+    if (latest != null && latest.title == widget.book.title) {
+      unawaited(_persistNarrationProgress(latest, force: true));
+    }
     _sleep?.cancel(); _playbackSubscription?.cancel(); _ambience.dispose(); _voicePreview.dispose(); _fishAudio.dispose(); super.dispose();
   }
   @override

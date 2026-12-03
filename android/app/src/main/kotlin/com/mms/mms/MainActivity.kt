@@ -666,6 +666,7 @@ class MainActivity : FlutterActivity() {
                 "playbackState" to player.playbackState,
                 "title" to (player.mediaMetadata.title?.toString() ?: ""),
                 "artist" to (player.mediaMetadata.artist?.toString() ?: ""),
+                "resumeKey" to (player.mediaMetadata.extras?.getString("mmsResumeKey") ?: ""),
                 "artworkUri" to (player.mediaMetadata.artworkUri?.toString() ?: ""),
                 "positionMs" to player.currentPosition,
                 "durationMs" to player.duration.coerceAtLeast(0L),

@@ -36,6 +36,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
   int scenicWeatherRevision = 0;
+  bool _showNavigationBubble = false;
   final search = TextEditingController();
   static const _shortcutEvents = EventChannel('com.mms/shortcut_events');
   StreamSubscription<dynamic>? _shortcutSubscription;
@@ -100,6 +101,44 @@ class _HomeScreenState extends State<HomeScreen> {
               _explore(),
               const _LibraryScreen(),
             ]),
+          ),
+          if (_showNavigationBubble)
+            Positioned(
+              right: 18,
+              bottom: 104,
+              child: _MmsNavigationPanel(
+                onClose: () => setState(() => _showNavigationBubble = false),
+                onSelect: (shortcut) {
+                  setState(() => _showNavigationBubble = false);
+                  _handleAssistiveShortcut(shortcut);
+                },
+              ),
+            ),
+          Positioned(
+            right: 18,
+            bottom: 28,
+            child: SafeArea(
+              top: false,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(30),
+                  onTap: () => setState(() => _showNavigationBubble = !_showNavigationBubble),
+                  child: Ink(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(colors: [Color(0xFFF3D8FF), Color(0xFF8B6CFA)]),
+                      border: Border.all(color: Colors.white, width: 1.5),
+                      boxShadow: const [BoxShadow(color: Color(0x553B286E), blurRadius: 16, offset: Offset(0, 6))],
+                    ),
+                    child: Icon(_showNavigationBubble ? Icons.close_rounded : Icons.grid_view_rounded,
+                      color: Colors.white, size: 25),
+                  ),
+                ),
+              ),
+            ),
           ),
         ]),
         bottomNavigationBar: _Dock(
@@ -385,6 +424,58 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       );
+}
+
+class _MmsNavigationPanel extends StatelessWidget {
+  const _MmsNavigationPanel({required this.onClose, required this.onSelect});
+  final VoidCallback onClose;
+  final ValueChanged<String> onSelect;
+
+  static const _items = <(String, String, IconData)>[
+    ('player', 'Now Playing', Icons.play_circle_outline_rounded),
+    ('eq', 'Equalizer', Icons.tune_rounded),
+    ('visualizer', 'Visualizer', Icons.graphic_eq_rounded),
+    ('sound', 'Sound Environment', Icons.surround_sound_rounded),
+    ('library', 'Music Library', Icons.library_music_rounded),
+    ('online_music', 'Online Music', Icons.cloud_download_rounded),
+    ('explore', 'Explore', Icons.explore_rounded),
+    ('home', 'MMS Home', Icons.home_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: Container(
+      width: 238,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xF2222633),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(.18)),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 22, offset: Offset(0, 8))],
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          const Expanded(child: Text('MMS NAVIGATION', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1))),
+          IconButton(visualDensity: VisualDensity.compact, onPressed: onClose,
+            icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 18)),
+        ]),
+        for (final item in _items)
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => onSelect(item.$1),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+              child: Row(children: [
+                Icon(item.$3, color: const Color(0xFFE1D7FF), size: 19),
+                const SizedBox(width: 12),
+                Text(item.$2, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ),
+      ]),
+    ),
+  );
 }
 
 class _LibraryScreen extends StatefulWidget {

@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:the_cube/background/scenic_weather_provider.dart';
-import 'package:the_cube/background/scenic_scene_selector.dart';
+import 'package:mms/background/scenic_weather_provider.dart';
+import 'package:mms/background/scenic_scene_selector.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

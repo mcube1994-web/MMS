@@ -310,3 +310,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - The user explicitly chooses **Download & read** or **Read book**; the existing repository's guarded download/read flow remains in use.
 - Source commit: `b838c8145ffb29779d29f1b0751fcd3605bf30d8`. Full details: master Section 91.
 - Source-only; no tests, formatter, analyzer, build, APK, CI or device verification. No new rights claim is made.
+
+
+## Latest native timer correction (2026-12-03)
+- Current-branch re-inspection found Android MainActivity and Media3 service still accepted 5–120 minutes despite earlier notes saying 15–120.
+- Corrected `MainActivity.kt` to validate 15–120 minutes (commit `1b79631c1a6c3013f7914894f26a1f38c36e0977`) and `MmsPlaybackService.kt` to enforce the same range independently (commit `61cee4bac10ae521bef23fb717be06a2698c1ed6`).
+- Combined with the Dart bridge and reader changes, source-level timer bounds now agree. Deep-sleep/process-death behavior is still unverified.
+- Full record: master Section 92. No app execution, tests, build, APK, CI or device verification; no-code-execution restriction remains active.

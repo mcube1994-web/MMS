@@ -324,3 +324,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Added “Local Videos” to the Home side menu. The Movie gateway remains the All Site Hub WebView; this new feature handles videos already stored on the device and does not extract protected web streams.
 - Commits: `427cc89299b614466c6d9cd6847a9edeb320a1dd`, `e427889c9a2a4601725f205a7841777f49c1c705`, `d5c0bad57b45b3b2490436a7a5ea2c047d09be44`, `4541bf12ee0cfee8d46c0deb9ea1ea19361109e0`, `6559244f27780e0133722e18e34846406043a6f1`, `650370936c07b19faa4e96fcf46338a9de603f3e`, `7dacfc9b9bf10625ccbef0cd73bb150c511d637c`.
 - Full implementation details and limitations: master Section 93. Source-only; no formatter/analyzer/tests/build/CI/device verification. Android 14 partial media access and player API/codec behavior remain to verify.
+
+
+## Latest Hey Joy playback command (2026-12-03)
+- Added “play my last song”, “play my last track” and “শেষ গান চালাও” to the existing Media3 resume route in `lib/screens/voice_assistant_screen.dart`; these resume the current queue rather than searching for a new track.
+- Source commit: `8d1eb5617cf209b7fcc341ee2d998719c25df780`. Full detail: master Section 94.
+- Foreground push-to-talk only; offline always-on wake-word engine and locked-screen operation remain incomplete. No execution/tests/build/device verification.

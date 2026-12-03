@@ -147,8 +147,10 @@ class MmsAssistiveTouchService : Service() {
         val screenWidth = resources.displayMetrics.widthPixels
         val saved = getSharedPreferences(PREFS, MODE_PRIVATE)
         val layout = params(dp(50), dp(50), Gravity.TOP or Gravity.START,
-            saved.getInt("bubble_x", (screenWidth - dp(62)).coerceAtLeast(0)),
-            saved.getInt("bubble_y", resources.displayMetrics.heightPixels / 2))
+            saved.getInt("bubble_x", (screenWidth - dp(62)).coerceAtLeast(0))
+                .coerceIn(0, (screenWidth - dp(50)).coerceAtLeast(0)),
+            saved.getInt("bubble_y", resources.displayMetrics.heightPixels / 2)
+                .coerceIn(dp(32), (resources.displayMetrics.heightPixels - dp(70)).coerceAtLeast(dp(32))))
         val bubble = TextView(this).apply {
             text = "M"
             textSize = 17f

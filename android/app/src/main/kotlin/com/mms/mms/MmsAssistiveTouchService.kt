@@ -35,7 +35,6 @@ class MmsAssistiveTouchService : Service() {
     private var bubbleView: View? = null
     private var panelView: View? = null
     private var panelVisible = false
-    private var bubbleParams: WindowManager.LayoutParams? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -58,7 +57,7 @@ class MmsAssistiveTouchService : Service() {
 
     private fun overlayType(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+        else WindowManager.LayoutParams.TYPE_PHONE
 
     private fun params(width: Int, height: Int, gravity: Int, x: Int = 0, y: Int = 0) =
         WindowManager.LayoutParams(
@@ -154,12 +153,10 @@ class MmsAssistiveTouchService : Service() {
             }
         }
         bubbleView = bubble
-        bubbleParams = layout
         runCatching {
             windowManager.addView(bubble, layout)
         }.onFailure {
             bubbleView = null
-            bubbleParams = null
         }
     }
 
@@ -249,7 +246,6 @@ class MmsAssistiveTouchService : Service() {
         removePanel()
         bubbleView?.let { runCatching { windowManager.removeView(it) } }
         bubbleView = null
-        bubbleParams = null
     }
 
     private fun removeOverlays() {

@@ -297,7 +297,6 @@ class MmsPlaybackService : MediaSessionService() {
             standby.stop()
             standby.clearMediaItems()
             standby.setMediaItems(queue, nextIndex, 0L)
-            standby.setShuffleOrder(active.shuffleOrder)
             standby.repeatMode = active.repeatMode
             standby.shuffleModeEnabled = active.shuffleModeEnabled
             standby.setAudioAttributes(AudioAttributes.DEFAULT, false)

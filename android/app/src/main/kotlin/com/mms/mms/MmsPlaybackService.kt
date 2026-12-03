@@ -77,6 +77,7 @@ class MmsPlaybackService : MediaSessionService() {
     private var sleepTimerTask: Runnable? = null
     private var sleepTimerDeadlineMs = 0L
     private var crossfadeDurationMs = 5_000L
+    private var crossfadeSessionCompatible = false
     private var masterVolume = 1f
     private var preloading = false
     private var preloadingIndex = C.INDEX_UNSET
@@ -152,6 +153,8 @@ class MmsPlaybackService : MediaSessionService() {
         activePlayer = primary
         standbyPlayer = secondary
         currentAudioSessionId = primary.audioSessionId
+        crossfadeSessionCompatible = primary.audioSessionId > 0 &&
+            primary.audioSessionId == secondary.audioSessionId
         attachPlayerListeners(primary)
         attachPlayerListeners(secondary)
         mediaSession = MediaSession.Builder(this, primary).build()
@@ -365,6 +368,12 @@ class MmsPlaybackService : MediaSessionService() {
     private fun updateCrossfade() {
         val active = activePlayer ?: return
         val standby = standbyPlayer ?: return
+        // Session-based Android audio effects are attached to one session. Do not
+        // crossfade to a second session if the device rejected the shared-session setup.
+        if (!crossfadeSessionCompatible) {
+            stopTicker()
+            return
+        }
         if (isSpokenWordItem(active.currentMediaItem)) {
             if (preloading || crossfading) cancelCrossfadeInternal()
             stopTicker()

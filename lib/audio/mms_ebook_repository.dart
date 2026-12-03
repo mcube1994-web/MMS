@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -129,7 +130,7 @@ class MmsEbookRepository {
     return MmsEbookCataloguePage(books: List.unmodifiable(books), hasMore: continuation != null || rows.length >= 30);
   }
 
-  Future<String> _readWikisourceBook(MmsEbook book, String host) async {
+  Future<String> _readWikisourceBook(MmsEbook book, String host, {void Function(double progress)? onProgress}) async {
     final linksUri = Uri.https(host, '/w/api.php', {
       'action': 'query', 'prop': 'links', 'pageids': '${book.pageId}',
       'plnamespace': '0', 'pllimit': 'max',
@@ -149,6 +150,8 @@ class MmsEbookRepository {
         : <String>[];
     final titles = <String>[book.title, ...chapterTitles];
     final extracts = <String, String>{};
+    final batchCount = (titles.length / 40).ceil();
+    var completedBatches = 0;
     for (var offset = 0; offset < titles.length; offset += 40) {
       final batch = titles.skip(offset).take(40).toList();
       final extractUri = Uri.https(host, '/w/api.php', {
@@ -170,13 +173,15 @@ class MmsEbookRepository {
           }
         }
       }
+      completedBatches++;
+      onProgress?.call(completedBatches / batchCount);
     }
     final parts = titles.map((title) => extracts[title]).whereType<String>()
         .where((part) => part.length >= 40).toList();
     return parts.join('\n\n');
   }
 
-  Future<MmsEbook> download(MmsEbook book) async {
+  Future<MmsEbook> download(MmsEbook book, {void Function(double? progress)? onProgress}) async {
     final uri = book.downloadUrl == null ? null : Uri.tryParse(book.downloadUrl!);
     if (book.source == 'Project Gutenberg') {
       if (uri == null || uri.scheme != 'https' ||
@@ -189,25 +194,37 @@ class MmsEbookRepository {
 
     String text;
     if (book.source == 'Project Gutenberg') {
-      final response = await _client.get(uri!).timeout(const Duration(seconds: 45));
-      final finalUri = response.request?.url ?? uri;
+      final request = http.Request('GET', uri!)
+        ..headers.addAll(const {'Accept': 'text/plain', 'User-Agent': 'MMS-Ebook-Reader/1.0'});
+      final response = await _client.send(request).timeout(const Duration(seconds: 45));
+      final finalUri = response.request.url;
       if (response.statusCode != 200 || finalUri.scheme != 'https' ||
           (finalUri.host != 'www.gutenberg.org' && finalUri.host != 'aleph.gutenberg.org')) {
         throw HttpException('Book download failed or redirected outside the verified Gutenberg hosts.');
       }
-      if (response.bodyBytes.length > _maxBookBytes) {
-        throw const FormatException('This book exceeds the 10 MB in-app download limit.');
+      final total = response.contentLength;
+      final bytes = BytesBuilder(copy: false);
+      var received = 0;
+      await for (final chunk in response.stream.timeout(const Duration(seconds: 45))) {
+        received += chunk.length;
+        if (received > _maxBookBytes) {
+          throw const FormatException('This book exceeds the 10 MB in-app download limit.');
+        }
+        bytes.add(chunk);
+        onProgress?.call(total != null && total > 0 ? (received / total).clamp(0.0, 1.0) : null);
       }
-      text = utf8.decode(response.bodyBytes, allowMalformed: true).replaceFirst(RegExp(r'^\uFEFF'), '');
+      onProgress?.call(1.0);
+      text = utf8.decode(bytes.takeBytes(), allowMalformed: true).replaceFirst(RegExp(r'^\uFEFF'), '');
     } else {
       final host = switch (book.language) {
         'bn' => 'bn.wikisource.org', 'hi' => 'hi.wikisource.org', _ => 'en.wikisource.org',
       };
-      text = await _readWikisourceBook(book, host);
+      text = await _readWikisourceBook(book, host, onProgress: (progress) => onProgress?.call(progress));
       if (utf8.encode(text).length > _maxBookBytes) {
         throw const FormatException('This book exceeds the 10 MB in-app download limit.');
       }
     }
+    onProgress?.call(1.0);
     text = text.trim();
     if (text.length < 80) throw const FormatException('This catalogue entry has no readable full-text edition.');
     final directory = await getApplicationDocumentsDirectory();

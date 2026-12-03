@@ -20,7 +20,9 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _clock;
   ui.FragmentProgram? _program;
-  int _world = 0;\n  int _preset = 0;\n  static const _presetNames = <String>['Pulse', 'Flow', 'Prism', 'Surge', 'Dream'];
+  int _world = 0;
+  int _preset = 0;
+  static const _presetNames = <String>['Pulse', 'Flow', 'Prism', 'Surge', 'Dream'];
   double _intensity = .72;
   bool _reducedMotion = false;
   StreamSubscription<CubePlaybackState>? _audioSubscription;

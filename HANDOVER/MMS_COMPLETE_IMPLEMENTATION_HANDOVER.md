@@ -4179,3 +4179,8 @@ The user now explicitly wants a hands-free assistant that can respond while the 
 
 ### Status
 **SPECIFIED; NOT IMPLEMENTED / NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** Existing source uses tap-activated Android speech recognition and has no on-device always-on wake engine or microphone foreground service. No code execution, tests, build or CI performed.
+
+
+## Section 137 — Online full-track music is a required Juno dependency (2026-12-03)
+
+User explicitly confirms they have no Michael Jackson / Akon tracks stored locally and expects Juno to find and play them online. Do not treat local music as the primary or sole source. Implement online catalogue discovery and playback for artist/title voice requests, integrated with the existing MMS Media3 player and queue. Accept only sources that provide an authorized, actually playable full track in the user's region; reject short previews, metadata-only hits, dead links, inaccessible/DRM-blocked streams and unauthorized copies. Show the selected track/provider and handle network/source failures with a clear spoken response. Online discovery and streaming require internet; offline fallback is limited to local/downloaded files. Provider selection/licensing/territory and full-track playback must be validated before claiming this works. Status: requirement recorded; implementation and verification pending.

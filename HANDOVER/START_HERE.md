@@ -421,3 +421,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Dual-player crossfade is temporarily forced Off. Ordinary Media3 playlist progression remains enabled.
 - The Now Playing menu displays the temporary limitation instead of permitting a user to re-enable the unstable optional path.
 - Restore crossfade only after background multi-track playback passes device tests. Details: handover Section 134.
+
+
+## Latest Juno voice-assistant direction (2026-12-03)
+- Assistant name is **Juno** (replaces Hey Joy); the existing screen wake phrase/recognition text has been renamed in source, commit `c4b1a88706ceb6d9ad205a7cc7c5bb4da9833b99`.
+- User wants deterministic hands-free music commands first; conversational/advanced AI is deferred. Target: “Hey Juno, play song” while pocketed/locked, with “Yes bro.” acknowledgement and commands routed through the existing MediaSession queue.
+- Current speech recognizer is only tap-activated and route-bound. There is no on-device always-on wake-word model or microphone foreground service yet. Pocket/lock-screen wake is NOT IMPLEMENTED and must not be claimed.
+- Next: choose a distributable on-device wake-word engine, implement compliant microphone foreground service/notification/permission/disable controls, and add lock-screen fallback according to Android restrictions. See Section 135 of the master handover.
+- No build, test or device verification; no-code-execution restriction remains active.

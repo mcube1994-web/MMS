@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ScenicCityLocation {
@@ -59,6 +60,45 @@ class ScenicCityLocationStore {
       await _removeLegacyKeys(preferences);
     }
     return legacy;
+  }
+
+  /// Requests Android location permission only when the scenic background
+  /// first needs a location. Coordinates are stored locally and used only for
+  /// weather selection; no tracking or background location service is started.
+  Future<ScenicCityLocation?> currentDeviceLocationAndSave() async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) return null;
+
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever ||
+        permission == LocationPermission.unableToDetermine) {
+      return null;
+    }
+
+    final position = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.low,
+        timeLimit: Duration(seconds: 10),
+      ),
+    );
+    final location = ScenicCityLocation(
+      name: 'Current location',
+      latitude: position.latitude,
+      longitude: position.longitude,
+    );
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setString(_recordKey, jsonEncode({
+      'name': location.name,
+      'latitude': location.latitude,
+      'longitude': location.longitude,
+    }));
+    if (!saved) throw StateError('Could not save device location.');
+    await _removeLegacyKeys(preferences);
+    return location;
   }
 
   Future<ScenicCityLocation?> searchAndSave(String query) async {

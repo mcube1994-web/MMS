@@ -125,6 +125,7 @@ class _MmsLocalVideoPlayerScreen extends StatefulWidget {
 class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> {
   late final VideoPlayerController _controller;
   String? _error;
+  double _playbackSpeed = 1.0;
 
   @override
   void initState() {
@@ -158,6 +159,29 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
       backgroundColor: Colors.black,
       foregroundColor: Colors.white,
       title: Text(widget.video.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      actions: [
+        PopupMenuButton<double>(
+          tooltip: 'Playback speed',
+          initialValue: _playbackSpeed,
+          onSelected: (speed) async {
+            setState(() => _playbackSpeed = speed);
+            await _controller.setPlaybackSpeed(speed);
+          },
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: .5, child: Text('0.5×')),
+            PopupMenuItem(value: .75, child: Text('0.75×')),
+            PopupMenuItem(value: 1, child: Text('Normal · 1×')),
+            PopupMenuItem(value: 1.25, child: Text('1.25×')),
+            PopupMenuItem(value: 1.5, child: Text('1.5×')),
+            PopupMenuItem(value: 2, child: Text('2×')),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Center(child: Text('${_playbackSpeed}×',
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+          ),
+        ),
+      ],
     ),
     body: Center(
       child: _error != null

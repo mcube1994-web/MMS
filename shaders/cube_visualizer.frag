@@ -139,6 +139,26 @@ void main(){
  }else{
    c=vec3(.008,.012,.035);
  }
+ // Three-band audio-reactive halo: bass, mids and treble each drive
+ // a different arc. These are the bridge's real three band envelopes,
+ // not invented per-bin FFT data.
+ float ringAngle=fract((a+PI)/(2.0*PI));
+ float bandLevel=ringAngle<.333?b:(ringAngle<.666?m:h);
+ float segmentPhase=fract(ringAngle*72.0);
+ float segmentMask=1.0-smoothstep(.70,.82,segmentPhase);
+ float ringRadius=.88+bandLevel*.105;
+ float ringWidth=.009+e*.004;
+ float ring=1.0-smoothstep(ringWidth,ringWidth+.012,abs(r-ringRadius));
+ vec3 ringColor=ringAngle<.333?vec3(.20,.78,1.0):
+   (ringAngle<.666?vec3(.58,.38,1.0):vec3(1.0,.28,.68));
+ float halo=ring*segmentMask;
+ c+=ringColor*halo*(.22+.78*bandLevel);
+ c+=ringColor*exp(-abs(r-ringRadius)*34.0)*segmentMask*(.025+bandLevel*.12);
+ float centerPulse=exp(-abs(length(p)-(.12+b*.035))*42.0);
+ c+=vec3(.32,.48,1.0)*centerPulse*(.08+e*.14);
+ // Soft cinematic edge falloff preserves legibility of the central scene.
+ float vignette=1.0-smoothstep(.48,1.18,length(p));
+ c*=mix(.68,1.0,vignette);
  c*=.86+.14*sin(t*2.+b*4.);
  fragColor=vec4(c,1.);
 }

@@ -311,8 +311,8 @@ class StreamingAggregatorRepository {
   static Duration? _duration(dynamic value) {
     final seconds = num.tryParse(value?.toString() ?? '');
     if (seconds == null || !seconds.isFinite || seconds < 0) return null;
-    // Preserve fractional seconds so a 59.6-second track cannot round up
-    // and incorrectly pass the strict 120-second minimum.
+    // Preserve millisecond precision so a sub-60-second track cannot
+    // round up and incorrectly pass the strict 60-second minimum.
     return Duration(milliseconds: (seconds * 1000).round());
   }
 

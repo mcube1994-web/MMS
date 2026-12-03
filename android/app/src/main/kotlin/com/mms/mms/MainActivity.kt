@@ -19,6 +19,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -906,6 +907,9 @@ class MainActivity : FlutterActivity() {
                             .setArtist(track["artist"] ?: "Unknown artist")
                             .setAlbumTitle(track["album"] ?: "Unknown album")
                         validatedArtworkUri(track["artworkUri"])?.let { metadata.setArtworkUri(it) }
+                        track["resumeKey"]?.takeIf { it.isNotBlank() }?.let { key ->
+                            metadata.setExtras(Bundle().apply { putString("mmsResumeKey", key) })
+                        }
                         MediaItem.Builder().setUri(uri).setMediaMetadata(metadata.build()).build()
                     }
                     val requestedStartIndex = call.argument<Int>("startIndex") ?: 0

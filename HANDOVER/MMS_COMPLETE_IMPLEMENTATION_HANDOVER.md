@@ -3360,3 +3360,20 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only coding across the seven workstreams; retain OS-version-specific permission honesty and complete final verification only after the user authorizes execution.
+
+
+---
+
+## Section 99 — Honor selected-video permission in the direct scan callback (2026-12-03)
+
+### Source review and correction
+- Follow-up review of the Android 14 permission implementation in Section 98 found that the direct `scanLocalVideos` permission callback (request code 7403) still checked only `grantResults[0]`.
+- When Android 14 grants selected visual-media access in the second permission result while full `READ_MEDIA_VIDEO` is denied in the first, that callback would incorrectly report denial even though the scan's permission check accepts the selected grant.
+- Changed the 7403 callback to proceed when **any** requested video permission is granted, matching the dedicated onboarding permission callback and the Android 14 permission contract.
+- Changed path: `android/app/src/main/kotlin/com/mms/mms/MainActivity.kt`.
+- Source commit: `0ff1f6117bad4b02b6b40b4d0beae77c172a0bc1`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** both the initial permission result path and direct scan callback now recognize selected-video access.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no tests, formatter, analyzer, build or Android 14 device verification was run.
+- Selected-media MediaStore visibility remains to be verified on an actual Android 14+ device.

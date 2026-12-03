@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../audio/streaming_aggregator_repository.dart';
 import '../audio/cube_playback_bridge.dart';
+import 'mms_fullscreen_player_screen.dart';
 
 const _musicInk = Color(0xFFF9F8FF);
 const _musicMuted = Color(0xFFDCE0FF);
@@ -114,6 +115,10 @@ class _CubeOnlineMusicScreenState extends State<CubeOnlineMusicScreen> {
         )).toList(),
         startIndex: selection.startIndex,
       );
+      if (!mounted) return;
+      Navigator.push(context, MaterialPageRoute<void>(
+        builder: (_) => const NowPlayingScreen(),
+      ));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -256,6 +261,27 @@ class _CubeOnlineMusicScreenState extends State<CubeOnlineMusicScreen> {
                   ]),
                 ],
               ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ('Bengali', 'Bengali'),
+                ('Hindi', 'Hindi'),
+                ('English', 'English'),
+                ('Instrumental', 'Instrumental'),
+                ('Electronic', 'Electronic'),
+              ].map((item) => ActionChip(
+                label: Text(item.$1),
+                onPressed: _loading ? null : () {
+                  _query.text = item.$2;
+                  _search();
+                },
+                backgroundColor: const Color(0x332F4B9A),
+                side: BorderSide(color: Colors.white.withOpacity(.16)),
+                labelStyle: const TextStyle(color: _musicInk, fontSize: 11),
+              )).toList(),
             ),
             const SizedBox(height: 24),
             if (searching) ...[

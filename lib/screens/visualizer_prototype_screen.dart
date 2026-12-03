@@ -20,7 +20,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _clock;
   ui.FragmentProgram? _program;
-  int _world = 0;
+  int _world = 0;\n  int _preset = 0;\n  static const _presetNames = <String>['Pulse', 'Flow', 'Prism', 'Surge', 'Dream'];
   double _intensity = .72;
   bool _reducedMotion = false;
   StreamSubscription<CubePlaybackState>? _audioSubscription;
@@ -102,8 +102,22 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
           final treble = _treble * _intensity;
           return _program == null ? const Center(child: CircularProgressIndicator(color: Color(0xFFBDA8FF)))
             : CustomPaint(painter: _ShaderPainter(program: _program!, time: phase * 24,
-              bass: bass, mid: mid, treble: treble, energy: _energy * _intensity, world: _world), child: const SizedBox.expand());
+              bass: bass, mid: mid, treble: treble, energy: _energy * _intensity, world: _world, preset: _preset), child: const SizedBox.expand());
         },
+      )),
+      SizedBox(height: 38, child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        scrollDirection: Axis.horizontal,
+        itemCount: _presetNames.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, i) => ChoiceChip(
+          label: Text(_presetNames[i]),
+          selected: _preset == i,
+          onSelected: (_) => setState(() => _preset = i),
+          selectedColor: const Color(0xFF7358D9),
+          backgroundColor: const Color(0xFF1A1C32),
+          labelStyle: TextStyle(color: _preset == i ? Colors.white : Colors.white70, fontSize: 11),
+        ),
       )),
       Padding(padding: const EdgeInsets.fromLTRB(22, 12, 22, 18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(_worlds[_world], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
@@ -131,21 +145,21 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
 }
 
 class _ShaderPainter extends CustomPainter {
-  const _ShaderPainter({required this.program, required this.time, required this.bass, required this.mid, required this.treble, required this.energy, required this.world});
+  const _ShaderPainter({required this.program, required this.time, required this.bass, required this.mid, required this.treble, required this.energy, required this.world, required this.preset});
   final ui.FragmentProgram program;
   final double time, bass, mid, treble, energy;
-  final int world;
+  final int world, preset;
   @override
   void paint(Canvas canvas, Size size) {
     final shader = program.fragmentShader();
     shader
       ..setFloat(0, size.width)..setFloat(1, size.height)..setFloat(2, time)
       ..setFloat(3, bass)..setFloat(4, mid)..setFloat(5, treble)
-      ..setFloat(6, energy)..setFloat(7, world.toDouble());
+      ..setFloat(6, energy)..setFloat(7, world.toDouble())..setFloat(8, preset.toDouble());
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
     shader.dispose();
   }
   @override
   bool shouldRepaint(covariant _ShaderPainter old) =>
-    old.time != time || old.bass != bass || old.mid != mid || old.treble != treble || old.energy != energy || old.world != world;
+    old.time != time || old.bass != bass || old.mid != mid || old.treble != treble || old.energy != energy || old.world != world || old.preset != preset;
 }

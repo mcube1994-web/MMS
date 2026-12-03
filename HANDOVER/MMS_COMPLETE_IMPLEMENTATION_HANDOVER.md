@@ -3122,3 +3122,26 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue reviewing and implementing the remaining eBook acceptance criteria, then progress through the other six workstreams, preserving the no-execution restriction and updating this journal and START_HERE for every material change.
+
+
+---
+
+## Section 89 — Restore the shared playback bridge 15-minute timer minimum (2026-12-03)
+
+### Source review
+- During continued eBook/whole-app coding, re-read the current branch's `lib/audio/mms_playback_bridge.dart` rather than relying on earlier journal claims.
+- The actual current source still validated sleep timers from 5 to 120 minutes and emitted the stale error text “between 5 and 120 minutes”, despite the reader choices, reader handoff and Android service contract now being 15–120 minutes.
+- This meant other callers could still submit an out-of-contract five-minute timer and receive inconsistent behavior.
+
+### Source change
+- Updated `lib/audio/mms_playback_bridge.dart` so `setSleepTimer` rejects durations below 15 minutes and above 120 minutes, with matching validation text. Valid durations continue to be forwarded as whole minutes to the Android playback channel.
+- Source commit: `277e9fdbbfc0f7341a14f8d6979896d4310b5c00`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** the shared Dart bridge now matches the 15–120 minute contract enforced by the reader UI and intended native layers.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build or CI was run.
+- This is a timer-contract correction, not proof of complete lock-screen/deep-sleep timer behavior. The native implementation and end-to-end lifecycle still require final verification.
+- The active “code run korba na” restriction remains unchanged.
+
+### Next action
+- Continue source-only work across all seven workstreams, including eBooks; inspect actual branch code before relying on earlier status notes and keep the master and START_HERE synchronized.

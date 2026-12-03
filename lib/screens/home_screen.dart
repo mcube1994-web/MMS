@@ -1,5 +1,6 @@
 import 'dart:ui';
-import 'dart:convert';\nimport 'dart:async';
+import 'dart:convert';
+import 'dart:async';\nimport 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -35,9 +36,40 @@ class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
   int scenicWeatherRevision = 0;
   final search = TextEditingController();
+  static const _shortcutEvents = EventChannel('com.mms/shortcut_events');
+  StreamSubscription<dynamic>? _shortcutSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _shortcutSubscription = _shortcutEvents.receiveBroadcastStream().listen(
+      _handleAssistiveShortcut, onError: (_) {},
+    );
+  }
+
+  void _handleAssistiveShortcut(dynamic raw) {
+    if (!mounted || raw is! String) return;
+    switch (raw) {
+      case 'home': setState(() => tab = 0); break;
+      case 'library': setState(() => tab = 2); break;
+      case 'explore': setState(() => tab = 1); break;
+      case 'eq':
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CubeEqualizerScreen()));
+        break;
+      case 'visualizer': openVisualizer(); break;
+      case 'sound':
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CubeSoundEnvironmentScreen()));
+        break;
+      case 'player': openPlayer(); break;
+      case 'online_music':
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CubeOnlineMusicScreen()));
+        break;
+    }
+  }
 
   @override
   void dispose() {
+    _shortcutSubscription?.cancel();
     search.dispose();
     super.dispose();
   }

@@ -18,7 +18,7 @@ The active delivery scope excludes eBook catalogue/acquisition, reader, narratio
 ## Current engineering status
 - Flutter source and existing tests: migrated from the reference scaffold; not yet audited or validated as an integrated MMS app.
 - Initial Android Gradle files, manifest, theme and notification layout have been added; Gradle wrapper files, launcher resources and integration validation remain outstanding.
-- Hey Joy offline wake word, licensed GIF library, native internal video player, true 10-band DSP and remaining integrations: incomplete.
+- Six-period wallpaper selector and notification wave/control scaffold: source-edited, not tested. Hey Joy offline wake word, licensed GIF library, native internal video player, true 10-band DSP and remaining integrations: incomplete.
 - No tests, builds, CI or device verification have been run.
 
 ## Canonical specification

@@ -56,6 +56,13 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Verify actual Gradle runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./android/gradlew --version
+          ./android/gradlew --version | grep -F 'Gradle 9.3.1'
+
       - name: Build debug APK
         run: flutter build apk --debug
 

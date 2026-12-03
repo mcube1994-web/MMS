@@ -499,6 +499,7 @@ class _LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<_LibraryScreen> {
   int selected = 1;
   final Map<String, List<CubeTrack>> playlists = {};
+  final TextEditingController _librarySearch = TextEditingController();
   List<CubeTrack> tracks = [];
   bool scanning = false;
   String? scanError;
@@ -511,6 +512,11 @@ class _LibraryScreenState extends State<_LibraryScreen> {
   void initState() {
     super.initState();
     _loadPlaylists();
+    // Scan when the library is first opened so users do not need to repeat
+    // a manual search just to populate their local music collection.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && tracks.isEmpty && !scanning) scanMusic();
+    });
   }
 
   Future<void> _loadPlaylists() async {
@@ -561,6 +567,7 @@ class _LibraryScreenState extends State<_LibraryScreen> {
   }
 
   Future<void> scanMusic() async {
+    if (scanning) return;
     setState(() { scanning = true; scanError = null; });
     try {
       final found = await library.scanLocalAudio();
@@ -753,7 +760,20 @@ class _LibraryScreenState extends State<_LibraryScreen> {
     ));
 
   @override
+  void dispose() {
+    _librarySearch.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final query = _librarySearch.text.trim().toLowerCase();
+    final visibleTracks = tracks.asMap().entries.where((entry) {
+      final track = entry.value;
+      return query.isEmpty || track.title.toLowerCase().contains(query) ||
+          track.artist.toLowerCase().contains(query) ||
+          track.album.toLowerCase().contains(query);
+    }).toList();
     final albums = tracks.map((t) => t.album).toSet().toList()..sort();
     final artists = tracks.map((t) => t.artist).toSet().toList()..sort();
     return ListView(
@@ -788,7 +808,25 @@ class _LibraryScreenState extends State<_LibraryScreen> {
             ])))),
         if (scanError != null) Padding(padding: const EdgeInsets.only(top: 8),
           child: Text(scanError!, style: const TextStyle(color: Color(0xFFFFD1D1), fontSize: 11))),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _librarySearch,
+          onChanged: (_) => setState(() {}),
+          style: const TextStyle(color: ink, fontSize: 13),
+          decoration: InputDecoration(
+            hintText: 'Search songs, artists or albums',
+            hintStyle: const TextStyle(color: muted, fontSize: 12),
+            prefixIcon: const Icon(Icons.search_rounded, color: muted),
+            suffixIcon: query.isEmpty ? null : IconButton(
+              onPressed: () { _librarySearch.clear(); setState(() {}); },
+              icon: const Icon(Icons.close_rounded, color: muted)),
+            filled: true,
+            fillColor: Colors.white.withOpacity(.12),
+            contentPadding: const EdgeInsets.symmetric(vertical: 13),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(17), borderSide: BorderSide.none),
+          ),
+        ),
+        const SizedBox(height: 14),
         Container(padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(color: Colors.white.withOpacity(.14),
             borderRadius: BorderRadius.circular(24)),
@@ -824,8 +862,11 @@ class _LibraryScreenState extends State<_LibraryScreen> {
           if (tracks.isEmpty) _EmptyLibrary(title: 'No songs scanned yet',
             subtitle: 'Tap “Scan phone for music” to find audio files stored on your device.',
             icon: Icons.music_note_rounded)
-          else ...List.generate(tracks.length, (i) => Padding(
-            padding: const EdgeInsets.only(bottom: 8), child: trackTile(tracks[i], i))),
+          else if (visibleTracks.isEmpty) const _EmptyLibrary(title: 'No matching songs',
+            subtitle: 'Try another song, artist or album name.', icon: Icons.search_off_rounded)
+          else ...visibleTracks.map((entry) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: trackTile(entry.value, entry.key))),
         ] else if (selected == 2) ...[
           if (albums.isEmpty) const _EmptyLibrary(title: 'No albums found',
             subtitle: 'Scan your phone to discover albums.', icon: Icons.album_rounded)

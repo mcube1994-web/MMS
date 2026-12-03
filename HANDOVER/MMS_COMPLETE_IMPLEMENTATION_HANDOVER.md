@@ -3782,3 +3782,11 @@ This is an additive source-code update to Section 114. All other MMS requirement
 - `lib/screens/mms_ebook_reader_screen.dart`: the reader now synchronizes the ambience player with MediaSession playback state in both directions. If playback is resumed from notification/lock-screen controls, the ambience bed is restarted at its saved volume; when MediaSession pauses or stops narration, the ambience pauses too. This is a source-level lifecycle correction; actual background/lock-screen audio coexistence still requires the user's phone test.
 - Commits: `f8d7305224caa1ba0686bf9dd65c05cd50a8522b` and `336f5c55d35ebed5c950527ec2bae1ac9fd935af`.
 - Not built, analyzed, formatted, tested or device-verified. Do not run tests/builds/CI; the user will perform final build and phone testing.
+
+
+## Section 118 — Narration generation cancellation wiring (2026-12-03)
+
+- `lib/screens/mms_ebook_reader_screen.dart`: connected the reader's cancel flag to `FishAudioTtsService.generateBook(isCancelled: ...)`, so generation checks cancellation between audio parts and preserves already cached completed parts.
+- The Cancel action no longer clears the generating state immediately. It shows that cancellation is pending until the in-flight provider request returns and the generation loop observes the flag. This prevents the reader from appearing idle or allowing a route pop while an uncancellable HTTP request is still running.
+- Commit: `07719b6a18f367738eb7f5481d2fc815939d4c53`.
+- Not built, analyzed, formatted, tested or device-verified. User performs final build and phone testing; do not run build/test/CI.

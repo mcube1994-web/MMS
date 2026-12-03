@@ -954,6 +954,24 @@ class MainActivity : FlutterActivity() {
         }
         pendingLibraryResult = null
 
+        // Complete every outstanding permission/media request before this
+        // Activity instance disappears. Otherwise Flutter callers can remain
+        // suspended forever if Android recreates the Activity while a system
+        // permission dialog is open.
+        pendingVideoLibraryResult?.let { pending ->
+            runCatching {
+                pending.error("ACTIVITY_DESTROYED", "Video scan was interrupted; please try again.", null)
+            }
+        }
+        pendingVideoLibraryResult = null
+        pendingPermissionResults.values.forEach { pending ->
+            runCatching {
+                pending.error("ACTIVITY_DESTROYED", "Permission request was interrupted; please try again.", null)
+            }
+        }
+        pendingPermissionResults.clear()
+        permissionWasAskedBefore.clear()
+
         stopOutputVisualizer()
         controllerFuture?.let { future ->
             runCatching { MediaController.releaseFuture(future) }

@@ -28,7 +28,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
   bool _wakeMode = false;
   bool _processingResult = false;
   String _heard = '';
-  String _message = 'Tap the microphone, say “Hey Joy”, then give a command. Direct push-to-talk also works.';
+  String _message = 'Tap the microphone, say “Hey Juno”, then give a command. Direct push-to-talk also works.';
   List<stt.LocaleName> _locales = const [];
   String? _localeId;
 
@@ -58,7 +58,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
           (english.isNotEmpty ? english.first.localeId :
             (locales.isNotEmpty ? locales.first.localeId : null));
         _message = available
-          ? 'Hey Joy is ready. Voice uses the speech service configured on this device.'
+          ? 'Hey Juno is ready. Voice uses the speech service configured on this device.'
           : 'Speech recognition is unavailable on this device.';
       });
     } catch (error) {
@@ -86,7 +86,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
     if (!mounted || !_wakeMode || ModalRoute.of(context)?.isCurrent != true) return;
     setState(() {
       _heard = '';
-      _message = 'Listening for “Hey Joy”…';
+      _message = 'Listening for “Hey Juno”…';
       _listening = true;
     });
     try {
@@ -136,11 +136,11 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
 
   Future<void> _handleFinalSpeech(String raw) async {
     final normalized = raw.toLowerCase();
-    final wakeAt = normalized.indexOf('hey joy');
-    final bengaliWakeAt = normalized.indexOf('হে জয়');
+    final wakeAt = normalized.indexOf('hey juno');
+    final bengaliWakeAt = normalized.indexOf('হে জুনো');
     final wakeIndex = wakeAt >= 0 ? wakeAt : bengaliWakeAt;
     if (wakeIndex >= 0) {
-      final wakeLength = wakeAt >= 0 ? 7 : 'হে জয়'.length;
+      final wakeLength = wakeAt >= 0 ? 7 : 'হে জুনো'.length;
       final command = raw.substring(wakeIndex + wakeLength).replaceFirst(RegExp(r'^[,.:;\s]+'), '').trim();
       if (mounted) setState(() => _message = 'Yes bro.');
       try {
@@ -262,7 +262,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
       backgroundColor: Colors.transparent,
       foregroundColor: Colors.white,
       elevation: 0,
-      title: const Text('HEY JOY · VOICE ASSISTANT',
+      title: const Text('HEY JUNO · VOICE ASSISTANT',
         style: TextStyle(fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
     ),
     body: SafeArea(child: ListView(
@@ -302,7 +302,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(_listening ? 'HEY JOY IS LISTENING · TAP TO STOP' : 'TAP TO ACTIVATE HEY JOY',
+            Text(_listening ? 'HEY JUNO IS LISTENING · TAP TO STOP' : 'TAP TO ACTIVATE HEY JUNO',
               style: const TextStyle(color: Color(0xFF9FEAFF), fontSize: 10,
                 letterSpacing: 1.4, fontWeight: FontWeight.w900)),
             if (_locales.isNotEmpty) ...[
@@ -334,8 +334,8 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
           color: Color(0xFFDCE0FF), fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         ...const [
-          ('Wake Joy', '“Hey Joy” → Joy replies exactly “Yes bro.”'),
-          ('Play a song', '“Play [song name]” or “Hey Joy, play [song name]”'),
+          ('Wake Juno', '“Hey Juno” → Juno replies exactly “Yes bro.”'),
+          ('Play a song', '“Play [song name]” or “Hey Juno, play [song name]”'),
           ('Playback', '“Pause”, “Stop music”, “Resume”, “Play my last song”, “Next song”, “Previous song”'),
           ('Books', '“Play my book”, “Resume my book”, “Start Night Radio”'),
           ('Open a section', '“Open movies”, “Open local videos”, “Open anime”, “Open visualizer”'),

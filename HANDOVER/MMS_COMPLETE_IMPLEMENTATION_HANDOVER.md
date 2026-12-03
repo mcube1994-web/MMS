@@ -3957,3 +3957,12 @@ The GIF manifest is still empty, so the current global background is the animate
 - The earlier Flutter assertion `_dependents.isEmpty` has not yet been isolated from a full stack trace or device reproduction, so it is not marked fixed.
 
 **Status: SOURCE CHANGES COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.**
+
+
+## Section 127 — Internal-only bubble cleanup follow-up (2026-12-03)
+
+- Removed the unused Android launcher-intent query from the manifest; retained only the speech recognition service query used by voice input.
+- Kept the AndroidX ContextCompat import in MainActivity because it is still required by media, video and notification runtime-permission checks. The obsolete overlay-only imports and handlers remain removed.
+- Follow-up source commits: MainActivity import correction `99562ce02517067023b4e756d1133cf1968bf50c`; manifest query cleanup `4654d62d9b2e5068c284cf22650c94e70b09ad5b`.
+- Re-fetched both files and confirmed no MmsAssistiveTouchService, overlay-permission, or external-app navigation references remain in the active manifest/MainActivity path.
+- No compile, format, analyzer, test, APK build, CI or phone test was run.

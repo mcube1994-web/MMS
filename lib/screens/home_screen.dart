@@ -44,11 +44,20 @@ class HomeScreenState extends State<HomeScreen> {
   late int tab;
   late int libraryInitialTab;
 
+  StreamSubscription<MmsPlaybackState>? _notificationVisualizerKeepAlive;
+
   @override
   void initState() {
     super.initState();
     tab = widget.initialTab.clamp(0, 2).toInt();
     libraryInitialTab = widget.initialLibraryTab.clamp(0, 4).toInt();
+
+    // Keep the native playback event stream subscribed for the lifetime of
+    // the root Home route. Android uses this stream to keep its audio waveform
+    // capture feeding the lock-screen / notification media artwork even when
+    // Now Playing is not the currently visible page.
+    _notificationVisualizerKeepAlive =
+        MmsPlaybackBridge().playbackState.listen((_) {});
   }
 
   void openHomeTab(int index) {
@@ -67,6 +76,7 @@ class HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    unawaited(_notificationVisualizerKeepAlive?.cancel());
     search.dispose();
     super.dispose();
   }

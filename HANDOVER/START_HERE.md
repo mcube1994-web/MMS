@@ -259,3 +259,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Source commits: `a2e56320de7c7eeac05e5141e28c4dfe3ce1e77`, `770144a1598c0037a57165be83339034fac3d10a`, `8d63ac19f48821ede5759884ad9a5006bf5809db`, `5053bef4844fce9c991ab19a4ad0cca4ffca8dc0`.
 - Important limitation: periodic progress saving currently depends on the reader event subscription. Background playback after the reader is disposed and process/service restart are not yet covered; native service checkpointing remains next.
 - Source-only; no tests, formatter, analyzer, build, CI or device verification performed. “Code run korba na” remains active.
+
+
+## Latest native eBook background-resume fix (2026-12-03)
+- Added a stable narration identity to queue items and native Media3 playback events.
+- The Android playback service now checkpoints the queue, current item, exact millisecond offset, play/pause intent and speed every five seconds, and on key playback transitions/service destruction. It restores that queue and position when the service is recreated.
+- Reopening the same narration now prefers the native-restored queue over stale reader-screen progress.
+- Commits: `91101cd`, `542e0ed`, `6849f7d`, `5979a69`, `82e5d6b`, `41c11fa`, `3f9c445`, `ebb6c58`.
+- Source-only, not tested or device-verified. Checkpointing is best-effort (up to roughly five seconds of progress may be lost on abrupt process/power loss). Sleep-timer deep-sleep/process-death behavior is separate and remains unresolved.

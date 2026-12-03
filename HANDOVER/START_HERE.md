@@ -366,3 +366,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Added “open local videos”, “my videos” and “লোকাল ভিডিও” commands to open the MMS local video library; updated the assistant command guide.
 - Source commit: `f3c20a271a0b7df84f49b9d25f92d947d23bb175`. Full detail: master Section 100.
 - Foreground voice command only; offline always-on wake and locked-screen operation remain incomplete. No tests/build/device verification.
+
+
+## Latest Night Radio timer persistence (2026-12-03)
+- Added a wall-clock timer deadline in private SharedPreferences. The MediaSessionService restores the remaining 15–120 minute listening timer after service recreation; expiry/cancel clears it, while onDestroy preserves it for restoration.
+- Source commit: `c85e620f0184a142b7ebb259ec7a634ad7bb32cd`. Full detail: master Section 101.
+- Source-only; no tests/build/device verification. Force-stop, reboot, OEM process management and deep-Doze behavior remain unverified.

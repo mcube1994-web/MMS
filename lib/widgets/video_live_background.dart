@@ -257,7 +257,7 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
         AnimatedBuilder(
           animation: _ambientClock,
           builder: (_, __) => CustomPaint(
-            painter: _DaypartPainter(_period, _ambientClock.value),
+            painter: _DaypartPainter(_period, _weather, _ambientClock.value),
           ),
         ),
         if (gifPath != null && gifPath == _precachedGifPath)
@@ -279,8 +279,9 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
 }
 
 class _DaypartPainter extends CustomPainter {
-  const _DaypartPainter(this.period, this.phase);
+  const _DaypartPainter(this.period, this.weather, this.phase);
   final ScenicDayPeriod period;
+  final ScenicWeather weather;
   final double phase;
 
   int get _index => ScenicDayPeriod.values.indexOf(period);
@@ -294,8 +295,9 @@ class _DaypartPainter extends CustomPainter {
       [Color(0xFF263F69), Color(0xFF477D9A), Color(0xFF092B49)],
       [Color(0xFFFF9B78), Color(0xFF8067A4), Color(0xFF193B66)],
       [Color(0xFF07132F), Color(0xFF172B55), Color(0xFF061B35)],
+      [Color(0xFF030817), Color(0xFF101B3A), Color(0xFF020611)],
     ];
-    final colors = palettes[_index.clamp(0, 4)];
+    final colors = palettes[_index.clamp(0, 5)];
     canvas.drawRect(rect, Paint()..shader = const LinearGradient(
       begin: Alignment.topCenter, end: Alignment.bottomCenter,
       colors: [Color(0xFF263F69), Color(0xFF092B49)],
@@ -338,6 +340,62 @@ class _DaypartPainter extends CustomPainter {
       }
       canvas.drawPath(path, wavePaint);
     }
+    // Weather layers are procedural and deterministic, so the backdrop
+    // remains smooth and offline-safe even when no licensed GIF is bundled.
+    if (weather == ScenicWeather.rain ||
+        weather == ScenicWeather.heavyRain ||
+        weather == ScenicWeather.thunderstorm) {
+      final rain = Paint()
+        ..strokeWidth = weather == ScenicWeather.heavyRain ||
+                weather == ScenicWeather.thunderstorm ? 1.5 : .9
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0x99D8ECFF);
+      final count = weather == ScenicWeather.rain ? 72 : 128;
+      for (var i = 0; i < count; i++) {
+        final x = ((i * 83 + 17) % 997) / 997 * size.width;
+        final drift = (phase * size.height * 1.8 + i * 31) % size.height;
+        final y = (i * 137.0 + drift) % size.height;
+        canvas.drawLine(Offset(x, y), Offset(x - 5, y + 15), rain);
+      }
+      if (weather == ScenicWeather.thunderstorm) {
+        final flash = math.pow(math.max(0.0, math.sin(phase * math.pi * 2 * 3)), 18).toDouble() * .16;
+        canvas.drawRect(rect, Paint()..color = Colors.lightBlueAccent.withOpacity(flash));
+      }
+    } else if (weather == ScenicWeather.snow ||
+        weather == ScenicWeather.cold) {
+      final snow = Paint()..color = Colors.white.withOpacity(.72);
+      for (var i = 0; i < 64; i++) {
+        final x = ((i * 79 + 13) % 997) / 997 * size.width;
+        final y = (i * 61.0 + phase * size.height * (weather == ScenicWeather.snow ? .22 : .10)) % size.height;
+        final radius = 1.0 + (i % 4) * .55;
+        canvas.drawCircle(Offset(x, y), radius, snow);
+      }
+    } else if (weather == ScenicWeather.fog ||
+        weather == ScenicWeather.cloudy) {
+      for (var layer = 0; layer < 4; layer++) {
+        final y = size.height * (.22 + layer * .14) +
+            math.sin(phase * math.pi * 2 + layer) * 12;
+        final fog = Rect.fromLTWH(
+          -size.width * .2 + phase * size.width * .25,
+          y,
+          size.width * 1.4,
+          size.height * .12,
+        );
+        canvas.drawOval(fog, Paint()
+          ..color = Colors.white.withOpacity(weather == ScenicWeather.fog ? .075 : .035)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22));
+      }
+    } else if (weather == ScenicWeather.heatwave) {
+      final shimmer = Paint()
+        ..color = const Color(0x22FFD59A)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18);
+      for (var i = 0; i < 5; i++) {
+        final y = size.height * (.42 + i * .09) +
+            math.sin(phase * math.pi * 2 + i) * 5;
+        canvas.drawOval(Rect.fromLTWH(0, y, size.width, 16), shimmer);
+      }
+    }
+
     final glass = Paint()..strokeWidth = 1.4..strokeCap = StrokeCap.round
       ..color = Colors.white.withOpacity(.16);
     for (var i = 0; i < 19; i++) {
@@ -354,5 +412,5 @@ class _DaypartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DaypartPainter old) =>
-      old.period != period || old.phase != phase;
+      old.period != period || old.weather != weather || old.phase != phase;
 }

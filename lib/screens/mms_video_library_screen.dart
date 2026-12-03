@@ -320,7 +320,7 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
                         TextButton.icon(
                           onPressed:_toggleEnhance,
                           icon:Icon(Icons.auto_awesome_rounded,color:_enhance?const Color(0xFF9FEAFF):Colors.white,size:17),
-                          label:Text(_enhance?'ENHANCE ON':'AI ENHANCE',
+                          label:Text(_enhance?'ENHANCE ON':'ENHANCE MODE',
                             style:TextStyle(color:_enhance?const Color(0xFF9FEAFF):Colors.white,fontSize:10,fontWeight:FontWeight.w900)),
                           style:TextButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:8)),
                         ),

@@ -311,11 +311,25 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         ? (preferences.getInt('$progressPrefix.positionMs') ?? 0).clamp(0, 24 * 60 * 60 * 1000).toInt()
         : 0;
     _narrationKey = narrationKey;
-    await _playback.setQueue(
-      tracks,
-      startIndex: savedIndex,
-      startPosition: Duration(milliseconds: savedPositionMs),
-    );
+    var serviceRestoredQueue = _latestPlaybackState?.resumeKey == narrationKey;
+    if (!serviceRestoredQueue) {
+      try {
+        final restored = await _playback.playbackState
+            .firstWhere((state) => state.resumeKey == narrationKey)
+            .timeout(const Duration(milliseconds: 600));
+        _latestPlaybackState = restored;
+        serviceRestoredQueue = true;
+      } catch (_) {
+        serviceRestoredQueue = false;
+      }
+    }
+    if (!serviceRestoredQueue) {
+      await _playback.setQueue(
+        tracks,
+        startIndex: savedIndex,
+        startPosition: Duration(milliseconds: savedPositionMs),
+      );
+    }
     await _playback.setVolume(_narrationVolume);
     await _playback.setSpeed(_narrationSpeed);
     if (_ambienceOn) await _ambience.play();

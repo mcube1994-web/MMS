@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 const _worlds = <String>[
   'Galaxy Universe','Cosmic Collision','Space Journey','Ocean World',
   'Storm & Fire','Swargaloka','Nature World','Neon Dimension',
-  'Liquid Dreams','NeuroFocus',
+  'Liquid Dreams','NeuroFocus','Aurora Cathedral','Fractal Garden',
+  'Solar Pulse','Crystal Cavern','Particle Orchestra',
 ];
 
 class VisualizerPrototypeScreen extends StatefulWidget {

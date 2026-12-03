@@ -248,6 +248,21 @@ private class CubeNotificationWaveRenderer {
         glowPaint.alpha = (105 + energy * 90).toInt().coerceIn(105, 195)
         canvas.drawPath(path, glowPaint)
         canvas.drawPath(path, wavePaint)
+        val spectrumPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            shader = wavePaint.shader
+        }
+        val slot = (width - 36f) / count.coerceAtLeast(1)
+        for (index in 0 until count) {
+            val value = bands.getOrElse(index) { 0f }.coerceIn(0f, 1f)
+            val barHeight = 5f + value * 92f
+            val x = 18f + index * slot
+            val halfGap = (slot * .16f).coerceAtMost(1.2f)
+            canvas.drawRoundRect(
+                RectF(x + halfGap, baseline - barHeight, x + slot - halfGap, baseline + barHeight * .32f),
+                4f, 4f, spectrumPaint
+            )
+        }
         return bitmap
     }
 }

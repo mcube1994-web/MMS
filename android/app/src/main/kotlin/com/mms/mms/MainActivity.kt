@@ -155,6 +155,15 @@ class MainActivity : FlutterActivity() {
                 }
                 override fun onCancel(arguments: Any?) {
                     audioOutputEvents = null
+                    // Do not keep a system audio-device listener registered after
+                    // Flutter cancels this stream. A later onListen() will attach
+                    // a fresh callback for the new subscription.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        audioDeviceCallback?.let { callback ->
+                            runCatching { audioManager.unregisterAudioDeviceCallback(callback) }
+                        }
+                    }
+                    audioDeviceCallback = null
                 }
             })
 

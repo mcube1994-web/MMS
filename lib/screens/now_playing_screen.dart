@@ -12,6 +12,12 @@ const _npPink = Color(0xFFF28CCF);
 
 class NowPlayingScreen extends StatefulWidget {
   const NowPlayingScreen({super.key});
+  static String formatDuration(Duration value) {
+    final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final hours = value.inHours;
+    return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
+  }
   @override
   State<NowPlayingScreen> createState() => _NowPlayingScreenState();
 }
@@ -290,10 +296,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(_format(position),
+                              Text(NowPlayingScreen.formatDuration(position),
                                   style: const TextStyle(
                                       color: _npMuted, fontSize: 10)),
-                              Text(_format(duration),
+                              Text(NowPlayingScreen.formatDuration(duration),
                                   style: const TextStyle(
                                       color: _npMuted, fontSize: 10)),
                             ]),
@@ -432,7 +438,7 @@ class _PlayButton extends StatelessWidget {
           child: SizedBox(
               width: size,
               height: size,
-              child: Icon(icon, color: violet, size: size * .58)),
+              child: Icon(icon, color: _npPink, size: size * .58)),
         ),
       );
 }

@@ -778,7 +778,7 @@ Do not claim completion without repository and test evidence.
 - On a real Android handset, play bass-heavy, mid-heavy and treble-heavy music through MMS and verify all three signal readings change; pause/stop and verify the visuals settle. Check audio session attachment, permission behavior, frame pacing, memory and thermal load.
 - CI/synthetic signal tests are not a substitute for physical-device audio testing. Record exactly which tests ran and which remain unverified.
 
-**Status: 15×2 structure now defined; registry and initial UI/audio-analyzer corrections are source-implemented. Shader-to-engine/preset fidelity, synthetic signal tests, build, and physical-device audio reaction tests remain to be completed.**
+**Status (2026-12-03):** The 15-engine/30-preset registry is source-implemented with 11 reference families and four original MMS families. Every preset now maps to one distinct shader branch, and the UI exposes the selected engine/preset plus live bass/mid/treble readings. The native Goertzel-style feature analyzer was corrected so each frequency bin has independent filter state. Flutter registry tests and Android synthetic bass/mid/treble/silence unit tests have been added to CI. **Not yet verified:** CI completion, shader compilation, synthetic test results, and physical-device playback reaction. Do not mark the feature complete until these checks pass.
  
 ## 25. Corrected unified player layout — visualizer background + one floating glass control dock; Equalizer is inline
 

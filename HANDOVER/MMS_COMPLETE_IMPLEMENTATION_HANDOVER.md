@@ -3790,3 +3790,31 @@ This is an additive source-code update to Section 114. All other MMS requirement
 - The Cancel action no longer clears the generating state immediately. It shows that cancellation is pending until the in-flight provider request returns and the generation loop observes the flag. This prevents the reader from appearing idle or allowing a route pop while an uncancellable HTTP request is still running.
 - Commit: `07719b6a18f367738eb7f5481d2fc815939d4c53`.
 - Not built, analyzed, formatted, tested or device-verified. User performs final build and phone testing; do not run build/test/CI.
+
+
+## Section 119 — Implement opt-in Android Assistive Touch app-shortcut overlay (2026-12-03)
+
+### Source changes committed
+
+- Added `MmsAssistiveTouchService.kt`, an Android system overlay that exposes a narrow transparent 18dp edge touch zone. Tapping that zone reveals a small white circular MMS bubble; tapping the bubble opens a dark shortcut panel containing only apps the user selected.
+- The bubble can be dragged and its display position is persisted. Tapping it again closes the shortcut panel. Selecting an app launches its normal Android launcher activity and closes the temporary bubble/panel.
+- The service uses Android `TYPE_APPLICATION_OVERLAY`, checks `Settings.canDrawOverlays`, and is opt-in. It does not register an AccessibilityService, inspect other apps' screens, or intercept touches outside the narrow edge strip.
+- Added a user-visible ongoing foreground-service notification and Android 14+ `specialUse` foreground-service declaration so the user-enabled overlay can remain available while MMS is backgrounded. The notification opens MMS; disabling Assistive Touch stops the service and removes its overlays.
+- Added a Flutter-to-native method channel for overlay permission status/request, service start/stop, listing launchable apps, and saving up to 30 selected package shortcuts. The Flutter settings screen now requests the system overlay permission, resumes setup after returning from Settings, and exposes a selectable installed-app list.
+- Removed the old app-wide in-MMS-only floating bubble from the global app stack; Quick Bubble settings now controls the Android system overlay instead.
+- Changed paths:
+  - `android/app/src/main/kotlin/com/mms/mms/MmsAssistiveTouchService.kt` (new)
+  - `android/app/src/main/kotlin/com/mms/mms/MainActivity.kt`
+  - `android/app/src/main/AndroidManifest.xml`
+  - `lib/screens/quick_bubble_settings_screen.dart`
+  - `lib/app.dart`
+- Source commit range: `97867658d125000063bce0a8740f2ef2e99b1b26` through `771db59e2c27019e287d0e7dadbb93586b8a4fe2` (14 commits ahead of the previously reported `2960590` baseline).
+
+### Status / qualifications
+
+- **SOURCE IMPLEMENTED / COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** No Flutter analysis/format, Kotlin compile, Gradle build, APK build, tests, CI or physical-device run was performed. The user's reserved final verification workflow remains in force.
+- Android 14+ special-use foreground-service eligibility, notification visibility, overlay permission flow, OEM battery-management behavior, Android 8–15 compatibility, orientation changes, touch handling and app-launch behavior must be validated on the target phone.
+- The edge strip intentionally consumes touches only inside its narrow 18dp hit area. This is not a universal OS accessibility shortcut and does not use AccessibilityService.
+- App visibility is limited to launcher activities exposed by Android package-visibility rules. The selected-app list is capped at 30. MMS's own activity is excluded from the external-app shortcut list.
+- This implements the requested overlay interaction at source level; do not claim device-level persistence or final completion until verified.
+

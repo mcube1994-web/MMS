@@ -32,6 +32,7 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
   ui.FragmentProgram? _shader;
   int _world = 0;
   int _preset = 0;
+  double _intensity = 1.0;
   static const _presetNames = <String>['Pulse', 'Flow', 'Prism', 'Surge', 'Dream'];
   bool _controlsVisible = true;
   bool _loadingShader = true;
@@ -164,10 +165,10 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                   painter: _MmsPlayerShaderPainter(
                     program: _shader!,
                     time: _clock.value * 24,
-                    bass: (state?.bass ?? 0),
-                    mid: (state?.mid ?? 0),
-                    treble: (state?.treble ?? 0),
-                    energy: (state?.energy ?? 0),
+                    bass: (state?.bass ?? 0) * _intensity,
+                    mid: (state?.mid ?? 0) * _intensity,
+                    treble: (state?.treble ?? 0) * _intensity,
+                    energy: (state?.energy ?? 0) * _intensity,
                     world: _world,
                     preset: _preset,
                   ),
@@ -280,6 +281,46 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                             color: _preset == index ? const Color(0xFFE879F9) : Colors.white24,
                           ),
                         ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 3, 24, 0),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.graphic_eq_rounded,
+                              color: Color(0xFFB9A6FF), size: 17),
+                          const SizedBox(width: 8),
+                          const Text('AUDIO REACTIVITY',
+                              style: TextStyle(color: Colors.white70,
+                                  fontSize: 9, letterSpacing: 1.1,
+                                  fontWeight: FontWeight.w700)),
+                          Expanded(
+                            child: SliderTheme(
+                              data: SliderTheme.of(context).copyWith(
+                                trackHeight: 2,
+                                thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 5),
+                                overlayShape: SliderComponentShape.noOverlay,
+                              ),
+                              child: Slider(
+                                value: _intensity,
+                                min: 0,
+                                max: 2,
+                                onChanged: (value) =>
+                                    setState(() => _intensity = value),
+                                activeColor: const Color(0xFFE879F9),
+                                inactiveColor: Colors.white24,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 32,
+                            child: Text('${(_intensity * 100).round()}%',
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(color: Colors.white70,
+                                    fontSize: 9)),
+                          ),
+                        ],
                       ),
                     ),
                     const Spacer(),

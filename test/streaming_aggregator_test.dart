@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:the_cube/audio/streaming_aggregator_repository.dart';
+import 'package:mms/audio/streaming_aggregator_repository.dart';
 
 void main() {
   group('AggregatedTrack playback eligibility', () {

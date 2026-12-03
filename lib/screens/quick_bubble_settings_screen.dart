@@ -29,6 +29,7 @@ class _QuickBubbleSettingsScreenState extends State<QuickBubbleSettingsScreen>
   bool _hasPermission = false;
   bool _loading = true;
   bool _saving = false;
+  bool _pendingEnable = false;
   List<_LaunchableApp> _apps = const [];
   Set<String> _selected = <String>{};
 
@@ -83,8 +84,19 @@ class _QuickBubbleSettingsScreenState extends State<QuickBubbleSettingsScreen>
     final allowed = await _assistiveChannel.invokeMethod<bool>('hasOverlayPermission') ?? false;
     if (!mounted) return;
     setState(() => _hasPermission = allowed);
-    if (_enabled && allowed) {
+    if (allowed && (_enabled || _pendingEnable)) {
       await _assistiveChannel.invokeMethod<bool>('startOverlay');
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('mms_assistive_overlay_enabled', true);
+      if (mounted) setState(() {
+        _enabled = true;
+        _pendingEnable = false;
+      });
+    } else if (!allowed && _enabled) {
+      await _assistiveChannel.invokeMethod<bool>('stopOverlay');
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('mms_assistive_overlay_enabled', false);
+      if (mounted) setState(() => _enabled = false);
     }
   }
 
@@ -95,6 +107,7 @@ class _QuickBubbleSettingsScreenState extends State<QuickBubbleSettingsScreen>
       if (value) {
         final allowed = await _assistiveChannel.invokeMethod<bool>('hasOverlayPermission') ?? false;
         if (!allowed) {
+          _pendingEnable = true;
           await _assistiveChannel.invokeMethod<bool>('requestOverlayPermission');
           _showMessage('Allow “Display over other apps”, then return to MMS.');
           return;

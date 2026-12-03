@@ -2,19 +2,14 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../audio/mms_playback_bridge.dart';
+import '../audio/mms_visualizer_catalog.dart';
 
+/// Exactly the same 15 catalogued scenes shown by the Visualizer screen.
 const mmsVisualizerWorlds = <String>[
-  'Galaxy Universe', 'Cosmic Collision', 'Space Journey', 'Ocean World',
-  'Storm & Fire', 'Swargaloka', 'Nature World', 'Neon Dimension',
-  'Liquid Dreams', 'NeuroFocus', 'Aurora Borealis', 'Nebula Drift',
-  'Quantum Tunnel', 'Crystal Cave', 'Electric Storm', 'Solar Flare',
-  'Lunar Eclipse', 'Deep Sea', 'Coral Reef', 'Waterfall', 'Desert Dunes',
-  'Volcanic Core', 'Forest Canopy', 'Sakura Garden', 'Sacred Geometry',
-  'Mandala', 'Prism Portal', 'Holographic City', 'Cyberpunk Streets',
-  'Fractal Bloom', 'Magnetic Veil', 'Polar Crown', 'Probability Bloom',
-  'Quantum Lotus', 'Nebula Tide', 'Abyssal Vortex',
+  for (final scene in mmsVisualizerScenes) scene.name,
 ];
 
 /// Native-resolution fragment-shader visualizer shared by Now Playing.
@@ -29,16 +24,20 @@ class MmsReactiveVisualizer extends StatefulWidget {
 
 class _MmsReactiveVisualizerState extends State<MmsReactiveVisualizer>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  static const _scenePreferenceKey = 'mms.visualizer.selected_scene.v1';
+
   late final AnimationController _clock;
   StreamSubscription<MmsPlaybackState>? _subscription;
   ui.FragmentProgram? _program;
   double _bass = 0, _mid = 0, _treble = 0, _energy = 0;
   bool _foreground = true;
+  int _selectedWorld = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _restoreSelectedScene();
     _clock = AnimationController(
       vsync: this, duration: const Duration(seconds: 24),
     )..repeat();
@@ -56,6 +55,18 @@ class _MmsReactiveVisualizerState extends State<MmsReactiveVisualizer>
     }).catchError((_) {
       if (mounted) setState(() => _program = null);
     });
+  }
+
+  Future<void> _restoreSelectedScene() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = preferences.getInt(_scenePreferenceKey);
+      if (!mounted || saved == null ||
+          saved < 0 || saved >= mmsVisualizerScenes.length) return;
+      setState(() => _selectedWorld = saved);
+    } catch (_) {
+      // Keep the first distinct scene if preferences are unavailable.
+    }
   }
 
   @override
@@ -111,7 +122,7 @@ class _MmsReactiveVisualizerState extends State<MmsReactiveVisualizer>
               mid: _mid * widget.intensity,
               treble: _treble * widget.intensity,
               energy: _energy * widget.intensity,
-              world: widget.world.clamp(0, mmsVisualizerWorlds.length - 1),
+              world: _selectedWorld,
             ),
             child: const SizedBox.expand(),
           );

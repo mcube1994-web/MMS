@@ -749,88 +749,73 @@ Do not claim completion without repository and test evidence.
 **Status: NOT VERIFIED — screenshots show no dedicated listening-mode selector; current implementation and device capabilities must be inspected.**
 
 
-## 24. Thirty premium real-time audio-reactive visualizer experiences
+## 24. Thirty Vizz.fm gallery-reference visualizer recreations
 
-**User requirement (2026-12-01):** User wants thirty beautiful, high-quality reactive visualizer experiences in MMS, inspired by the breadth and polish of vizz.fm. User specifically asks for many distinct reactive looks, not a handful of low-quality variants. The phrase “hand reaction” is interpreted in context as live audio-reactive visual reactions; if the user later clarifies hand-gesture/camera tracking, treat that as a separate feature requiring explicit camera permission and a distinct design.
+**Latest user correction (2026-12-03):** The user explicitly wants all thirty selected visual looks to come from the public-facing Vizz.fm gallery as the visual reference. It is not acceptable to take only three to five Vizz.fm looks and fill the remaining slots with unrelated generic MMS scenes. The thirty entries must each be recognizably based on a different gallery preview/look. Do not claim to copy Vizz.fm source code or proprietary assets.
 
-### Reference facts from vizz.fm public pages
-- Its public gallery currently describes 11 scene engines and over 70 presets; each scene has its own geometry, controls and presets, and reacts to bass, mids and treble independently.
-- Its public pages describe live FFT audio analysis, GPU/WebGL rendering, per-scene customization, and post-processing effects such as bloom and kaleidoscope.
-- Its gallery scene families include Mesh Grid, Equalizer Rings, Wavy Form, Textured Sphere, Dot Grid, Particle Dance, Audio Tunnel, Frequency Hallway, Polar Curves, Light Fall and Bug Eyed.
-- Public sources: https://vizz.fm/visualizers/ ; https://vizz.fm/ ; https://vizz.fm/sound-visualizer/ ; https://vizz.fm/app/
-- These are capability/design references only. Do not copy proprietary source, bundled code, shaders, artwork, exact presets, UI assets or branding. Third-party catalogue listing describes vizz.fm as proprietary: https://www.wares.gg/apps/vizz-fm
-### MMS target: 30 original scene experiences
-Build thirty genuinely distinct original scene engines/experiences. They must not be one low-resolution spiral with thirty color variations. Each scene needs its own geometry/composition, animation model, audio mapping, parameters and original presets.
+### Accurate reference interpretation
+- Vizz.fm's public gallery currently describes **11 scene engines and 70+ presets**. Its gallery also displays more than thirty distinct preview looks/visual compositions. The MMS requirement is thirty distinct gallery-look recreations, not a false claim that Vizz.fm itself has thirty separate engine families.
+- Use the public gallery preview descriptions/images as visual references. The reference set includes icy/frosted terrain spirals, pink-blue plasma ribbons, dotted perspective corridors, white-gold starbursts, moss-green vortices, magenta butterfly-like arcs, electric-blue flame vortices, mirrored golden mountain ridges, blue-purple twin ripple landscapes, firefly hills, ruby particle spirals, gold-green wireframe canyons, orange linked particle swarms, marbled pink-cyan orbs, green-yellow kaleidoscope tunnels, silk-like light threads, molten ring blooms, green-cyan warp streaks, teal waveform-eye rings, pastel fluid folds, edge-on particle discs, stacked rocky wireframe ribbons, particle cathedrals, multicolor cyclones, rainbow bokeh bursts, jade bead basins, electric rosettes, mirrored spiral cyclones, spiky reflective orbs, green-violet horizon streaks, fractal blooms, frosted silver-blue ridges, cyan-gold dandelion particles and marbled teal moons.
+- Reference URLs: https://vizz.fm/visualizers/ and https://vizz.fm/app/
+- Vizz.fm's named engine families include Mesh Grid, Equalizer Rings, Wavy Form, Textured Sphere, Dot Grid, Particle Dance, Audio Tunnel, Frequency Hallway, Polar Curves, Light Fall and Bug Eyed. These are reference families, not a requirement to clone their exact code.
+- Recreate the visible looks with original MMS shaders/geometry/materials and original code. Do not scrape, download, copy or redistribute proprietary compiled bundles, shaders, source, exact artwork, brand marks or hidden assets. Do not use Vizz.fm branding in MMS UI or imply affiliation.
 
-1. **Aurora Mesh Horizon** — 3D wireframe terrain with aurora ribbons; bass drives terrain height, mids ripple, treble adds shimmer.
-2. **Prismatic Equalizer Rings** — layered 3D rings; bass expands outer rings, mids rotate segments, treble sparks fine particles.3. **Nebula Particle Cathedral** — volumetric particle clouds forming deep cathedral-like arches; frequency bands control density, drift and light.
-4. **Quantum Audio Tunnel** — perspective tunnel with reactive geometry and camera travel; bass controls depth pulses, mids rotate, treble streaks.
-5. **Liquid Mercury Sphere** — reflective procedural sphere; bass deforms the surface, mids create traveling waves, treble produces fine highlights.
-6. **Fractal Supernova Bloom** — radial fractal geometry; bass controls expansion, mids branch patterns, treble adds sparks.
-7. **Cosmic Dust Galaxy** — layered starfields and orbital particle arms; bands control orbital speed, density and star glints.
-8. **Bioluminescent Deep Ocean** — volumetric underwater particles, drifting luminous organisms and wave caustics; bands control currents and glow.
-9. **Electric Plasma Veil** — fluid shader ribbons and energy filaments; bands control turbulence, color and branching.
-10. **Kaleidoscope Prism Chamber** — mirrored geometric chambers with evolving symmetry; bands control rotation, facets and pulses.
-11. **Wavelength Silk Ribbons** — multiple smooth 3D waveform ribbons; bass moves broad ribbons, mids bend them, treble adds fine threads.
-12. **Frequency Lightfall** — cascading light columns and particle rain; separate frequency bands drive different layers.
-13. **Polar Rose Observatory** — 3D polar curves/spirograph structures tracing melodic movement; bands control petals, radius and glow.
-14. **Crystal Cavern Resonance** — faceted crystal formations with refractive lighting; bass vibrates large structures, treble lights small facets.
-15. **Volcanic Magma Grid** — molten terrain and glowing fissures; bass drives eruptions, mids heat waves, treble embers.
-16. **Stellar Warp Flight** — star streaks and depth parallax rushing toward the viewer; bass controls warp bursts, treble controls star trails.
-17. **Digital Rain Cathedral** — vertical luminous data streams and architectural depth; bands modulate stream density, height and color.
-18. **Fractal Coral Reef** — procedural branching coral forms with floating particles; bands drive growth pulses, sway and bioluminescence.
-19. **Mirrored Liquid Twin Worlds** — paired reflective landscapes with evolving wave interference; bands independently control both surfaces.
-20. **Solar Flare Corona** — layered plasma arcs around a luminous core; bass drives corona expansion, mids rotate arcs, treble sparks.
-21. **Butterfly Nebula Garden** — original animated butterflies, flowers and glowing foliage; bass controls wing/body motion, mids sway plants, treble fireflies.
-22. **Enchanted Forest Canopy** — deep 3D forest layers, leaves, mist and light shafts; bands drive canopy waves, drifting leaves and glints.
-23. **Firefly Meadow at Night** — layered meadow, fireflies and distant horizon; bass pulses ground glow, mids sway grass, treble controls firefly flicker.
-24. **Geometric Sound Sculpture** — evolving 3D polyhedra and nested forms; bands drive rotation, morphing and facet illumination.
-25. **Holographic Wave Ocean** — layered translucent wave surfaces and caustic light; bands control swell, interference and sparkle.
-26. **Orbital Atom Symphony** — orbiting particle paths and nested energy shells; bass controls orbit radius, mids orbital phase, treble particle trails.
-27. **Chromatic Impact Chamber** — dynamic 3D light planes and refractive shockwaves; bass drives impact waves, mids distort planes, treble creates micro flashes.
-28. **Infinite Mirror Corridor** — recursive mirror depth with reactive architectural frames; bands control corridor geometry, perspective and light pulses.
-29. **Neutron Star Pulse Field** — rotating compact star, magnetic field lines and polar jets; bass controls pulse amplitude, mids field rotation, treble plasma sparks.
-30. **Dreamscape Fluid Garden** — original fluid-like shader forms, floating petals and luminous particles; bands control flow, folds and fine detail.
+### MMS's selected 30-look target set
+The final 30 entries must be selected from the gallery's distinct preview looks, with each item having its own composition and motion. Use these thirty target looks as the implementation checklist:
 
-### Shared real-time audio-reactivity contract
-- Analyze MMS's active playback audio in real time, preferably tapping the app's own playback pipeline/audio session. Do not require microphone permission for ordinary in-app music playback.
-- Produce a stable FFT/spectrum feed and smoothed feature values for bass, low-mid, mid, high-mid and treble, plus overall RMS/peak/transient/onset information where feasible.
-- Map different bands to different scene properties. Do not make all scenes merely pulse in scale to overall volume.
-- Smooth and normalize features, handle silence and low-volume audio, and avoid jitter/clipping.
-- Allow scene controls to bind parameters to frequency bands (e.g. bass → geometry depth; mids → rotation; treble → particles/glow).
-- Support live customization of palette, speed, intensity, sensitivity, geometry/depth, camera and applicable effects.
-- Provide a coherent preset library and allow user presets to be saved/restored. Thirty scenes are the scene catalogue; preset variants can expand beyond thirty.
-- Provide original optional post-processing layers (e.g. bloom/glow, kaleidoscope, vignette, CRT-like treatment) where performance allows. Effects must be composable and not reduce render resolution unexpectedly.
-- Scene changes must be immediate and must not interrupt audio playback.
-- In Now Playing, the active scene fills the background canvas behind track metadata, seek bar and floating transport controls (Section 19). The gallery screen is for choosing/customizing scenes, not a separate mandatory visualization destination.
-- Render at device-appropriate native resolution; no 260p preview upscaled to full screen.
-- Use GPU acceleration and profile the actual phone. Target smooth 60fps where supported; use measured graceful frame pacing on lower-capability devices rather than claiming universal 60fps.
-- Keep global animated GIF wallpaper as a graceful fallback if renderer/audio analysis fails; playback must continue.
-- Reduced Motion affects movement, not resolution/texture quality.
-- If the user later explicitly asks for hand gesture reaction, treat it separately: optional camera-based hand tracking, explicit permission, on-device processing where feasible, clear privacy disclosure, and no camera activation by default.
+1. Frosted Terrain Spiral — icy blue-white ridged terrain curling into a fingerprint-like spiral.
+2. Plasma Ribbon Twist — intertwined pink and electric-blue plasma ribbons.
+3. Dotted Perspective Corridor — cyan/blue dot-grid corridor receding into depth.
+4. White-Gold Supernova Burst — radial starburst with a bright spiked core.
+5. Moss Bead Vortex — moss-green dotted terrain spiralling inward.
+6. Butterfly Arc Wings — magenta dotted arcs forming mirrored wing-like sweeps.
+7. Electric Flame Vortex — liquid electric-blue flame filaments twisting around a vortex.
+8. Golden Mirrored Mountain — blazing yellow-gold mountain ridge reflected across a dark horizon.
+9. Twin Ripple Landscape — blue-purple mirrored terrain with two ripple vortices meeting at the horizon.
+10. Firefly Night Hills — rolling dark hills dotted with green firefly lights.
+11. Ruby Particle Spiral — red glowing orbs and trails winding toward a core.
+12. Gold-Green Wireframe Canyon — wireframe terrain canyon rotating like a giant fingerprint.
+13. Amber Connected Particle Swarm — orange/yellow particles joined by delicate web lines.
+14. Pink-Cyan Marbled Orb — glossy marbled orb against a deep indigo field.
+15. Green Lotus Kaleidoscope — green-yellow kaleidoscope tunnel opening like a flower.
+16. Multicolor Silk Threads — fine colored light strands sweeping diagonally.
+17. Molten Ember Rings — orange wireframe concentric bloom seen from above.
+18. Green-Cyan Warp Flight — luminous streaks bursting outward at speed.
+19. Teal Waveform Eye — layered teal waveform rings curling into an eye shape.
+20. Pastel Fluid Fold — pink, mint and cyan soft folded fluid landscape.
+21. Edge-On Particle Galaxy — thin teal-violet particle disc floating in darkness.
+22. Triple Rocky Wireframe Ribbons — three stacked grey terrain ribbons in dark space.
+23. Teal Particle Cathedral — symmetric cathedral arches converging on a luminous centre.
+24. Chromatic Cyclone Trails — multicolor light trails spiralling into the centre.
+25. Rainbow Bokeh Burst — white and rainbow bokeh sparks scattering outward.
+26. Jade Bead Basin — green glowing beads spiralling down into a basin.
+27. Electric Green Rosette — green-cyan wireframe rosette rippling against stars.
+28. Mirrored Twin Cyclones — two dark teal spiral cyclones mirrored above/below a horizon.
+29. Spiked Reflective Orb — yellow-green spiky orb above its reflection.
+30. Green-Violet Horizon Streaks — luminous streaks racing toward a distant horizon.
 
-### Delivery strategy
-- Do not attempt thirty untested scenes in one unreviewable code dump.
-- First implement shared renderer architecture, high-quality baseline scene, native-resolution pipeline and real FFT feature feed.
-- Then deliver scenes in tested batches (e.g. 5–6 at a time), ensuring each batch contains distinct geometry and passes device QA.
-- Maintain a scene registry with scene ID, renderer module, audio mapping, controls, default preset, asset/license metadata and minimum quality profile.
-- Add automated tests for feature extraction/mapping, parameter bounds, preset serialization and scene registry completeness.
-- Device-test GPU frame time, render resolution, memory, thermal behavior, audio latency and lifecycle. Test with actual playback and no microphone permission.
-- Do not mark all thirty complete until each has been implemented and individually verified.
+The gallery contains additional preview images; use them for visual cross-checking and substitute only if a selected target cannot be implemented distinctly. Do not silently fill missing entries with unrelated old MMS themes.
 
-### Acceptance tests
-- All thirty catalogue entries map to thirty distinct original scene engines/compositions; no repeated generic spiral with palette swaps.
-- Each scene has a clear audio mapping and visibly reacts to live bass/mids/treble.
-- Scene switching and preset switching do not interrupt playback.
-- Now Playing displays the chosen scene full-screen behind floating controls.
-- Native-resolution output is crisp at 100% scale.
-- No microphone permission is requested for ordinary playback visualization.
-- Renderer/audio-analysis failure falls back gracefully to global GIF wallpaper and does not stop audio.
-- Per-scene tests and real-device QA are recorded for all thirty.
+### Per-look implementation contract
+- Create a registry of exactly thirty selected gallery-look recreations. Each entry must include a stable ID, visible name, reference description, its own renderer/composition, independent bass/mid/treble mapping, performance tier and original MMS preset.
+- All thirty must be genuinely distinct in geometry, silhouette, spatial composition and motion. Merely changing palette, speed, zoom or rotation does not create a distinct look.
+- Use real-time analysis of MMS-controlled playback. Bass, mids and treble must affect different visual properties; silence/paused playback must not masquerade as active audio.
+- Maintain crisp device-appropriate native-resolution rendering, GPU acceleration, safe frame pacing and graceful lower-device quality adaptation. Never upscale a tiny thumbnail/preview as the full-screen renderer.
+- Allow scene changes without interrupting playback. The selected scene fills the unified Now Playing background behind the glass controls.
+- The gallery picker must show all thirty distinct entries and a meaningful visual preview for each. Do not display a preview that is just a duplicate placeholder.
+- Do not require microphone permission for ordinary MMS playback visualization. Use the app's own playback analysis path where available.
+- If analysis or rendering is unavailable, keep playback working and show a truthful fallback; never claim reactivity without live signal input.
 
-**Status: NOT STARTED / NOT VERIFIED — requirement and original scene catalogue documented; MMS implementation remains to be inspected and built.**
+### Acceptance and evidence
+- Compare each MMS scene side-by-side with its corresponding Vizz.fm public gallery reference at normal phone viewing size.
+- Check all thirty individually for recognizable composition, distinct silhouette, motion and independent frequency response.
+- Verify the thirty registry IDs are unique and map one-to-one to thirty actual renderer implementations; no duplicate renderer disguised by a new title.
+- Verify real audio response with bass-heavy, mid-heavy, treble-heavy and silent/paused test material.
+- Verify native-resolution sharpness, frame pacing, memory, thermal behavior, lifecycle and playback continuity on target Android devices.
+- Do not mark any scene complete based only on a name in a list or a shader branch existing. Track each of the thirty as SPECIFIED, IMPLEMENTED, TESTED or DEVICE VERIFIED with evidence.
 
-
+**Status: USER'S EXACT 30-LOOK VIZZ.FM REFERENCE SCOPE CONFIRMED / source implementation and per-scene verification remain outstanding.**
+ 
 ## 25. Corrected unified player layout — visualizer background + one floating glass control dock; Equalizer is inline
 
 **User correction (2026-12-01):** Do not create separate Genre/Immersive Listening sections or make the user navigate to a separate Equalizer destination just to access playback EQ. The previous proposal for a separate “Immersive Listening Modes” section (Section 23) is superseded where it conflicts with this corrected player/navigation layout. Keep actual genre profile and EQ functionality as appropriate, but place access in the unified player experience.

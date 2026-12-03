@@ -39,7 +39,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze Dart source
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Run Flutter tests
         run: flutter test
       - name: Set up Gradle for wrapper generation

@@ -93,7 +93,7 @@ class HomeScreenState extends State<HomeScreen> {
         break;
       case 'movies':
         Navigator.push(context, MaterialPageRoute<void>(
-          builder: (_) => const MmsVideoLibraryScreen()));
+          builder: (_) => const AnimeBrowserScreen(initialSite: 'All Site Hub')));
         break;
       case 'videos':
         Navigator.push(context, MaterialPageRoute<void>(

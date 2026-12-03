@@ -18,7 +18,7 @@ The active delivery scope excludes eBook catalogue/acquisition, reader, narratio
 ## Current engineering status
 - Flutter source and existing tests: migrated from the reference scaffold; not yet audited or validated as an integrated MMS app.
 - Initial Android Gradle files, manifest, theme and notification layout have been added; Gradle wrapper files, launcher resources and integration validation remain outstanding.
-- Six-period wallpaper selector and notification wave/control scaffold: source-edited, not tested. Hey Joy offline wake word, licensed GIF library, native internal video player, true 10-band DSP and remaining integrations: incomplete.
+- Six-period wallpaper selector and notification wave/control scaffold: source-edited, not tested. Assistive Touch now has an opt-in Android overlay service: a narrow edge trigger reveals a white bubble, which opens a launchable app panel; long-press pins apps. The user must grant “Display over other apps” permission. The Flutter menu exposes enable/disable controls. This is source-only and not device-verified. Hey Joy offline wake word, licensed GIF library, native internal video player, true 10-band DSP and remaining integrations: incomplete.
 - No tests, builds, CI or device verification have been run.
 
 ## Canonical specification

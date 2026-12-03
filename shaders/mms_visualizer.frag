@@ -42,6 +42,29 @@ float segmentMask(vec2 p, vec2 a, vec2 b, float width){
 float discMask(vec2 p, vec2 center, float radius){
  return 1.0-smoothstep(radius-.003,radius+.003,length(p-center));
 }
+
+float stickmanParty(vec2 q, float phase){
+ float bounce=abs(sin(phase*2.0))*.13;
+ float sway=sin(phase)*.22;
+ float armL=sin(phase+1.0)*.25;
+ float armR=sin(phase+2.2)*.25;
+ float head=discMask(q,vec2(sway*.22,.37+bounce),.105);
+ float body=segmentMask(q,vec2(0.0,.25+bounce),vec2(sway*.35,-.16+bounce),.026);
+ float arms=segmentMask(q,vec2(0.0,.16+bounce),vec2(-.30+armL,.34+armL*.35+bounce),.023)
+           +segmentMask(q,vec2(0.0,.16+bounce),vec2(.30+armR,.34-armR*.3+bounce),.023);
+ float legs=segmentMask(q,vec2(sway*.35,-.16+bounce),vec2(-.22+sin(phase*1.7)*.18,-.48+bounce),.026)
+           +segmentMask(q,vec2(sway*.35,-.16+bounce),vec2(.22+cos(phase*1.7)*.18,-.48+bounce),.026);
+ return clamp(head+body+arms+legs,0.0,1.0);
+}
+float tinyMug(vec2 q, vec2 at){
+ vec2 d=q-at;
+ float body=(1.0-smoothstep(.006,.018,abs(d.x)-.045))*(1.0-smoothstep(.006,.018,abs(d.y)-.065));
+ float handle=segmentMask(q,at+vec2(.045,.025),at+vec2(.085,.025),.012)
+             +segmentMask(q,at+vec2(.085,.025),at+vec2(.085,-.025),.012)
+             +segmentMask(q,at+vec2(.085,-.025),at+vec2(.045,-.025),.012);
+ float foam=discMask(q,at+vec2(-.012,.066),.018)+discMask(q,at+vec2(.015,.07),.016);
+ return clamp(body+handle+foam,0.0,1.0);
+}
 void main(){
  vec2 uv=FlutterFragCoord().xy/uSize;
  vec2 p=(uv-.5)*vec2(uSize.x/uSize.y,1.0);
@@ -80,7 +103,7 @@ void main(){
    float reveal=smoothstep(.45,2.25,zoomDepth);
    vec2 planetCenter=vec2(.16*sin(t*.19),.10*cos(t*.16));
    vec2 planetP=(uv-.5)*vec2(uSize.x/uSize.y,1.0)-planetCenter;
-   float planetRadius=mix(.015,.34,smoothstep(.25,2.8,zoomDepth));
+   float planetRadius=mix(.015,.46,smoothstep(.25,3.55,zoomDepth));
    float planetDist=length(planetP);
    float sphereMask=1.0-smoothstep(planetRadius-.004,planetRadius+.004,planetDist);
    vec2 sphereXY=planetP/max(planetRadius,.001);
@@ -90,17 +113,55 @@ void main(){
    float lighting=max(0.0,dot(normal,lightDir));
    float surfaceNoise=fbm(sphereXY*5.0+vec2(t*.025,-t*.018));
    float continents=smoothstep(.47,.66,fbm(sphereXY*7.0+vec2(surfaceNoise*1.8,t*.012)));
-   vec3 ocean=mix(vec3(.018,.09,.28),vec3(.035,.36,.55),surfaceNoise);
-   vec3 land=mix(vec3(.08,.24,.19),vec3(.48,.58,.32),surfaceNoise);
+   vec3 ocean=mix(vec3(.008,.075,.035),vec3(.025,.25,.075),surfaceNoise);
+   vec3 land=mix(vec3(.045,.24,.065),vec3(.34,.68,.16),surfaceNoise);
    vec3 planetColor=mix(ocean,land,continents);
    float clouds=fbm(sphereXY*13.0+vec2(t*.07,-t*.035));
    planetColor=mix(planetColor,vec3(.72,.84,.96),smoothstep(.62,.79,clouds)*.48);
    planetColor*=.18+lighting*.95;
+   float greenWorld=smoothstep(2.8,3.8,zoomDepth);
+   planetColor=mix(planetColor,planetColor*vec3(1.12,1.32,.78),greenWorld);
    float atmosphere=exp(-abs(planetDist-planetRadius)*85.0);
    float terminator=exp(-abs(dot(normal,lightDir)) * 18.0);
    c=mix(c,planetColor,sphereMask*reveal);
    c+=vec3(.18,.55,1.0)*atmosphere*reveal*(.22+h*.22);
    c+=vec3(.12,.3,.8)*terminator*sphereMask*reveal*.16;
+   // Zoom-to-discover: a lively green inhabited planet appears only at deep zoom.
+   float partyReveal=smoothstep(3.15,4.45,zoomDepth)*reveal;
+   float partyBeat= t*(2.4+b*5.5+m*1.6);
+   float groundGlow=fbm(sphereXY*19.0+vec2(t*.04,-t*.025));
+   float cityLights=pow(max(0.0,sin(sphereXY.x*42.0+groundGlow*8.0+t*.4)),14.0)
+                   *pow(max(0.0,sin(sphereXY.y*37.0-t*.3)),8.0);
+   c+=vec3(.42,.95,.22)*cityLights*sphereMask*partyReveal*(.15+h*.55);
+   // Seven tiny dancing stick figures, distributed across the visible planet.
+   for(int i=0;i<7;i++){
+     float fi=float(i);
+     float ang=fi*2.399963;
+     vec2 center=(i==0)?vec2(0.0,-.02):vec2(cos(ang)*.48,sin(ang)*.43);
+     float phase=partyBeat+fi*1.37;
+     vec2 q=(sphereXY-center)/.145;
+     float figure=stickmanParty(q,phase);
+     float rightHand=vec2(.30+sin(phase+2.2)*.25,.34-sin(phase+2.2)*.075
+                         +abs(sin(phase*2.0))*.13);
+     float mug=tinyMug(q,rightHand+vec2(.07,-.035));
+     vec2 cigEnd=vec2(-.30+sin(phase+1.0)*.25,.34+sin(phase+1.0)*.0875
+                      +abs(sin(phase*2.0))*.13);
+     float cigarette=segmentMask(q,cigEnd,cigEnd+vec2(-.13,.015),.012);
+     float smoke=exp(-abs(q.x-(cigEnd.x-.17+sin(t*3.0+fi)*.035))*34.0)
+                *smoothstep(cigEnd.y+.04,cigEnd.y+.34,q.y)
+                *step(q.y,cigEnd.y+.38);
+     vec3 suit=mix(vec3(.95,.28,.72),vec3(.22,.82,1.0),hash(vec2(fi,3.7)));
+     c=mix(c,suit,figure*partyReveal*sphereMask);
+     c=mix(c,vec3(.96,.72,.24),mug*partyReveal*sphereMask);
+     c=mix(c,vec3(.95,.94,.84),cigarette*partyReveal*sphereMask);
+     c+=vec3(.62,.72,.8)*smoke*partyReveal*sphereMask*.32;
+     // Disco floor pulses and tiny party lights follow the beat.
+     float footPulse=exp(-abs(q.y+.53)*35.0)*exp(-abs(q.x)*2.0);
+     c+=vec3(.2,.65,1.0)*footPulse*partyReveal*sphereMask*(.12+b*.32);
+   }
+   float discoAura=exp(-abs(planetDist-planetRadius*.88)*32.0);
+   c+=vec3(.18,.9,.45)*discoAura*partyReveal*(.16+b*.35);
+
 
    // A companion moon/planet drifts across the near field at deeper zoom.
    float moonReveal=smoothstep(1.4,3.0,zoomDepth);

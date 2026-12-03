@@ -3873,3 +3873,21 @@ Change in `MmsAssistiveTouchService.kt`:
 - Added an accessibility content description for the close action.
 
 No formatter, analyzer, test, Gradle build, APK, CI or device test was run. Source-level only.
+
+
+
+## 124. Complete pending Flutter callbacks when MainActivity is destroyed
+
+**Status: SOURCE IMPLEMENTED; NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED.**
+
+Static lifecycle audit found that MainActivity.onDestroy() completed a pending local-audio scan, but did not complete a pending local-video scan or the runtime permission MethodChannel results. If Android destroyed/recreated the Activity while a permission dialog or media scan request was outstanding, those Dart callers could remain unresolved indefinitely.
+
+Change in `MainActivity.kt`:
+- Complete any pending video-library result with `ACTIVITY_DESTROYED`, then clear its reference.
+- Complete every pending runtime-permission result with `ACTIVITY_DESTROYED`, then clear both pending-result and prior-request bookkeeping maps.
+- Keep the existing pending audio-scan completion behavior.
+- Each callback completion is guarded with `runCatching` so one already-invalid Flutter result cannot prevent cleanup of the others.
+
+Source commit: 11acd46baacef72a0b510c41339a6dde23447ca1.
+
+No formatter, analyzer, test, Kotlin compile, Gradle build, APK, CI or device test was run. This is a source-level lifecycle fix only; Android Activity recreation during actual permission prompts remains for the user's final phone verification.

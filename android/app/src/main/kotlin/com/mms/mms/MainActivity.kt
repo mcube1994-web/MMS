@@ -121,6 +121,25 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/wallpaper")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openPicker" -> {
+                        try {
+                            val intent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
+                                putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                                    ComponentName(this@MainActivity, MmsLiveWallpaperService::class.java))
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("WALLPAPER_PICKER", error.message ?: "Could not open wallpaper preview", null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/audio_output")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

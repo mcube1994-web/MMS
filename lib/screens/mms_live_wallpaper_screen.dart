@@ -12,6 +12,23 @@ class _MmsLiveWallpaperScreenState extends State<MmsLiveWallpaperScreen> {
   static const _channel = MethodChannel('com.mms/wallpaper');
   bool _opening = false;
   String _scene = 'cosmic';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedScene();
+  }
+
+  Future<void> _loadSavedScene() async {
+    try {
+      final saved = await _channel.invokeMethod<String>('getScene');
+      if (mounted && saved != null && _scenes.containsKey(saved)) {
+        setState(() => _scene = saved);
+      }
+    } on PlatformException {
+      // Keep the default Cosmic preview if native preferences are unavailable.
+    }
+  }
   static const _scenes = <String, String>{
     'cosmic': 'Cosmic', 'aurora': 'Aurora', 'sunset': 'Sunset',
     'ocean': 'Ocean', 'ember': 'Ember', 'mono': 'Monochrome',

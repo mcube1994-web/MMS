@@ -26,6 +26,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
   String _status = 'Waiting for Mms playback';
   String _genre = 'Pop';
   int _sessionId = 0, _minLevel = -1500, _maxLevel = 1500, _nativeBands = 0;
+  int _attachGeneration = 0;
   DateTime _lastAdaptiveApply = DateTime.fromMillisecondsSinceEpoch(0);
   late final AnimationController _meterClock;
   double _liveBass = 0, _liveMid = 0, _liveTreble = 0, _liveEnergy = 0;
@@ -104,20 +105,28 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
     _apply();
   }
   Future<void> _attach(int id) async {
-    setState(() { _sessionId=id; _loading=true; });
+    final generation = ++_attachGeneration;
+    setState(() { _sessionId=id; _loading=true; _supported=false; });
     try {
       final info=await _bridge.initialize(id);
-      if(!mounted)return;
+      if(!mounted || generation != _attachGeneration)return;
       setState(() {
         _nativeBands=(info['bands'] as num?)?.toInt() ?? 0;
         _minLevel=(info['minLevel'] as num?)?.toInt() ?? -1500;
         _maxLevel=(info['maxLevel'] as num?)?.toInt() ?? 1500;
         _supported=_nativeBands>0; _loading=false;
-        _status=_nativeBands>=10 ? '10-band hardware EQ connected' : 'Phone exposes $_nativeBands hardware bands; controls are mapped to available bands';
+        _status=_nativeBands>0
+          ? '$_nativeBands-band hardware EQ connected; ten controls map to device frequencies'
+          : 'This device exposes no hardware EQ bands';
       });
       await _bridge.setEnabled(_enabled);
+      if (!mounted || generation != _attachGeneration) return;
       await _apply();
-    } catch(e) { if(mounted)setState((){_loading=false;_status='Equalizer unavailable: $e';}); }
+    } catch(e) {
+      if(mounted && generation == _attachGeneration) {
+        setState((){_loading=false;_supported=false;_status='Equalizer unavailable: $e';});
+      }
+    }
   }
   Future<void> _apply() async {
     try { await _bridge.setBands(_gains.map((v)=>(v*100).round().clamp(_minLevel,_maxLevel)).toList()); }
@@ -242,7 +251,9 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
       ),
       const SizedBox(height:18),
       Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white.withOpacity(.06),borderRadius:BorderRadius.circular(22),border:Border.all(color:Colors.white12)),child:Column(children:[
-        const Align(alignment:Alignment.centerLeft,child:Text('10-BAND EQUALIZER',style:TextStyle(color:_eqInk,fontWeight:FontWeight.w800,letterSpacing:1))),
+        const Align(alignment:Alignment.centerLeft,child:Text('10-CONTROL EQUALIZER',style:TextStyle(color:_eqInk,fontWeight:FontWeight.w800,letterSpacing:1))),
+        const SizedBox(height:5),
+        const Align(alignment: Alignment.centerLeft, child: Text('Controls are mapped to the actual centre frequencies exposed by this phone; hardware band count varies by device.', style: TextStyle(color: _eqMuted, fontSize: 10))),
         const SizedBox(height:12),
         SizedBox(
           height: 245,

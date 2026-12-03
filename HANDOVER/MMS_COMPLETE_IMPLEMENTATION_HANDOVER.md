@@ -3068,3 +3068,25 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only implementation on `migration/mms-native-app-port`, with eBook included. Choose the next concrete gap from the actual source and acceptance criteria; update this master and START_HERE for each material change.
+
+
+---
+
+## Section 87 — Align eBook reader sleep-timer bridge with the 15–120 minute contract (2026-12-03)
+
+### User context
+- Exact user request: “Complete all with in 20 min. Cz I have to work for book”. User confirms all seven workstreams, including eBooks, remain in scope and requests coding-only completion urgently.
+
+### Source inspection and correction
+- Re-read the current branch source for the eBook reader, eBook repository, global wallpaper/app root and equalizer; inspected the eBook narration and timer handoff in `lib/screens/mms_ebook_reader_screen.dart`.
+- Found two stale five-minute checks in the eBook reader even though the shared Dart bridge, MainActivity, Media3 service and timer picker had already been aligned to a 15–120 minute contract. The reader could therefore try to restore/install a timer below the native contract and silently swallow the rejection.
+- Updated `lib/screens/mms_ebook_reader_screen.dart`: restored native timer remaining time is forwarded only when at least 15 whole minutes remain; a newly selected timer is installed natively only for 15 minutes or more. The local reader timer still schedules the selected duration and pauses narration without shutting down MMS.
+- Source commit: `3eee23e92ade06a813f2d0db3d6dfb5c499bd5a0`.
+
+### Status / limitations
+- **SOURCE IMPLEMENTED / COMMITTED:** reader-side timer handoff now matches the documented 15–120 minute minimum/range.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app code, scripts, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build or CI was run. The explicit “code run korba na” restriction remains active.
+- This is one integration correction, not completion of the eBook feature or the seven-workstream app. Catalogue breadth/rights, natural narration availability, reader/session behavior, and all other feature gaps remain subject to the master acceptance criteria.
+
+### Next action
+- Continue source-only implementation across all seven workstreams, including eBooks. Do not report overall completion based on this isolated fix.

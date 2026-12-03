@@ -9,6 +9,7 @@ import 'movie_browser_screen.dart';
 import 'online_music_screen.dart';
 import 'sound_environment_screen.dart';
 import 'visualizer_prototype_screen.dart';
+import 'mms_ebook_library_screen.dart';
 
 class MmsVoiceAssistantScreen extends StatefulWidget {
   const MmsVoiceAssistantScreen({super.key});
@@ -139,6 +140,16 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
     final command = raw.trim().toLowerCase();
     if (command.isEmpty) return;
     setState(() => _message = 'Command: $raw');
+    if (command == 'play my book' ||
+        command == 'play book' ||
+        command == 'start night radio' ||
+        command == 'resume my book' ||
+        command.contains('আমার বই চালাও') ||
+        command.contains('নাইট রেডিও চালাও')) {
+      _open(const MmsEbookLibraryScreen(resumeCurrentBook: true));
+      _feedback('Opening your saved book in Night Radio.');
+      return;
+    }
     if (command == 'pause' || command.contains('pause music') || command.contains('stop music') || command.contains('থামাও') || command.contains('বন্ধ কর')) {
       await _player.pause();
       _feedback('Playback paused.');
@@ -282,6 +293,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
           ('Wake Joy', '“Hey Joy” → Joy replies exactly “Yes bro.”'),
           ('Play a song', '“Play [song name]” or “Hey Joy, play [song name]”'),
           ('Playback', '“Pause”, “Resume”, “Next song”, “Previous song”'),
+          ('Books', '“Play my book”, “Resume my book”, “Start Night Radio”'),
           ('Open a section', '“Open movies”, “Open anime”, “Open visualizer”'),
           ('Audio tools', '“Open equalizer”, “Open sound environment”'),
         ].map((item) => Container(

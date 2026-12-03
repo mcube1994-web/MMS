@@ -289,3 +289,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - The narration locale dropdown now offers only locales matching the selected book's source language; it no longer implies automatic translation between Bengali, Hindi and English.
 - Source commit: `52f55c8deb98ef1c5a76745d03e34bf5f11eb3a4`. Full detail: master Section 88.
 - Source-only; no app code, scripts, formatter, analyzer, tests, build, APK or CI run. No build/device verification claimed. The “code run korba na” restriction remains active.
+
+
+## Latest source correction — shared sleep timer contract (2026-12-03)
+- Re-inspection found `lib/audio/mms_playback_bridge.dart` still allowed 5–120 minutes despite the reader and Android layers having moved to a 15-minute minimum.
+- Corrected the shared bridge to reject values below 15 or above 120 minutes; error text now matches the actual contract.
+- Source commit: `277e9fdbbfc0f7341a14f8d6979896d4310b5c00`. Full detail: master Section 89.
+- Source-only; no code execution, formatter, analyzer, tests, build, APK or CI. Not device verified. The no-execution restriction remains active.

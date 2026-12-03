@@ -172,7 +172,7 @@ void main(){
    float moonShade=.25+.75*max(0.0, dot(normalize(vec3((uv-.5)*vec2(uSize.x/uSize.y,1.0)-moonCenter,moonRadius*.65)),lightDir));
    c=mix(c,vec3(.42,.32,.62)*moonShade,moonMask*moonReveal);
    c+=vec3(.65,.45,1.0)*exp(-abs(moonDist-moonRadius)*100.0)*moonReveal*.28;
- } if(uWorld>=0.0 && uWorld<1.5){ // Cosmic Collision
+ } if(uWorld>=0.5 && uWorld<1.5){ // Cosmic Collision
    vec2 c1=vec2(sin(t*.72)*.22,cos(t*.4)*.055);
    vec2 c2=-c1;
    float d1=length(p-c1),d2=length(p-c2);

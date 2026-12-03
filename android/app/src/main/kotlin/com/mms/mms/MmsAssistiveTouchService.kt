@@ -12,8 +12,8 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -35,6 +35,7 @@ class MmsAssistiveTouchService : Service() {
     private var bubbleView: View? = null
     private var panelView: View? = null
     private var panelVisible = false
+    private var bubbleParams: WindowManager.LayoutParams? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -95,6 +96,11 @@ class MmsAssistiveTouchService : Service() {
             togglePanel()
             return
         }
+        val screenWidth = resources.displayMetrics.widthPixels
+        val saved = getSharedPreferences(PREFS, MODE_PRIVATE)
+        val layout = params(dp(50), dp(50), Gravity.TOP or Gravity.START,
+            saved.getInt("bubble_x", (screenWidth - dp(62)).coerceAtLeast(0)),
+            saved.getInt("bubble_y", resources.displayMetrics.heightPixels / 2))
         val bubble = TextView(this).apply {
             text = "M"
             textSize = 17f
@@ -107,14 +113,54 @@ class MmsAssistiveTouchService : Service() {
                 setStroke(dp(2), Color.WHITE)
             }
             elevation = dp(8).toFloat()
-            setOnClickListener { togglePanel() }
+        }
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        var moved = false
+        bubble.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                    moved = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    if (kotlin.math.abs(dx) > touchSlop || kotlin.math.abs(dy) > touchSlop) moved = true
+                    if (moved) {
+                        layout.x = (layout.x + dx.toInt()).coerceIn(0,
+                            (resources.displayMetrics.widthPixels - dp(50)).coerceAtLeast(0))
+                        layout.y = (layout.y + dy.toInt()).coerceIn(dp(32),
+                            (resources.displayMetrics.heightPixels - dp(70)).coerceAtLeast(dp(32)))
+                        runCatching { windowManager.updateViewLayout(view, layout) }
+                        downX = event.rawX
+                        downY = event.rawY
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (moved) {
+                        saved.edit().putInt("bubble_x", layout.x).putInt("bubble_y", layout.y).apply()
+                    } else {
+                        togglePanel()
+                    }
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> true
+                else -> true
+            }
         }
         bubbleView = bubble
-        val screenWidth = resources.displayMetrics.widthPixels
+        bubbleParams = layout
         runCatching {
-            windowManager.addView(bubble, params(dp(50), dp(50), Gravity.TOP or Gravity.START,
-                (screenWidth - dp(62)).coerceAtLeast(0), resources.displayMetrics.heightPixels / 2))
-        }.onFailure { bubbleView = null }
+            windowManager.addView(bubble, layout)
+        }.onFailure {
+            bubbleView = null
+            bubbleParams = null
+        }
     }
 
     private fun togglePanel() {
@@ -203,6 +249,7 @@ class MmsAssistiveTouchService : Service() {
         removePanel()
         bubbleView?.let { runCatching { windowManager.removeView(it) } }
         bubbleView = null
+        bubbleParams = null
     }
 
     private fun removeOverlays() {

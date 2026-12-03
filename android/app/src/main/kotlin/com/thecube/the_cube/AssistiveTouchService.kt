@@ -1,12 +1,9 @@
 package com.thecube.the_cube
 
 import android.app.Service
-import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
@@ -20,22 +17,30 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** Opt-in, edge-triggered shortcuts. No accessibility event monitoring or global touch capture. */
+/** MMS feature launcher: edge handle -> white bubble -> shortcuts into MMS screens. */
 class AssistiveTouchService : Service() {
     private lateinit var wm: WindowManager
     private val handler = Handler(Looper.getMainLooper())
     private var edge: View? = null
     private var bubble: View? = null
     private var panel: View? = null
-    private val prefs by lazy { getSharedPreferences("mms_assistive_touch", Context.MODE_PRIVATE) }
     private val hideBubble = Runnable { removeBubble() }
+    private data class Shortcut(val id: String, val title: String, val icon: String)
+    private val shortcuts = listOf(
+        Shortcut("player", "Now Playing", "♫"),
+        Shortcut("eq", "Equalizer", "EQ"),
+        Shortcut("visualizer", "Visualizer", "〰"),
+        Shortcut("sound", "Sound Environment", "◉"),
+        Shortcut("library", "Music Library", "▤"),
+        Shortcut("online_music", "Online Music", "☁"),
+        Shortcut("explore", "Explore", "⌕"),
+        Shortcut("home", "MMS Home", "⌂")
+    )
 
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) {
-            stopSelf(); return
-        }
+        if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) { stopSelf(); return }
         val trigger = View(this).apply {
             setBackgroundColor(Color.TRANSPARENT)
             setOnTouchListener { _, event ->
@@ -49,8 +54,7 @@ class AssistiveTouchService : Service() {
 
     private fun layout(w: Int, h: Int, gravity: Int) = WindowManager.LayoutParams(
         w, h,
-        if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        else WindowManager.LayoutParams.TYPE_PHONE,
+        if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         PixelFormat.TRANSLUCENT
     ).apply { this.gravity = gravity }
@@ -59,64 +63,49 @@ class AssistiveTouchService : Service() {
         removeBubble()
         val view = TextView(this).apply {
             text = "●"; textSize = 22f; gravity = Gravity.CENTER; setTextColor(0xFF59627A.toInt())
-            background = GradientDrawable().apply {
-                setColor(0xF2FFFFFF.toInt()); cornerRadius = dp(28).toFloat()
-                setStroke(dp(1), 0xFFB7B7B7.toInt())
-            }
-            elevation = dp(8).toFloat()
-            contentDescription = "MMS app shortcuts"
-            setOnClickListener { showApps() }
+            background = GradientDrawable().apply { setColor(0xF2FFFFFF.toInt()); cornerRadius = dp(28).toFloat(); setStroke(dp(1), 0xFFB7B7B7.toInt()) }
+            elevation = dp(8).toFloat(); contentDescription = "MMS feature shortcuts"
+            setOnClickListener { showShortcuts() }
         }
         bubble = view
         wm.addView(view, layout(dp(54), dp(54), Gravity.END or Gravity.CENTER_VERTICAL).apply { x = dp(20) })
-        handler.removeCallbacks(hideBubble)
-        handler.postDelayed(hideBubble, 7000L)
+        handler.removeCallbacks(hideBubble); handler.postDelayed(hideBubble, 7000L)
     }
 
-    private fun showApps() {
+    private fun showShortcuts() {
         handler.removeCallbacks(hideBubble); removeBubble(); removePanel()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12))
             background = GradientDrawable().apply { setColor(0xF2222633.toInt()); cornerRadius = dp(18).toFloat() }
         }
-        root.addView(TextView(this).apply {
-            text = "Apps  ·  long-press to pin"; setTextColor(Color.WHITE); textSize = 13f
-            setTypeface(null, Typeface.BOLD); setPadding(dp(6), dp(4), dp(6), dp(10))
-        })
+        root.addView(TextView(this).apply { text = "MMS SHORTCUTS"; setTextColor(Color.WHITE); textSize = 12f; setPadding(dp(8), dp(5), dp(8), dp(10)) })
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val pinned = prefs.getStringSet("pinned", emptySet())?.toMutableSet() ?: mutableSetOf()
-        val pm = packageManager
-        val launchables = pm.queryIntentActivities(
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-        ).distinctBy { it.activityInfo.packageName }
-            .filter { it.activityInfo.packageName != packageName }
-            .sortedWith(compareByDescending<android.content.pm.ResolveInfo> { pinned.contains(it.activityInfo.packageName) }
-                .thenBy { it.loadLabel(pm).toString().lowercase() })
-        launchables.forEach { app ->
-            val pkg = app.activityInfo.packageName
-            list.addView(TextView(this).apply {
-                text = (if (pinned.contains(pkg)) "★  " else "　") + app.loadLabel(pm)
-                textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(10), dp(11), dp(10), dp(11))
-                setOnClickListener {
-                    pm.getLaunchIntentForPackage(pkg)?.let { it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(it) }
-                    removePanel()
-                }
-                setOnLongClickListener {
-                    if (!pinned.add(pkg)) pinned.remove(pkg)
-                    prefs.edit().putStringSet("pinned", pinned).apply()
-                    showApps(); true
-                }
-            })
+        shortcuts.forEach { item ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8), dp(11), dp(8), dp(11)); isClickable = true
+                background = GradientDrawable().apply { setColor(0x1FFFFFFF); cornerRadius = dp(12).toFloat() }
+                setOnClickListener { openShortcut(item.id) }
+            }
+            row.addView(TextView(this).apply { text = item.icon; textSize = 17f; gravity = Gravity.CENTER; setTextColor(0xFFE1D7FF.toInt()) }, LinearLayout.LayoutParams(dp(38), dp(30)))
+            row.addView(TextView(this).apply { text = item.title; textSize = 14f; setTextColor(Color.WHITE) })
+            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
-        val scroll = ScrollView(this).apply { addView(list) }
-        root.addView(scroll, LinearLayout.LayoutParams(dp(250), dp(330)))
+        root.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(dp(244), dp(360)))
         root.addView(TextView(this).apply {
-            text = "Close"; gravity = Gravity.CENTER; setTextColor(0xFFBFC6FF.toInt())
-            setPadding(dp(8), dp(10), dp(8), dp(4)); setOnClickListener { removePanel() }
+            text = "Close"; gravity = Gravity.CENTER; setTextColor(0xFFBFC6FF.toInt()); setPadding(dp(8), dp(10), dp(8), dp(4))
+            setOnClickListener { removePanel() }
         })
         panel = root
-        wm.addView(root, layout(dp(280), WindowManager.LayoutParams.WRAP_CONTENT,
-            Gravity.END or Gravity.CENTER_VERTICAL).apply { x = dp(12) })
+        wm.addView(root, layout(dp(270), WindowManager.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.CENTER_VERTICAL).apply { x = dp(12) })
+    }
+
+    private fun openShortcut(id: String) {
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            action = "com.mms.OPEN_SHORTCUT"; putExtra("mms_shortcut", id)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        })
+        removePanel()
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

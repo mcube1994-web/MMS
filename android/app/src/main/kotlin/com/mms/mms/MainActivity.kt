@@ -3,6 +3,7 @@ package com.mms.mms
 import android.content.ComponentName
 import android.content.Intent
 import android.app.DownloadManager
+import android.app.WallpaperManager
 import android.os.Environment
 import org.json.JSONArray
 import org.json.JSONObject
@@ -98,6 +99,28 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/wallpaper")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openSystemPreview" -> {
+                        try {
+                            val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
+                                putExtra(
+                                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                                    ComponentName(this@MainActivity, MmsLiveWallpaperService::class.java)
+                                )
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("WALLPAPER_PREVIEW_FAILED",
+                                error.message ?: "Could not open Android wallpaper preview", null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/permissions")
             .setMethodCallHandler { call, result ->

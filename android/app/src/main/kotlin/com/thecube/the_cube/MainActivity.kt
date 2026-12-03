@@ -47,8 +47,31 @@ class MainActivity : FlutterActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     @Volatile private var activityDestroyed = false
 
+    private var shortcutEvents: EventChannel.EventSink? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == "com.mms.OPEN_SHORTCUT") {
+            intent.getStringExtra("mms_shortcut")?.let { shortcutEvents?.success(it) }
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/shortcut_events")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    shortcutEvents = events
+                    val pending = intent?.takeIf { it.action == "com.mms.OPEN_SHORTCUT" }?.getStringExtra("mms_shortcut")
+                    if (!pending.isNullOrBlank()) {
+                        events?.success(pending)
+                        intent?.action = null
+                    }
+                }
+                override fun onCancel(arguments: Any?) { shortcutEvents = null }
+            })
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/assistive_touch")
             .setMethodCallHandler { call, result ->

@@ -25,7 +25,9 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   DateTime _lastProgressWriteAt = DateTime.fromMillisecondsSinceEpoch(0);
   final _ambience = AudioPlayer();
   final _voicePreview = AudioPlayer();
+  final _readerScrollController = ScrollController();
   Timer? _sleep;
+  Timer? _readingProgressTimer;
   DateTime? _sleepDeadline;
   String _language = 'en-US', _sound = 'rain';
   String _selectedVoiceId = '';
@@ -44,12 +46,14 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   void initState() {
     super.initState();
     _language = widget.book.language == 'bn' ? 'bn-BD' : (widget.book.language == 'hi' ? 'hi-IN' : 'en-US');
+    _readerScrollController.addListener(_scheduleReadingProgressSave);
     _prepare();
   }
   Future<void> _prepare() async {
     try {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString('mms.ebooks.currentBookId', widget.book.id);
+      final savedReadingOffset = preferences.getDouble('mms.ebooks.readingOffset.${widget.book.id}') ?? 0.0;
       final savedSound = preferences.getString('mms.nightRadio.sound');
       if (const ['rain', 'ocean', 'wind', 'melody', 'delta', 'theta', 'alpha', 'ambient'].contains(savedSound)) {
         _sound = savedSound!;
@@ -60,6 +64,11 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       _narrationSpeed = (preferences.getDouble('mms.nightRadio.narrationSpeed') ?? .86).clamp(.75, 1.0).toDouble();
       await _loadSound();
       if (mounted) setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_readerScrollController.hasClients) return;
+        final maxOffset = _readerScrollController.position.maxScrollExtent;
+        _readerScrollController.jumpTo(savedReadingOffset.clamp(0.0, maxOffset).toDouble());
+      });
       _playbackSubscription = _playback.playbackState.listen((state) {
         if (!mounted || state.title != widget.book.title) return;
         _latestPlaybackState = state;
@@ -78,6 +87,31 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       });
     } catch (_) { if (mounted) setState(() => _ready = false); }
   }
+  void _scheduleReadingProgressSave() {
+    _readingProgressTimer?.cancel();
+    _readingProgressTimer = Timer(const Duration(milliseconds: 500), () {
+      unawaited(_saveReadingProgress());
+    });
+  }
+
+  Future<void> _saveReadingProgress() async {
+    if (!_readerScrollController.hasClients) return;
+    final offset = _readerScrollController.offset;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setDouble(
+        'mms.ebooks.readingOffset.${widget.book.id}',
+        offset.isFinite && offset > 0 ? offset : 0,
+      );
+      await preferences.setInt(
+        'mms.ebooks.readingUpdatedAt.${widget.book.id}',
+        DateTime.now().millisecondsSinceEpoch,
+      );
+    } catch (_) {
+      // Reading remains available if local progress storage is unavailable.
+    }
+  }
+
   Future<void> _saveAudioPreferences() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString('mms.nightRadio.sound', _sound);
@@ -436,7 +470,11 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     if (latest != null && latest.title == widget.book.title) {
       unawaited(_persistNarrationProgress(latest, force: true));
     }
-    _sleep?.cancel(); _playbackSubscription?.cancel(); _ambience.dispose(); _voicePreview.dispose(); _fishAudio.dispose(); super.dispose();
+    _sleep?.cancel(); _readingProgressTimer?.cancel();
+    unawaited(_saveReadingProgress());
+    _readerScrollController.removeListener(_scheduleReadingProgressSave);
+    _readerScrollController.dispose();
+    _playbackSubscription?.cancel(); _ambience.dispose(); _voicePreview.dispose(); _fishAudio.dispose(); super.dispose();
   }
   @override
   Widget build(BuildContext context) => PopScope(
@@ -447,7 +485,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       title: Text(widget.book.title, maxLines: 1, overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
     body: Column(children: [
-      Expanded(child: ListView(padding: const EdgeInsets.all(22), children: [
+      Expanded(child: ListView(controller: _readerScrollController, padding: const EdgeInsets.all(22), children: [
         Text(widget.book.author, style: const TextStyle(color: Colors.white60, fontSize: 12)),
         const SizedBox(height: 12),
         Text(widget.book.source + ' · ' + widget.book.language.toUpperCase(),

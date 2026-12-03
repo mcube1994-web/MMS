@@ -141,7 +141,7 @@ void main(){
      float phase=partyBeat+fi*1.37;
      vec2 q=(sphereXY-center)/.145;
      float figure=stickmanParty(q,phase);
-     float rightHand=vec2(.30+sin(phase+2.2)*.25,.34-sin(phase+2.2)*.075
+     vec2 rightHand=vec2(.30+sin(phase+2.2)*.25,.34-sin(phase+2.2)*.075
                          +abs(sin(phase*2.0))*.13);
      float mug=tinyMug(q,rightHand+vec2(.07,-.035));
      vec2 cigEnd=vec2(-.30+sin(phase+1.0)*.25,.34+sin(phase+1.0)*.0875
@@ -501,7 +501,7 @@ void main(){
      float planet=discMask(q,pc,.025+jf*.006);
      vec3 pcColor=j==0?vec3(.12,.55,1.0):(j==1?vec3(.72,.28,.82):vec3(.16,.82,.55));
      c+=vec3(.12,.22,.5)*orbit*.55;
-     c=mix(c,pcColor*(.45+.55*max(0.0,dot(normalize(vec3(q-pc,.04)),normalize(vec3(-.4,.5,.8)))),planet);
+     c=mix(c,pcColor*(.45+.55*max(0.0,dot(normalize(vec3(q-pc,.04)),normalize(vec3(-.4,.5,.8))))),planet);
      c+=pcColor*exp(-abs(length(q-pc)-(.027+jf*.006))*90.0)*.35;
    }
    // A small curved planet horizon becomes a neon dancefloor.

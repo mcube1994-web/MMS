@@ -126,7 +126,7 @@ class _MmsAppState extends State<MmsApp> {
           body: Center(child: CircularProgressIndicator(color: Color(0xFF9FEAFF))),
         )
       : (_setupComplete
-          ? const HomeScreen()
+          ? HomeScreen(key: mmsHomeScreenKey)
           : MmsPermissionSetupScreen(onComplete: _completeSetup)),
   );
 }

@@ -53,7 +53,7 @@ List<String> validateScenicGifManifest(
     if (!record.assetPath.startsWith('assets/scenic/') ||
         !record.assetPath.toLowerCase().endsWith('.gif') ||
         !safeRelativePath) {
-      errors.add('$prefix: assetPath must be a safe GIF path under assets/scenic/');
+      errors.add('$prefix: assetPath must be a GIF in a safe path under assets/scenic/');
     }
     if (!paths.add(record.assetPath)) {
       errors.add('$prefix: duplicate assetPath');

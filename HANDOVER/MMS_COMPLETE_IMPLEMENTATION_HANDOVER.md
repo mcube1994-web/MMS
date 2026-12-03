@@ -3527,3 +3527,23 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 - This does not complete natural narration. Fish Audio narration still depends on a user-supplied API key and supported model/voice availability; expressive quality and Bengali/Hindi pronunciation require listening tests on real devices.
 - The other blockers remain: authorized full-catalogue music-provider integration, real-device audio/EQ/visualizer verification, a genuine offline Hey Joy wake-word engine plus compliant foreground service, and an actual licensed scenic GIF asset collection.
 
+
+
+---
+
+## Section 104 — Broaden authorized music catalogue discovery (2026-12-03)
+
+### Source change
+- Expanded Audius discovery shelves from six to twelve provider-backed categories: Trending, Electronic, Hip-Hop/Rap, Dance, Classical, Ambient, Jazz, Rock, Pop, R&B/Soul, World Music and Experimental.
+- Broadened Internet Archive search from title-only matching to title **or creator** matching, so artist-name searches can return relevant catalogue records.
+- Added escaping/normalization of user search terms before building the Archive Lucene expression.
+- Preserved the existing playback safeguards: only explicit supported HTTPS stream endpoints with reviewed permissive licence metadata are marked playable; unknown-duration and under-60-second tracks remain excluded.
+- Changed path: `lib/audio/streaming_aggregator_repository.dart`
+- Commits: `1634adbf78b14b31019a99f2ecc0df0a55dab2fe` and regex correction `a80dfa367b8322a09d7c0cdd9b7c013fc227370b`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** broader provider-backed music discovery shelves and title/artist search for Internet Archive.
+- **NOT A FULL CATALOGUE CLAIM:** this still aggregates only the current Audius discovery/search API and Internet Archive audio records. It does not add commercial catalogues or YouTube Music full-track playback. Those require provider authorization/contracts and supported playback APIs; no private endpoint scraping, DRM circumvention or access-control bypass is added.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** the no-run instruction remains active. No formatter, analyzer, unit tests, build, CI, APK/AAB or device playback verification was run.
+- Remaining blockers: additional licensed/authorized providers and real playback verification; Fish Audio natural narration quality and persistent background resume verification; real-device visualizer/EQ verification; genuine offline wake-word model/engine/service; and actual licensed GIF files plus attribution records.
+

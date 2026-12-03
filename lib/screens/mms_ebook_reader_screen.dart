@@ -406,7 +406,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     _sleep?.cancel();
     _sleepDeadline = minutes > 0 ? DateTime.now().add(Duration(minutes: minutes)) : null;
     if (mounted) setState(() => _sleepMinutes = minutes);
-    if (minutes >= 15) {
+    if (minutes >= 5) {
       try { await _playback.setSleepTimer(Duration(minutes: minutes)); } catch (_) {}
     } else {
       try { await _playback.cancelSleepTimer(); } catch (_) {}
@@ -418,7 +418,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       backgroundColor: const Color(0xFF252947),
       builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Padding(padding: EdgeInsets.all(16), child: Text('Sleep timer · MMS stays open', style: TextStyle(color: Colors.white))),
-        for (final n in [15, 20, 30, 45, 60, 90, 120])
+        for (final n in [5, 10, 15, 30, 45, 60, 90, 120])
           ListTile(title: Text('$n minutes', style: const TextStyle(color: Colors.white)), onTap: () => Navigator.pop(ctx, n)),
         ListTile(title: const Text('Cancel timer', style: TextStyle(color: Colors.white70)), onTap: () => Navigator.pop(ctx, 0)),
       ])));

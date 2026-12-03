@@ -50,6 +50,7 @@ class _MmsInAppQuickBubbleState extends State<MmsInAppQuickBubble> {
     ('Voice · Hey Joy', Icons.mic_rounded, 'voice'),
     ('Music', Icons.music_note_rounded, 'music'),
     ('Movies', Icons.movie_rounded, 'movies'),
+    ('Local Videos', Icons.video_library_rounded, 'videos'),
     ('Anime', Icons.animation_rounded, 'anime'),
     ('Visualizer', Icons.graphic_eq_rounded, 'visualizer'),
     ('Equalizer', Icons.tune_rounded, 'equalizer'),

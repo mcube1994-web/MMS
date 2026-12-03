@@ -177,9 +177,17 @@ class MainActivity : FlutterActivity() {
                             val range = eq.bandLevelRange
                             val count = eq.numberOfBands.toInt()
                             if (levels.size != 10) throw IllegalArgumentException("Exactly 10 EQ values are required")
-                            for (i in 0 until count) {
-                                val sourceIndex = if (count <= 1) 0 else (i * 9.0 / (count - 1)).toInt()
-                                eq.setBandLevel(i.toShort(), levels[sourceIndex].coerceIn(range[0].toInt(), range[1].toInt()).toShort())
+                            // Map the ten UI controls to the phone's actual hardware
+                            // band centre frequencies. Evenly spacing array indices is
+                            // incorrect: Android devices commonly expose 5, 7 or 9 bands.
+                            val uiFrequenciesHz = intArrayOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+                            for (band in 0 until count) {
+                                val hardwareFrequencyHz = eq.getCenterFreq(band.toShort()).toDouble() / 1000.0
+                                val nearestUiIndex = uiFrequenciesHz.indices.minByOrNull { index ->
+                                    kotlin.math.abs(kotlin.math.ln(hardwareFrequencyHz) - kotlin.math.ln(uiFrequenciesHz[index].toDouble()))
+                                } ?: 0
+                                val level = levels[nearestUiIndex].coerceIn(range[0].toInt(), range[1].toInt())
+                                eq.setBandLevel(band.toShort(), level.toShort())
                             }
                             result.success(null)
                         }

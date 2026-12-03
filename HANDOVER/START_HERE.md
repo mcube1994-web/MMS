@@ -399,3 +399,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Requires Android “Display over other apps” permission. User selects up to 30 launchable apps; selected apps open via their normal launcher activities. Uses no AccessibilityService and does not inspect other apps' UI.
 - Uses an ongoing foreground notification and Android 14+ special-use service declaration. Device/OEM compatibility and permission/notification behavior remain unverified.
 - Source implementation is recorded in Section 119 of the canonical master. Still NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED. The existing no-code-execution and user-reserved final testing instructions remain in force.
+
+
+## Latest first debug APK playback continuity report (2026-12-03)
+- User reports the first debug APK still stops music after about 3 minutes and/or after one song instead of continuing the queued tracks.
+- Open defect; root cause unknown. Do not mark fixed based on the guarded crossfade or wake-mode source edits alone.
+- Next debug investigation: reproduce with a queue of at least two verified tracks (each >=2 minutes), repeat with crossfade Off, capture the exact stop time/player state and full Android logcat for Media3/ExoPlayer/MediaSession/source errors and service/process lifecycle.
+- Full investigation checklist and related source-change caveats: HANDOVER/MMS_COMPLETE_IMPLEMENTATION_HANDOVER.md, Section 131.
+- No fresh APK, tests or CI run by the assistant in this handover update; no APK hash/build run ID or device log is currently recorded.

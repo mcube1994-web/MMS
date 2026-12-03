@@ -3047,3 +3047,24 @@ This section records the latest actual user/assistant exchange in a conversation
 - **NOT TESTED / NOT DEVICE VERIFIED:** no formatter, analyzer, unit/integration test, Gradle/Flutter build, CI or device run was performed. The active “code run korba na” restriction remains in force.
 - The five-second checkpoint is best-effort. A sudden power loss/process kill can lose progress since the most recent checkpoint; no software can guarantee a write at the exact instant of an abrupt kill. Verify process recreation, local cached-file availability, playback resumption, and checkpoint correctness on device during the authorized final verification phase.
 - The current sleep timer's process-death/deep-sleep behavior is a separate concern and is not claimed fixed by this section.
+
+
+---
+
+## Section 86 — User confirms complete implementation scope includes eBooks; coding-only phase (2026-12-03)
+
+### User's exact instruction
+> “1 to 7 book bad kano hochhe br bar bc complete only coding for all with in 20 min”
+
+### Scope correction and decision
+- The user corrects the repeated omission of eBooks and confirms that **all seven numbered workstreams are in scope, including eBooks**. Do not exclude books in future scope summaries or implementation plans.
+- The user requests coding-only continuation and asks for completion within 20 minutes. Treat 20 minutes as the user's desired deadline, not a guarantee: the seven workstreams contain substantial integration, licensing, OS/device and asset dependencies. Do not claim completion unless the source actually implements the acceptance criteria. Prioritize tangible source changes, keep a clear remaining-work list, and state honestly if the requested time is insufficient.
+- The existing restriction “code run korba na” remains active. Source edits and handover updates are allowed; do not execute app code, scripts, formatter, analyzer, tests, Gradle/Flutter builds, APK/AAB builds or GitHub Actions/CI until the user explicitly authorizes execution. This turn is coding-only, not final verification.
+- Seven workstreams for tracking: (1) native/local + authorized internal video player; (2) global live wallpaper; (3) Hey Joy wake-word/voice control; (4) online music; (5) eBook catalogue/reader/narration/resume; (6) visualizer/equalizer/sound modes; (7) app-wide integration including permissions, Quick Bubble, notifications, lock-screen/media session and lifecycle. Preserve all detailed master requirements; numbering is a tracking convenience, not a replacement specification.
+
+### Evidence/status
+- This is a scope correction only. No feature implementation, tests, build or device verification is claimed by this entry.
+- Existing commits and source-only evidence remain as documented in the previous sections. All status labels must continue to distinguish SPECIFIED, SOURCE IMPLEMENTED, TESTED and DEVICE VERIFIED.
+
+### Next action
+- Continue source-only implementation on `migration/mms-native-app-port`, with eBook included. Choose the next concrete gap from the actual source and acceptance criteria; update this master and START_HERE for each material change.

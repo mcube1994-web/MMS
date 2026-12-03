@@ -46,6 +46,13 @@ jobs:
           fi
           chmod +x android/gradlew
 
+      - name: Enforce Flutter-compatible Gradle wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-all.zip#' android/gradle/wrapper/gradle-wrapper.properties
+          grep 'distributionUrl=' android/gradle/wrapper/gradle-wrapper.properties
+
       - name: Resolve dependencies
         run: flutter pub get
 

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:the_cube/background/scenic_scene_store.dart';
+import 'package:mms/background/scenic_scene_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

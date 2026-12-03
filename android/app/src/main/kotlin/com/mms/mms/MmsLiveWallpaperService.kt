@@ -77,10 +77,20 @@ class MmsLiveWallpaperService : WallpaperService() {
             val w = widthPx.toFloat()
             val h = heightPx.toFloat()
             val t = frame++ * .035f
+            val scene = getSharedPreferences("mms_live_wallpaper", MODE_PRIVATE)
+                .getString("scene", "cosmic") ?: "cosmic"
+            val palette = when (scene) {
+                "aurora" -> intArrayOf(Color.rgb(150, 255, 220), Color.rgb(18, 110, 125), Color.rgb(2, 12, 32))
+                "sunset" -> intArrayOf(Color.rgb(255, 190, 120), Color.rgb(160, 55, 95), Color.rgb(25, 12, 45))
+                "ocean" -> intArrayOf(Color.rgb(80, 220, 255), Color.rgb(8, 75, 135), Color.rgb(1, 8, 28))
+                "ember" -> intArrayOf(Color.rgb(255, 185, 90), Color.rgb(155, 45, 24), Color.rgb(20, 5, 12))
+                "mono" -> intArrayOf(Color.rgb(235, 240, 255), Color.rgb(75, 85, 110), Color.rgb(5, 7, 16))
+                else -> intArrayOf(Color.rgb(125, 105, 255), Color.rgb(35, 28, 91), Color.rgb(3, 5, 22))
+            }
             paint.shader = null
-            canvas.drawColor(Color.rgb(3, 5, 22))
+            canvas.drawColor(palette[2])
             paint.shader = RadialGradient(w * .30f, h * .35f, w * .85f,
-                intArrayOf(Color.rgb(35, 28, 91), Color.rgb(9, 24, 55), Color.rgb(3, 5, 22)),
+                intArrayOf(palette[0], palette[1], palette[2]),
                 floatArrayOf(0f, .48f, 1f), Shader.TileMode.CLAMP)
             canvas.drawRect(0f, 0f, w, h, paint)
             paint.shader = null
@@ -96,8 +106,7 @@ class MmsLiveWallpaperService : WallpaperService() {
             val cy = h * .36f
             val radius = w * .155f
             paint.shader = RadialGradient(cx - radius * .35f, cy - radius * .38f, radius * 1.5f,
-                intArrayOf(Color.rgb(188, 255, 174), Color.rgb(42, 174, 105),
-                    Color.rgb(12, 67, 70), Color.rgb(3, 18, 38)),
+                intArrayOf(palette[0], palette[1], palette[2], Color.rgb(3, 8, 24)),
                 floatArrayOf(0f, .42f, .78f, 1f), Shader.TileMode.CLAMP)
             canvas.drawCircle(cx, cy, radius, paint)
             paint.shader = null
@@ -105,7 +114,7 @@ class MmsLiveWallpaperService : WallpaperService() {
             // Soft planetary halo and orbiting moon.
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = 2f
-            paint.color = Color.argb(85, 112, 238, 207)
+            paint.color = Color.argb(85, Color.red(palette[0]), Color.green(palette[0]), Color.blue(palette[0]))
             canvas.drawOval(cx - radius * 1.65f, cy - radius * .48f,
                 cx + radius * 1.65f, cy + radius * .48f, paint)
             paint.style = Paint.Style.FILL
@@ -119,7 +128,7 @@ class MmsLiveWallpaperService : WallpaperService() {
             val px = w * (.20f + .025f * sin(t * .12f))
             val py = h * .72f
             paint.shader = RadialGradient(px - w * .025f, py - w * .025f, w * .10f,
-                intArrayOf(Color.rgb(240, 181, 255), Color.rgb(103, 72, 180), Color.rgb(28, 20, 67)),
+                intArrayOf(Color.rgb(240, 225, 255), palette[0], palette[1]),
                 null, Shader.TileMode.CLAMP)
             canvas.drawCircle(px, py, w * .075f, paint)
             paint.shader = null

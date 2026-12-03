@@ -134,7 +134,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
                       program: _program!, time: time,
                       bass: _bass * _intensity, mid: _mid * _intensity,
                       treble: _treble * _intensity, energy: _energy * _intensity,
-                      world: _world, touch: _touch, touchStrength: ripple,
+                      world: mmsVisualizerScenes[_world].rendererIndex, touch: _touch, touchStrength: ripple,
                       zoom: _zoom, rotation: _rotation,
                     ),
                     child: const SizedBox.expand(),

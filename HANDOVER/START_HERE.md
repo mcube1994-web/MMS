@@ -429,3 +429,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Current speech recognizer is only tap-activated and route-bound. There is no on-device always-on wake-word model or microphone foreground service yet. Pocket/lock-screen wake is NOT IMPLEMENTED and must not be claimed.
 - Next: choose a distributable on-device wake-word engine, implement compliant microphone foreground service/notification/permission/disable controls, and add lock-screen fallback according to Android restrictions. See Section 135 of the master handover.
 - No build, test or device verification; no-code-execution restriction remains active.
+
+
+## Latest Juno always-available voice requirement (2026-12-03)
+- Latest user correction supersedes tap-to-talk-only: wants on-device “Hey Juno” wake while MMS Activity is backgrounded and display locked/off; Juno says “Yes bro.”
+- “Play the song” should use a clear current/last queue or ask if ambiguous. “Play Akon” / “Play Michael Jackson” should search authorized online catalogues and play verified full-length playable results through MMS Media3; local files are not required if online play is permitted.
+- Without internet, only matching local/offline tracks can play; online search/stream cannot work offline.
+- Requires opt-in on-device wake-word model + compliant microphone foreground service, visible listening notification, permission and disable controls. Cannot promise wake after Android force-stop, device power-off, revoked permission or OS/OEM restrictions.
+- Conversational AI remains deferred. See Section 136. Current source only has tap-to-talk recognition; always-on wake is not implemented, built or device-verified. No-code-execution restriction remains active.

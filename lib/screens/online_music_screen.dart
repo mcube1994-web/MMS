@@ -21,6 +21,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   final _query = TextEditingController();
   final _repository = StreamingAggregatorRepository();
   final _player = MmsPlaybackBridge();
+  final _deviceLibrary = MmsLibraryBridge();
   final _downloads = MmsDownloadsBridge();
   List<ProviderSearchResult> _results = const [];
   bool _loading = false;
@@ -33,6 +34,9 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   String _libraryMode = 'browse';
   List<AggregatedTrack> _favorites = [];
   List<AggregatedTrack> _recentlyPlayed = [];
+  List<MmsTrack> _localTracks = [];
+  bool _localLoading = false;
+  String? _localError;
 
   static bool _meetsMinimumDuration(AggregatedTrack track) =>
       track.duration != null && track.duration!.inMilliseconds >= 60000;
@@ -61,6 +65,34 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
     );
     // Enforce the same one-minute minimum for persisted Favorites and History.
     return track.id.isNotEmpty && _meetsMinimumDuration(track) ? track : null;
+  }
+
+  Future<void> _loadLocalTracks() async {
+    if (_localLoading) return;
+    setState(() { _localLoading = true; _localError = null; });
+    try {
+      final tracks = await _deviceLibrary.scanLocalAudio();
+      if (!mounted) return;
+      setState(() { _localTracks = tracks; _localLoading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _localLoading = false; _localError = 'Could not read device music. Grant audio access and try again.'; });
+    }
+  }
+
+  Future<void> _playLocalTrack(int index) async {
+    if (index < 0 || index >= _localTracks.length) return;
+    try {
+      await _player.setQueue(_localTracks, startIndex: index);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const NowPlayingScreen(),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not play this device track. Check file access.')));
+    }
   }
 
   Future<void> _loadSavedMusic() async {
@@ -405,7 +437,47 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
             onSelected: (_) => setState(() => _libraryMode = 'favorites')),
           ChoiceChip(label: Text('Recently Played · ${_recentlyPlayed.length}'), selected: _libraryMode == 'recent',
             onSelected: (_) => setState(() => _libraryMode = 'recent')),
+          ChoiceChip(label: Text('On This Phone · ${_localTracks.length}'), selected: _libraryMode == 'local',
+            onSelected: (_) {
+              setState(() => _libraryMode = 'local');
+              if (_localTracks.isEmpty) _loadLocalTracks();
+            }),
         ]),
+        if (_libraryMode == 'local') ...[
+          const SizedBox(height: 14),
+          Row(children: [
+            const Expanded(child: Text('MUSIC ON THIS PHONE',
+              style: TextStyle(color: _musicInk, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: .8))),
+            IconButton(onPressed: _localLoading ? null : _loadLocalTracks,
+              icon: const Icon(Icons.refresh_rounded, color: _musicInk)),
+          ]),
+          if (_localLoading) const Center(child: Padding(
+            padding: EdgeInsets.all(20), child: CircularProgressIndicator(color: Color(0xFF49B4FF)))),
+          if (_localError != null) Padding(padding: const EdgeInsets.all(12),
+            child: Text(_localError!, style: const TextStyle(color: _musicMuted, fontSize: 12))),
+          if (!_localLoading && _localError == null && _localTracks.isEmpty)
+            const Padding(padding: EdgeInsets.all(16), child: Text(
+              'No local audio tracks found. Add music files to your phone and tap refresh.',
+              style: TextStyle(color: _musicMuted, fontSize: 12))),
+          ...List.generate(_localTracks.length, (index) {
+            final track = _localTracks[index];
+            return Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              decoration: BoxDecoration(color: Colors.white.withOpacity(.06),
+                borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white12)),
+              child: ListTile(
+                onTap: () => _playLocalTrack(index),
+                leading: const CircleAvatar(backgroundColor: Color(0xFF303A75),
+                  child: Icon(Icons.music_note_rounded, color: Colors.white)),
+                title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: _musicInk, fontWeight: FontWeight.w700, fontSize: 13)),
+                subtitle: Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: _musicMuted, fontSize: 11)),
+                trailing: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF8FEAFF)),
+              ),
+            );
+          }),
+        ],
         if (_libraryMode == 'favorites' || _libraryMode == 'recent') ...[
           const SizedBox(height: 14),
           Text(_libraryMode == 'favorites' ? 'YOUR FAVORITE SONGS' : 'RECENTLY PLAYED',

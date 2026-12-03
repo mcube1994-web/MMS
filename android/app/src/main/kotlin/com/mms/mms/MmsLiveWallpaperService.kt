@@ -22,6 +22,8 @@ import kotlin.random.Random
 class MmsLiveWallpaperService : WallpaperService() {
     override fun onCreateEngine(): Engine = StarfieldEngine()
 
+    private data class Star(val x: Float, val y: Float, val radius: Float, val speed: Float, val phase: Float)
+
     inner class StarfieldEngine : Engine() {
         private val handler = Handler(Looper.getMainLooper())
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -134,7 +136,5 @@ class MmsLiveWallpaperService : WallpaperService() {
             paint.shader = null
         }
 
-        private data class Star(val x: Float, val y: Float, val radius: Float,
-                                val speed: Float, val phase: Float)
     }
 }

@@ -17,6 +17,7 @@ import '../background/scenic_city_location.dart';
 import '../background/scenic_scene_selector.dart';
 import '../background/scenic_weather_provider.dart';
 import 'visualizer_prototype_screen.dart';
+import 'mms_fullscreen_player_screen.dart';
 import 'mind_space_screen.dart';
 import 'playlist_detail_screen.dart';
 
@@ -919,12 +920,13 @@ class NowPlayingScreen extends StatelessWidget {
                             children: [
                               const Icon(Icons.devices_rounded, color: ink),
                               IconButton(
+                                  tooltip: 'Open immersive visualizer',
                                   onPressed: () => Navigator.push(
                                       context,
                                       MaterialPageRoute<void>(
                                           builder: (_) =>
-                                              const VisualizerPrototypeScreen())),
-                                  icon: const Icon(Icons.graphic_eq_rounded),
+                                              const MmsFullscreenPlayerScreen())),
+                                  icon: const Icon(Icons.fullscreen_rounded),
                                   color: ink),
                               IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CubeEqualizerScreen())), icon: const Icon(Icons.tune_rounded), color: ink),
                             ]),

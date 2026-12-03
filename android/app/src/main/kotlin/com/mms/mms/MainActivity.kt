@@ -103,6 +103,11 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/wallpaper")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "getScene" -> {
+                        val scene = getSharedPreferences("mms_live_wallpaper", MODE_PRIVATE)
+                            .getString("scene", "cosmic") ?: "cosmic"
+                        result.success(scene)
+                    }
                     "setScene" -> {
                         val scene = call.argument<String>("scene") ?: "cosmic"
                         val allowed = setOf("cosmic", "aurora", "sunset", "ocean", "ember", "mono")

@@ -58,7 +58,7 @@ class AssistiveTouchService : Service() {
     private fun showBubble() {
         removeBubble()
         val view = TextView(this).apply {
-            text = "●"; textSize = 22f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = "●"; textSize = 22f; gravity = Gravity.CENTER; setTextColor(0xFF59627A.toInt())
             background = GradientDrawable().apply {
                 setColor(0xF2FFFFFF.toInt()); cornerRadius = dp(28).toFloat()
                 setStroke(dp(1), 0xFFB7B7B7.toInt())

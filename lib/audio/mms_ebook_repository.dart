@@ -131,24 +131,40 @@ class MmsEbookRepository {
   }
 
   Future<String> _readWikisourceBook(MmsEbook book, String host, {void Function(double progress)? onProgress}) async {
-    final linksUri = Uri.https(host, '/w/api.php', {
-      'action': 'query', 'prop': 'links', 'pageids': '${book.pageId}',
-      'plnamespace': '0', 'pllimit': 'max',
-      'format': 'json', 'formatversion': '2', 'origin': '*',
-    });
-    final linksResponse = await _client.get(linksUri).timeout(const Duration(seconds: 30));
-    if (linksResponse.statusCode != 200) throw HttpException('Could not read the book chapter list.');
-    final linksJson = jsonDecode(utf8.decode(linksResponse.bodyBytes));
-    final linkPages = linksJson is Map && linksJson['query'] is Map
-        ? (linksJson['query'] as Map)['pages'] : null;
-    final page = linkPages is List && linkPages.isNotEmpty && linkPages.first is Map
-        ? linkPages.first as Map : null;
-    final links = page?['links'];
-    final chapterTitles = links is List
-        ? links.whereType<Map>().map((link) => link['title'])
-            .whereType<String>().where((title) => title.startsWith('${book.title}/')).toList()
-        : <String>[];
-    final titles = <String>[book.title, ...chapterTitles];
+    final chapterTitles = <String>[];
+    var continuation = <String, String>{};
+    var linkPagesFetched = 0;
+    do {
+      final linksUri = Uri.https(host, '/w/api.php', {
+        'action': 'query', 'prop': 'links', 'pageids': '${book.pageId}',
+        'plnamespace': '0', 'pllimit': 'max',
+        'format': 'json', 'formatversion': '2', 'origin': '*',
+        ...continuation,
+      });
+      final linksResponse = await _client.get(linksUri).timeout(const Duration(seconds: 30));
+      if (linksResponse.statusCode != 200) throw HttpException('Could not read the book chapter list.');
+      final linksJson = jsonDecode(utf8.decode(linksResponse.bodyBytes));
+      final linkPages = linksJson is Map && linksJson['query'] is Map
+          ? (linksJson['query'] as Map)['pages'] : null;
+      final page = linkPages is List && linkPages.isNotEmpty && linkPages.first is Map
+          ? linkPages.first as Map : null;
+      final links = page?['links'];
+      if (links is List) {
+        chapterTitles.addAll(links.whereType<Map>().map((link) => link['title'])
+            .whereType<String>().where((title) => title.startsWith('${book.title}/')));
+      }
+      final next = linksJson is Map && linksJson['continue'] is Map
+          ? linksJson['continue'] as Map : null;
+      continuation = next == null
+          ? <String, String>{}
+          : next.map((key, value) => MapEntry(key.toString(), value.toString()));
+      linkPagesFetched++;
+      // Guard against malformed continuation responses and unbounded editions.
+      if (linkPagesFetched >= 100 || chapterTitles.length >= 4000) {
+        continuation = <String, String>{};
+      }
+    } while (continuation.isNotEmpty);
+    final titles = <String>[book.title, ...chapterTitles.toSet()];
     final extracts = <String, String>{};
     final batchCount = (titles.length / 40).ceil();
     var completedBatches = 0;

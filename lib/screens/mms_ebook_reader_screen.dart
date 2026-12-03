@@ -30,7 +30,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   Timer? _sleep;
   Timer? _readingProgressTimer;
   DateTime? _sleepDeadline;
-  String _language = 'en-US', _sound = 'rain', _mood = 'normal';
+  String _language = 'en-US', _sound = 'wave_normal', _mood = 'normal';
   String _selectedVoiceId = '';
   bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false;
   bool _cancelNarrationRequested = false;

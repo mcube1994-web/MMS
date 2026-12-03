@@ -27,39 +27,45 @@ class MmsGlobalWallpaper extends StatelessWidget {
 
 Future<ScenicWeatherSnapshot?> _loadSelectedScenicWeather() async {
   final locationStore = ScenicCityLocationStore();
-  ScenicCityLocation? location;
+  ScenicCityLocation? savedCity;
   try {
-    // A manually selected city always takes priority over device coordinates.
-    location = await locationStore.read();
+    savedCity = await locationStore.read();
   } finally {
     locationStore.dispose();
   }
 
-  // Never trigger a permission prompt from the wallpaper. Use device location
-  // only when the user has already granted it in MMS Permission Setup.
-  if (location == null) {
-    try {
-      final permission = await Geolocator.checkPermission();
-      final allowed = permission == LocationPermission.always ||
-          permission == LocationPermission.whileInUse;
-      if (allowed && await Geolocator.isLocationServiceEnabled()) {
-        Position? position = await Geolocator.getLastKnownPosition();
-        position ??= await Geolocator.getCurrentPosition(
+  // Prefer current device coordinates so the wallpaper follows the user
+  // when they travel. Never prompt here: permission is requested in setup.
+  // A manually selected city remains the fallback when GPS is unavailable.
+  ScenicCityLocation? location;
+  try {
+    final permission = await Geolocator.checkPermission();
+    final allowed = permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
+    if (allowed && await Geolocator.isLocationServiceEnabled()) {
+      Position? position;
+      try {
+        position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
             accuracy: LocationAccuracy.low,
             timeLimit: Duration(seconds: 8),
           ),
         );
+      } catch (_) {
+        position = await Geolocator.getLastKnownPosition();
+      }
+      if (position != null) {
         location = ScenicCityLocation(
           name: 'Current location',
           latitude: position.latitude,
           longitude: position.longitude,
         );
       }
-    } catch (_) {
-      // Permission, GPS and network failures use the cached/neutral scene.
     }
+  } catch (_) {
+    // Permission, GPS and network failures use the saved city fallback.
   }
+  location ??= savedCity;
   if (location == null) return null;
 
   final preferences = await SharedPreferences.getInstance();

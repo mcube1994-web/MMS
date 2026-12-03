@@ -3808,7 +3808,7 @@ This is an additive source-code update to Section 114. All other MMS requirement
   - `android/app/src/main/AndroidManifest.xml`
   - `lib/screens/quick_bubble_settings_screen.dart`
   - `lib/app.dart`
-- Source commit range: `97867658d125000063bce0a8740f2ef2e99b1b26` through `771db59e2c27019e287d0e7dadbb93586b8a4fe2` (14 commits ahead of the previously reported `2960590` baseline).
+- Source implementation commits: `97867658d125000063bce0a8740f2ef2e99b1b26` through `fe1504c22d6f7a6e6848862fe01a1da3d4b80f75`; the branch now contains 19 commits ahead of the previously reported `2960590` baseline, including the handover updates.
 
 ### Status / qualifications
 

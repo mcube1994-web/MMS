@@ -33,6 +33,14 @@ class _MmsLiveWallpaperScreenState extends State<MmsLiveWallpaperScreen> {
     'cosmic': 'Cosmic', 'aurora': 'Aurora', 'sunset': 'Sunset',
     'ocean': 'Ocean', 'ember': 'Ember', 'mono': 'Monochrome',
   };
+  List<Color> get _sceneColors => switch (_scene) {
+    'aurora' => const [Color(0xFF96FFDC), Color(0xFF126E7D), Color(0xFF020C20)],
+    'sunset' => const [Color(0xFFFFBE78), Color(0xFFA0375F), Color(0xFF190C2D)],
+    'ocean' => const [Color(0xFF50DCFF), Color(0xFF084B87), Color(0xFF01081C)],
+    'ember' => const [Color(0xFFFFB95A), Color(0xFF9B2D18), Color(0xFF14050C)],
+    'mono' => const [Color(0xFFEBF0FF), Color(0xFF4B556E), Color(0xFF050710)],
+    _ => const [Color(0xFF7D69FF), Color(0xFF231C5B), Color(0xFF030516)],
+  };
 
   Future<void> _selectScene(String scene) async {
     try {
@@ -75,10 +83,10 @@ class _MmsLiveWallpaperScreenState extends State<MmsLiveWallpaperScreen> {
           height: 360,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
-            gradient: const RadialGradient(
-              center: Alignment(-.45, -.5),
+            gradient: RadialGradient(
+              center: const Alignment(-.45, -.5),
               radius: 1.2,
-              colors: [Color(0xFF4D3A9A), Color(0xFF122C55), Color(0xFF05091D)],
+              colors: _sceneColors,
             ),
             border: Border.all(color: Colors.white24),
           ),

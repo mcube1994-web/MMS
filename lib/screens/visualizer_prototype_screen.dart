@@ -28,6 +28,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
   double _touchStartedAt = 0;
   double _zoom = 1;
   double _rotation = 0;
+  double _galaxyBlend = .35;
   double _gestureStartZoom = 1;
   double _gestureStartRotation = 0;
 
@@ -110,6 +111,13 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
           side: BorderSide(color: _world == i ? const Color(0xFFBDA8FF) : Colors.white12),
         ),
       )),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Row(children: [
+        const Text('VIEW', style: TextStyle(color: Color(0xFF8FEAFF), fontSize: 9, letterSpacing: 1.4)),
+        const Spacer(),
+        IconButton(tooltip: 'Zoom out', onPressed: () => setState(() => _zoom = (_zoom / 1.35).clamp(.72, 32.0)), icon: const Icon(Icons.remove_circle_outline, color: Colors.white70, size: 20)),
+        IconButton(tooltip: 'Reset view', onPressed: () => setState(() { _zoom = 1; _rotation = 0; _galaxyBlend = .35; }), icon: const Icon(Icons.center_focus_strong, color: Color(0xFFBDA8FF), size: 20)),
+        IconButton(tooltip: 'Zoom in', onPressed: () => setState(() => _zoom = (_zoom * 1.35).clamp(.72, 32.0)), icon: const Icon(Icons.add_circle_outline, color: Colors.white70, size: 20)),
+      ])),
       Expanded(child: LayoutBuilder(builder: (context, constraints) {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -121,6 +129,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
           onScaleUpdate: (details) {
             _zoom = (_gestureStartZoom * details.scale).clamp(.72, 32.0);
             _rotation = _gestureStartRotation + details.rotation;
+            if (_world == 22) _galaxyBlend = (_galaxyBlend - details.focalPointDelta.dy * .0025).clamp(0.0, 1.0);
             _setTouch(details.localFocalPoint, constraints.biggest);
           },
           onTapDown: (details) => _setTouch(details.localPosition, constraints.biggest),
@@ -152,7 +161,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
                       bass: _bass * _intensity, mid: _mid * _intensity,
                       treble: _treble * _intensity, energy: _energy * _intensity,
                       world: mmsVisualizerScenes[_world].rendererIndex, touch: _touch, touchStrength: ripple,
-                      zoom: _zoom, rotation: _rotation,
+                      zoom: _zoom, rotation: _rotation, galaxyBlend: _galaxyBlend,
                     ),
                     child: const SizedBox.expand(),
                   );
@@ -160,7 +169,12 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
           ),
         );
       })),
-      Padding(padding: const EdgeInsets.fromLTRB(22, 12, 22, 18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(18, 2, 18, 2), child: Row(children: [
+        const Text('GALAXY LAYERS', style: TextStyle(color: Color(0xFF8FEAFF), fontSize: 9, letterSpacing: 1.1)),
+        Expanded(child: Slider(value: _galaxyBlend, onChanged: (v) => setState(() => _galaxyBlend = v), activeColor: const Color(0xFF8D75FF), inactiveColor: Colors.white12)),
+        Text('${(_galaxyBlend * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 10)),
+      ])),
+      Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(_worlds[_world], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
         Text('${mmsVisualizerScenes[_world].engine}  ·  ${mmsVisualizerScenes[_world].preset}', style: const TextStyle(color: Color(0xFFBDA8FF), fontSize: 11, letterSpacing: .4)),
         Text(mmsVisualizerScenes[_world].audioMapping, style: const TextStyle(color: Colors.white60, fontSize: 10)),
@@ -198,10 +212,10 @@ class _ShaderPainter extends CustomPainter {
     required this.program, required this.time, required this.bass,
     required this.mid, required this.treble, required this.energy,
     required this.world, required this.touch, required this.touchStrength,
-    required this.zoom, required this.rotation,
+    required this.zoom, required this.rotation, required this.galaxyBlend,
   });
   final ui.FragmentProgram program;
-  final double time, bass, mid, treble, energy, touchStrength, zoom, rotation;
+  final double time, bass, mid, treble, energy, touchStrength, zoom, rotation, galaxyBlend;
   final Offset touch;
   final int world;
   @override
@@ -213,7 +227,7 @@ class _ShaderPainter extends CustomPainter {
       ..setFloat(6, energy)..setFloat(7, world.toDouble())
       ..setFloat(8, touch.dx)..setFloat(9, touch.dy)
       ..setFloat(10, touchStrength)..setFloat(11, zoom)
-      ..setFloat(12, rotation);
+      ..setFloat(12, rotation)..setFloat(13, galaxyBlend);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
     shader.dispose();
   }
@@ -222,5 +236,5 @@ class _ShaderPainter extends CustomPainter {
     old.time != time || old.bass != bass || old.mid != mid ||
     old.treble != treble || old.energy != energy || old.world != world ||
     old.touch != touch || old.touchStrength != touchStrength ||
-    old.zoom != zoom || old.rotation != rotation;
+    old.zoom != zoom || old.rotation != rotation || old.galaxyBlend != galaxyBlend;
 }

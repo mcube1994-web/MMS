@@ -3090,3 +3090,35 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only implementation across all seven workstreams, including eBooks. Do not report overall completion based on this isolated fix.
+
+
+---
+
+## Section 88 — eBook reader timer options and narration-language truthfulness (2026-12-03)
+
+### User's exact latest instruction
+> “Next don't stop until coading complete for exactly 20 minutes”
+
+### Decision and active constraints
+- Continue coding without stopping at a planning-only response; all seven workstreams remain in scope, including the eBook workstream.
+- Treat “exactly 20 minutes” as the user's requested continuous coding window, not proof that the full seven-workstream scope can be completed in that interval. Continue making evidence-backed source changes and disclose any remaining blockers.
+- The earlier explicit instruction “code run korba na” remains active. No app code, project scripts, formatter, analyzer, tests, Gradle/Flutter builds, APK/AAB builds or CI may be run until the user explicitly authorizes execution.
+- Before editing, this session re-read START_HERE and fetched the canonical master. Continue on `migration/mms-native-app-port`.
+
+### Source review and changes
+- Re-inspected `lib/screens/mms_ebook_reader_screen.dart` and compared its timer choices with the already-enforced 15–120 minute native/Dart contract recorded in Sections 80–83 and 87.
+- Found the reader's timer sheet still offered 5- and 10-minute choices, even though the bridge, MainActivity, Media3 service and reader handoff now reject/avoid native timers below 15 minutes.
+- Changed the visible choices to 15, 20, 30, 45, 60, 90 and 120 minutes; the cancel action remains available.
+- Found the narration locale dropdown allowed selecting English or Hindi for a Bengali source book (and vice versa), even though the app does not translate the book text. This could mislead the user into expecting narration in a language different from the source text.
+- Added a source-language-derived locale list: Bengali editions offer Bengali regional voice locales, Hindi editions offer Hindi, and English editions offer English. This preserves regional Bengali voice choice without presenting unsupported translation as narration.
+- Changed path: `lib/screens/mms_ebook_reader_screen.dart`.
+- Source commit: `52f55c8deb98ef1c5a76745d03e34bf5f11eb3a4`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** reader timer choices now match the 15–120 minute native contract; narration locale choices now match the selected edition's source language.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build or CI was run.
+- This is a targeted eBook integration/correctness improvement, not completion of eBook or all seven workstreams. The remaining eBook catalogue coverage, edition rights/metadata, natural narration service availability, animated book/page/bookmark presentation and end-to-end background/lock-screen behavior remain subject to the master acceptance criteria.
+- Other workstreams remain incomplete as recorded in their sections. Continue source-only coding; do not claim full completion based on this commit.
+
+### Next action
+- Continue reviewing and implementing the remaining eBook acceptance criteria, then progress through the other six workstreams, preserving the no-execution restriction and updating this journal and START_HERE for every material change.

@@ -2,6 +2,9 @@ name: MMS Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - migration/mms-native-app-port
 
 permissions:
   contents: read

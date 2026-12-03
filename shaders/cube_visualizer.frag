@@ -60,6 +60,33 @@ void main(){
    float flow=sin(p.x*8.+sin(p.y*7.+t)*2.)+cos(p.y*11.-t*1.3);
    c=mix(vec3(.015,.02,.08),vec3(.35,.12,.8),smoothstep(-1.,1.5,flow));
    c=mix(c,vec3(.08,.8,.9),smoothstep(.7,1.7,flow+h*.4));
+ }else if(uWorld<10.5){ // Aurora Cathedral
+   float columns=pow(max(0.,cos(p.x*18.+sin(p.y*5.+t)*.8)),18.);
+   float arches=pow(max(0.,cos(a*5.+r*9.-t*.25)),9.);
+   float aurora=noise(vec2(p.x*3.+t*.12,p.y*5.-t*.18));
+   c=vec3(.012,.025,.07)+vec3(.18,.9,.72)*columns*(.25+aurora*.7);
+   c+=vec3(.55,.35,1.)*arches*(.25+b)+vec3(.2,.8,1.)*smoothstep(.45,.9,aurora)*.25;
+ }else if(uWorld<11.5){ // Fractal Garden
+   vec2 q=p; float f=0.;
+   for(int i=0;i<5;i++){ q=abs(q)/max(dot(q,q),.08)-vec2(.72,.58); f+=exp(-length(q)*.7); }
+   c=vec3(.008,.025,.018)+vec3(.12,.8,.32)*f*.12;
+   c+=vec3(.95,.45,.16)*pow(max(0.,sin(f*2.4-t)),8.)*(.25+m);
+ }else if(uWorld<12.5){ // Solar Pulse
+   float corona=exp(-abs(r-(.18+.035*sin(a*9.+t)))*28.);
+   float flare=pow(max(0.,cos(a*7.+t*.3)),22.)*exp(-r*1.5);
+   c=vec3(.025,.006,.018)+vec3(1.,.24,.025)*corona*(.7+b);
+   c+=vec3(1.,.78,.24)*flare*(.35+h)+vec3(.8,.08,.02)*exp(-abs(r-.34)*8.)*.22;
+ }else if(uWorld<13.5){ // Crystal Cavern
+   float facets=abs(sin(p.x*13.+sin(p.y*8.)*2.)*cos(p.y*16.-t*.12));
+   float edge=pow(max(0.,1.-abs(facets-.5)*7.),7.);
+   c=vec3(.006,.018,.045)+vec3(.08,.55,.85)*edge*(.35+h);
+   c+=vec3(.5,.22,1.)*pow(max(0.,sin(a*11.+r*25.)),12.)*(.25+m);
+ }else if(uWorld<14.5){ // Particle Orchestra
+   float orbit=abs(sin(a*13.+r*22.-t*(.6+b)));
+   float particles=pow(max(0.,1.-abs(orbit-.5)*12.),9.);
+   float beat=pow(max(0.,sin(a*5.-t*1.8)),16.)*exp(-r*1.3);
+   c=vec3(.008,.012,.035)+vec3(.08,.75,1.)*particles*(.25+h);
+   c+=vec3(1.,.12,.55)*beat*(.3+uEnergy);
  }else{ // NeuroFocus
    float kale=abs(sin(a*8.+t*.15)*cos(r*34.-t*.5));
    float rings=abs(sin(r*42.+kale*5.-t));

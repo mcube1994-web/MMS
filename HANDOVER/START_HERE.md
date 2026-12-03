@@ -354,3 +354,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Added `READ_MEDIA_VISUAL_USER_SELECTED` support: Android 14+ requests both full and selected-video permissions and accepts either grant; Android 13 and older retain their version-appropriate permission paths.
 - Commits: `1351a6eeea7328ddb951f8aac525fd1522fecf38`, `ccd080f0b93cf3c4a0c34ac56cd0e56f41b10703`. Full details: master Section 98.
 - Source-only; Android 14 behavior remains untested and not device verified. No build/tests/CI.
+
+
+## Latest Android 14 video callback correction (2026-12-03)
+- Fixed the direct local-video scan permission callback to accept any granted permission, including Android 14 selected-video access when full `READ_MEDIA_VIDEO` is denied.
+- Source commit: `0ff1f6117bad4b02b6b40b4d0beae77c172a0bc1`. Full detail: master Section 99.
+- Source-only; Android 14 selected-media behavior remains untested and not device verified.

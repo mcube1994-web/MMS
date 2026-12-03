@@ -118,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _RecentTile(
             image: 'assets/cube_player_art.webp',
             title: 'Your music will appear here',
-            subtitle: 'Add songs to your Cube library',
+            subtitle: 'Add songs to your MMS library',
             onTap: () => setState(() => tab = 2),
           ),
           const SizedBox(height: 9),
@@ -186,7 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.all(18),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('THE CUBE',
+                const Text('MMS',
                     style: TextStyle(
                         color: ink,
                         letterSpacing: 3,
@@ -268,7 +268,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(current == null
-                  ? 'Choose a city to let Cube match its background to local weather.'
+                  ? 'Choose a city to let MMS match its background to local weather.'
                   : 'Current city: ${current?.name ?? 'Unknown city'}'),
               const SizedBox(height: 12),
               TextField(
@@ -755,7 +755,7 @@ class NowPlayingScreen extends StatelessWidget {
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14)),
                         SizedBox(height: 3),
-                        Text('Playlist · The Cube',
+                        Text('Playlist · MMS',
                             style: TextStyle(color: muted, fontSize: 10)),
                       ]),
                     ),
@@ -804,7 +804,7 @@ class NowPlayingScreen extends StatelessWidget {
                                 const SizedBox(height: 5),
                                 Text(
                                     hasTrack
-                                        ? 'The Cube · Local audio'
+                                        ? 'MMS · Local audio'
                                         : 'Choose a song from your library',
                                     style: const TextStyle(
                                         color: muted, fontSize: 13)),

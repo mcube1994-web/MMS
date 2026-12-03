@@ -437,3 +437,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Without internet, only matching local/offline tracks can play; online search/stream cannot work offline.
 - Requires opt-in on-device wake-word model + compliant microphone foreground service, visible listening notification, permission and disable controls. Cannot promise wake after Android force-stop, device power-off, revoked permission or OS/OEM restrictions.
 - Conversational AI remains deferred. See Section 136. Current source only has tap-to-talk recognition; always-on wake is not implemented, built or device-verified. No-code-execution restriction remains active.
+
+
+## Online music requirement (2026-12-03)
+- User has no Michael Jackson / Akon songs stored locally; Juno must search online and play genuinely playable, authorized full-length tracks through MMS Media3. Local library cannot be the only source.
+- Do not count 30-second previews, metadata results or non-working links as success. Internet required; offline mode can only play locally stored/downloaded tracks.
+- Implementation/provider and full-track playback remain pending and unverified. See Section 137.

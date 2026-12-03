@@ -87,6 +87,8 @@ class _QuickBubbleSettingsScreenState extends State<QuickBubbleSettingsScreen> {
             ('Hey Joy · Voice Assistant', Icons.mic_rounded),
             ('Online Music', Icons.music_note_rounded),
             ('Movies', Icons.movie_rounded),
+            ('eBook', Icons.menu_book_rounded),
+            ('Live Wallpaper', Icons.wallpaper_rounded),
             ('Local Videos', Icons.video_library_rounded),
             ('Anime', Icons.animation_rounded),
             ('Visualizer', Icons.graphic_eq_rounded),

@@ -3058,3 +3058,43 @@ This section records the latest actual user/assistant exchange in a conversation
 - **NOT YET COMPLETE:** the current progress writer depends on the reader's Flutter playback-event subscription. Once the reader is disposed while narration continues in the background, periodic position writes are not guaranteed. Process-death/service-restart persistence and an independent native background checkpoint are also not implemented. Therefore do not claim fully reliable background/lock-screen exact resume yet.
 - Next implementation target: move periodic checkpointing into the long-lived Android Media3 service, associate each narration queue item with a stable book/narration identity, expose the saved checkpoint back to Flutter, and restore it safely after service/process recreation.
 - Existing source changes must receive final compilation and playback/resume tests only after all source implementation is complete and the final verification phase is explicitly started.
+
+
+---
+
+## Section 85 — Native background eBook checkpoint and queue restoration (2026-12-03)
+
+### User correction
+- Exact user request: “Fix that”.
+- Scope: resolve the Section 84 gap where progress writes depended on the reader screen's Flutter event subscription, so background narration could continue without durable progress checkpoints.
+
+### Source implementation
+1. Stable narration identity:
+   - `MmsTrack` now carries an optional `resumeKey`; the eBook reader attaches the same identity (book ID, language, voice ID and narration file URIs) to every generated narration queue item.
+   - Android queue construction stores it in Media3 item metadata extras.
+2. Native Media3 checkpointing:
+   - `MmsPlaybackService` now snapshots the complete active queue, current item index, exact millisecond position, play/pause intent, playback speed, metadata and narration identity into app-private SharedPreferences.
+   - A service-owned five-second checkpoint task runs independently of Flutter screen subscriptions.
+   - Playback timeline changes, seeks/discontinuities, play/pause changes and service destruction also trigger a checkpoint.
+   - On service creation, the saved queue and exact item/position are reconstructed and prepared; prior play/pause intent is restored.
+   - Empty queues clear the saved queue snapshot.
+3. Flutter/native reconnection:
+   - Native playback state events now expose the active item's `resumeKey`.
+   - Dart playback state carries that identity.
+   - When the same narration is opened again, the reader first recognizes and keeps the native-restored queue rather than replacing it with potentially stale screen-level SharedPreferences progress. If there is no matching native queue, the existing Dart saved-position fallback is used.
+
+### Commits
+- `91101cde578978938e2a8357b2fe29ab91ebc3b3` — attach resume identity to track model/map.
+- `542e0ede75627bd61cd5371eef8276f1fd3d6315` — tag narration queue items with stable identity.
+- `6849f7d540f1be786f17147bcf7e65a18efdb5a6` — pass identity into Media3 metadata.
+- `5979a69b2d0d9cae0c2cbed7985c83b30cb5ad91` — native queue/position checkpoint and service restore.
+- `82e5d6b5147c07fc526ce395311a862005ca3ba6` — expose resume identity in native playback events.
+- `41c11fa4db101e318719cf9352626d8456f94186` — parse identity in Dart playback state.
+- `3f9c445262dca3a31decfd116f83af3d46ffd5ea` — prefer matching native-restored narration queue.
+- `ebb6c58d90247fe812a1711a13fe0f859e6b5cf7` — flush checkpoint on service destruction.
+
+### Evidence status and limitations
+- **IMPLEMENTED (source only):** service-owned periodic queue/position checkpoint, native service recreation restore path, stable narration identity handoff, and reader preference for a matching native-restored queue.
+- **NOT TESTED / NOT DEVICE VERIFIED:** no formatter, analyzer, unit/integration test, Gradle/Flutter build, CI or device run was performed. The active “code run korba na” restriction remains in force.
+- The five-second checkpoint is best-effort. A sudden power loss/process kill can lose progress since the most recent checkpoint; no software can guarantee a write at the exact instant of an abrupt kill. Verify process recreation, local cached-file availability, playback resumption, and checkpoint correctness on device during the authorized final verification phase.
+- The current sleep timer's process-death/deep-sleep behavior is a separate concern and is not claimed fixed by this section.

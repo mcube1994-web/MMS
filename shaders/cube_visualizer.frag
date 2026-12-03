@@ -187,7 +187,7 @@ void main(){
    float stream=pow(max(0.,sin(p.x*31.+noise(vec2(floor(p.x*31.),t)) * 3.)),12.);
    float fall=fract(p.y*8.-t*(.8+hm));
    float glyph=stream*step(.35,fall);
-   float arch=pow(max(0.,cos(a*4.)),18.)*smoothstep(.8,.1,r);
+   float arch=pow(max(0.,cos(a*4.)),18.)*(1.0-smoothstep(.1,.8,r));
    c=vec3(.003,.018,.025)+vec3(.1,.9,.55)*glyph*(.25+hm);
    c+=vec3(.25,.5,1.)*arch*(.2+lm);
  }else if(uWorld<24.5){ // Fractal Coral Reef

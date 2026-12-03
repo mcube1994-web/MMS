@@ -392,6 +392,34 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/permissions")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "requestMedia" -> {
+                        val permission = if (Build.VERSION.SDK_INT >= 33) {
+                            Manifest.permission.READ_MEDIA_AUDIO
+                        } else {
+                            Manifest.permission.READ_EXTERNAL_STORAGE
+                        }
+                        requestRuntimePermission(permission, 7410, result)
+                    }
+                    "requestVideo" -> requestVideoRuntimePermission(result)
+                    "requestMicrophone" -> requestRuntimePermission(
+                        Manifest.permission.RECORD_AUDIO, 7411, result
+                    )
+                    "requestNotifications" -> {
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            requestRuntimePermission(
+                                Manifest.permission.POST_NOTIFICATIONS, 7412, result
+                            )
+                        } else {
+                            result.success(mapOf("granted" to true, "permanentlyDenied" to false))
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/assistive_touch")
             .setMethodCallHandler { call, result ->
                 try {

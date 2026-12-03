@@ -5,6 +5,12 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class MmsEbookCataloguePage {
+  const MmsEbookCataloguePage({required this.books, required this.hasMore});
+  final List<MmsEbook> books;
+  final bool hasMore;
+}
+
 class MmsEbook {
   const MmsEbook({
     required this.id, required this.title, required this.author,
@@ -46,20 +52,26 @@ class MmsEbookRepository {
   final http.Client _client;
   static const _storageKey = 'mms.ebooks.downloads.v1';
 
-  Future<List<MmsEbook>> search({required String query, required String language}) =>
-      language == 'en' ? _searchGutenberg(query) : _searchWikisource(query, language);
+  Future<MmsEbookCataloguePage> search({required String query, required String language, int page = 1}) {
+    final safePage = page.clamp(1, 1000).toInt();
+    return language == 'en'
+        ? _searchGutenberg(query, safePage)
+        : _searchWikisource(query, language, safePage);
+  }
 
-  Future<List<MmsEbook>> _searchGutenberg(String query) async {
+  Future<MmsEbookCataloguePage> _searchGutenberg(String query, int page) async {
     final uri = Uri.https('gutendex.com', '/books/', {
-      'languages': 'en', if (query.trim().isNotEmpty) 'search': query.trim(), 'page': '1',
+      'languages': 'en', if (query.trim().isNotEmpty) 'search': query.trim(), 'page': '$page',
     });
     final response = await _client.get(uri, headers: const {
       'Accept': 'application/json', 'User-Agent': 'MMS-Ebook-Reader/1.0',
     }).timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) throw HttpException('The English book catalogue is temporarily unavailable.');
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    if (decoded is! Map || decoded['results'] is! List) return const [];
-    return (decoded['results'] as List).whereType<Map>()
+    if (decoded is! Map || decoded['results'] is! List) {
+      return const MmsEbookCataloguePage(books: [], hasMore: false);
+    }
+    final books = (decoded['results'] as List).whereType<Map>()
         .where((row) => row['copyright'] == false)
         .map((row) {
       final formats = row['formats'] is Map ? Map<String, dynamic>.from(row['formats'] as Map) : <String, dynamic>{};
@@ -79,16 +91,17 @@ class MmsEbookRepository {
         coverUrl: formats['image/jpeg'] as String?,
       );
     }).where((book) => book.downloadUrl != null).toList();
+    return MmsEbookCataloguePage(books: List.unmodifiable(books), hasMore: decoded['next'] is String && (decoded['next'] as String).isNotEmpty);
   }
 
-  Future<List<MmsEbook>> _searchWikisource(String query, String language) async {
+  Future<MmsEbookCataloguePage> _searchWikisource(String query, String language, int page) async {
     final host = switch (language) {
       'bn' => 'bn.wikisource.org', 'hi' => 'hi.wikisource.org', _ => 'en.wikisource.org',
     };
     final uri = Uri.https(host, '/w/api.php', {
       'action': 'query', 'list': 'search',
       'srsearch': query.trim().isEmpty ? 'index: বই OR पुस्तक' : query.trim(),
-      'srnamespace': '0', 'srlimit': '30', 'format': 'json',
+      'srnamespace': '0', 'srlimit': '30', 'sroffset': '${(page - 1) * 30}', 'format': 'json',
       'formatversion': '2', 'origin': '*',
     });
     final response = await _client.get(uri, headers: const {
@@ -98,8 +111,8 @@ class MmsEbookRepository {
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     final queryMap = decoded is Map ? decoded['query'] : null;
     final rows = queryMap is Map ? queryMap['search'] : null;
-    if (rows is! List) return const [];
-    return rows.whereType<Map>().map((row) {
+    if (rows is! List) return const MmsEbookCataloguePage(books: [], hasMore: false);
+    final books = rows.whereType<Map>().map((row) {
       final title = row['title'] as String? ?? 'Untitled';
       final pageId = (row['pageid'] as num?)?.toInt();
       final snippet = (row['snippet'] as String? ?? '')
@@ -111,6 +124,9 @@ class MmsEbookRepository {
         description: snippet, pageId: pageId,
       );
     }).where((book) => book.pageId != null).toList();
+    final continuation = decoded is Map && decoded['continue'] is Map
+        ? decoded['continue'] as Map : null;
+    return MmsEbookCataloguePage(books: List.unmodifiable(books), hasMore: continuation != null || rows.length >= 30);
   }
 
   Future<String> _readWikisourceBook(MmsEbook book, String host) async {

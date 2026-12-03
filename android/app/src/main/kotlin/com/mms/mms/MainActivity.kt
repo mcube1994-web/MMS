@@ -107,11 +107,7 @@ class MainActivity : FlutterActivity() {
                         else Manifest.permission.READ_EXTERNAL_STORAGE,
                         7410, result
                     )
-                    "requestVideo" -> requestRuntimePermission(
-                        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO
-                        else Manifest.permission.READ_EXTERNAL_STORAGE,
-                        7413, result
-                    )
+                    "requestVideo" -> requestVideoRuntimePermission(result)
                     "requestMicrophone" -> requestRuntimePermission(
                         Manifest.permission.RECORD_AUDIO, 7411, result
                     )
@@ -517,15 +513,29 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun scanLocalVideos(result: MethodChannel.Result) {
-        val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO
-                         else Manifest.permission.READ_EXTERNAL_STORAGE
-        if (ActivityCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+        val hasVideoPermission = if (Build.VERSION.SDK_INT >= 34) {
+            ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED ||
+                ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED
+        } else if (Build.VERSION.SDK_INT >= 33) {
+            ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED
+        } else {
+            ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        }
+        if (!hasVideoPermission) {
             if (pendingVideoLibraryResult != null) {
                 result.error("PERMISSION_PENDING", "Video permission request is already active", null)
                 return
             }
             pendingVideoLibraryResult = result
-            ActivityCompat.requestPermissions(this, arrayOf(permission), 7403)
+            val permissions = when {
+                Build.VERSION.SDK_INT >= 34 -> arrayOf(
+                    Manifest.permission.READ_MEDIA_VIDEO,
+                    Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+                )
+                Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
+                else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
+            ActivityCompat.requestPermissions(this, permissions, 7403)
             return
         }
         completeVideoScan(result)
@@ -594,7 +604,11 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode in setOf(7410, 7411, 7412, 7413)) {
             val callback = pendingPermissionResults.remove(requestCode)
-            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            val granted = if (requestCode == 7413) {
+                grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+            } else {
+                grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            }
             val permission = permissions.firstOrNull()
             val wasAskedBefore = permissionWasAskedBefore.remove(requestCode) == true
             val permanentlyDenied = !granted && permission != null && wasAskedBefore &&
@@ -653,6 +667,38 @@ class MainActivity : FlutterActivity() {
             }
         }
         return tracks
+    }
+
+    private fun requestVideoRuntimePermission(result: MethodChannel.Result) {
+        val hasAccess = if (Build.VERSION.SDK_INT >= 34) {
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED
+        } else if (Build.VERSION.SDK_INT >= 33) {
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED
+        } else {
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        }
+        if (hasAccess) {
+            result.success(mapOf("granted" to true, "permanentlyDenied" to false))
+            return
+        }
+        if (pendingPermissionResults.containsKey(7413)) {
+            result.error("PERMISSION_PENDING", "Video permission request is already active", null)
+            return
+        }
+        val permissions = when {
+            Build.VERSION.SDK_INT >= 34 -> arrayOf(
+                Manifest.permission.READ_MEDIA_VIDEO,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+            )
+            Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
+            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+        val permissionPrefs = getSharedPreferences("mms_runtime_permissions", MODE_PRIVATE)
+        permissionWasAskedBefore[7413] = permissionPrefs.getBoolean("video_access", false)
+        permissionPrefs.edit().putBoolean("video_access", true).apply()
+        pendingPermissionResults[7413] = result
+        ActivityCompat.requestPermissions(this, permissions, 7413)
     }
 
     private fun requestRuntimePermission(

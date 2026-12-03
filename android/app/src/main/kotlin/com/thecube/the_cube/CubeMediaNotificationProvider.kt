@@ -94,6 +94,7 @@ internal class CubeMediaNotificationProvider(context: Context) : MediaNotificati
         val canGoPrevious = player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
         val canGoNext = player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
         val canPlayPause = player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)
+        val canStop = player.isCommandAvailable(Player.COMMAND_STOP)
 
         views.setViewVisibility(
             R.id.cube_notification_previous,
@@ -106,6 +107,10 @@ internal class CubeMediaNotificationProvider(context: Context) : MediaNotificati
         views.setViewVisibility(
             R.id.cube_notification_play_pause,
             if (canPlayPause) View.VISIBLE else View.INVISIBLE
+        )
+        views.setViewVisibility(
+            R.id.cube_notification_stop,
+            if (canStop) View.VISIBLE else View.INVISIBLE
         )
 
         if (canGoPrevious) {
@@ -138,6 +143,19 @@ internal class CubeMediaNotificationProvider(context: Context) : MediaNotificati
                 actionFactory.createMediaActionPendingIntent(
                     mediaSession,
                     Player.COMMAND_PLAY_PAUSE.toLong()
+                )
+            )
+        }
+        if (canStop) {
+            views.setImageViewResource(
+                R.id.cube_notification_stop,
+                android.R.drawable.ic_menu_close_clear_cancel
+            )
+            views.setOnClickPendingIntent(
+                R.id.cube_notification_stop,
+                actionFactory.createMediaActionPendingIntent(
+                    mediaSession,
+                    Player.COMMAND_STOP.toLong()
                 )
             )
         }

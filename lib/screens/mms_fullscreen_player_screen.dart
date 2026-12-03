@@ -495,10 +495,11 @@ class _RoundNav extends StatelessWidget {
 
 class _MmsPlayerShaderPainter extends CustomPainter {
   const _MmsPlayerShaderPainter({required this.program, required this.time,
-    required this.bass, required this.mid, required this.treble,
-    required this.energy, required this.world, required this.preset});
+    required this.bass, required this.lowMid, required this.mid,
+    required this.highMid, required this.treble, required this.energy,
+    required this.beat, required this.world, required this.preset});
   final ui.FragmentProgram program;
-  final double time, bass, mid, treble, energy;
+  final double time, bass, lowMid, mid, highMid, treble, energy, beat;
   final int world;
   final int preset;
 
@@ -514,7 +515,10 @@ class _MmsPlayerShaderPainter extends CustomPainter {
       ..setFloat(5, treble)
       ..setFloat(6, energy)
       ..setFloat(7, world.toDouble())
-      ..setFloat(8, preset.toDouble())\n      ..setFloat(9, lowMid)\n      ..setFloat(10, highMid)\n      ..setFloat(11, beat);
+      ..setFloat(8, preset.toDouble())
+      ..setFloat(9, lowMid)
+      ..setFloat(10, highMid)
+      ..setFloat(11, beat);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
     shader.dispose();
   }
@@ -522,5 +526,6 @@ class _MmsPlayerShaderPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MmsPlayerShaderPainter old) =>
       old.time != time || old.bass != bass || old.mid != mid ||
-      old.lowMid != lowMid || old.highMid != highMid ||\n      old.treble != treble || old.energy != energy || old.beat != beat || old.world != world || old.preset != preset;
+      old.lowMid != lowMid || old.highMid != highMid ||
+      old.treble != treble || old.energy != energy || old.beat != beat || old.world != world || old.preset != preset;
 }

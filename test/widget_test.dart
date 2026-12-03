@@ -1,5 +1,5 @@
 import 'dart:ui' show Size;
-import 'package:flutter/widgets.dart' show EditableText, Key;
+import 'package:flutter/widgets.dart' show Key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mms/app.dart';
 

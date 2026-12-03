@@ -319,6 +319,10 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
         )).toList(),
         startIndex: index,
       );
+      // Keep the unique, filtered online queue running until the user stops it.
+      // Repeat-all only cycles after every unique queued recording has played.
+      await _player.setShuffleEnabled(false);
+      await _player.setRepeatMode(2);
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => const NowPlayingScreen(),

@@ -920,8 +920,15 @@ class NowPlayingScreen extends StatelessWidget {
                               ]),
                           child: ClipRRect(
                               borderRadius: BorderRadius.circular(30),
-                              child: Image.asset('assets/cube_player_art.webp',
-                                  fit: BoxFit.cover)),
+                              child: ColoredBox(
+                                color: const Color(0xFF10152D),
+                                child: Image.asset(
+                                  'assets/cube_player_art.webp',
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.center,
+                                  filterQuality: FilterQuality.high,
+                                ),
+                              )),
                         ),
                       ),
                       const SizedBox(height: 26),
@@ -1058,7 +1065,12 @@ class _Featured extends StatelessWidget {
         child: SizedBox(
           height: 225,
           child: Stack(fit: StackFit.expand, children: [
-            Image.asset('assets/cube_mood_art.webp', fit: BoxFit.cover),
+            Image.asset(
+              'assets/cube_mood_art.webp',
+              fit: BoxFit.contain,
+              alignment: Alignment.center,
+              filterQuality: FilterQuality.high,
+            ),
             const DecoratedBox(
                 decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -1388,8 +1400,17 @@ class _RecentTile extends StatelessWidget {
             child: Row(children: [
               ClipRRect(
                   borderRadius: BorderRadius.circular(11),
-                  child: Image.asset(image,
-                      width: 47, height: 47, fit: BoxFit.cover)),
+                  child: ColoredBox(
+                    color: const Color(0x2210152D),
+                    child: Image.asset(
+                      image,
+                      width: 47,
+                      height: 47,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.center,
+                      filterQuality: FilterQuality.high,
+                    ),
+                  )),
               const SizedBox(width: 11),
               Expanded(
                   child: Column(

@@ -372,3 +372,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Added a wall-clock timer deadline in private SharedPreferences. The MediaSessionService restores the remaining 15–120 minute listening timer after service recreation; expiry/cancel clears it, while onDestroy preserves it for restoration.
 - Source commit: `c85e620f0184a142b7ebb259ec7a634ad7bb32cd`. Full detail: master Section 101.
 - Source-only; no tests/build/device verification. Force-stop, reboot, OEM process management and deep-Doze behavior remain unverified.
+
+
+## Latest local video control correction (2026-12-03)
+- Added a `VideoPlayerController` listener so the local video play/pause icon tracks asynchronous controller state; the listener is removed on disposal.
+- Source commit: `cf93803838f243ed5496fc7a99111625bc2507c6`. Full detail: master Section 102.
+- Source-only; no playback tests/build/device verification.

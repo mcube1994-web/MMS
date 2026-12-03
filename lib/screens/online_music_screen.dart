@@ -117,7 +117,7 @@ class _CubeOnlineMusicScreenState extends State<CubeOnlineMusicScreen> {
       );
       if (!mounted) return;
       Navigator.push(context, MaterialPageRoute<void>(
-        builder: (_) => const NowPlayingScreen(),
+        builder: (_) => const MmsFullscreenPlayerScreen(),
       ));
     } catch (error) {
       if (!mounted) return;

@@ -84,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void openVisualizer() {
     Navigator.push(context,
-        MaterialPageRoute<void>(builder: (_) => const VisualizerPrototypeScreen()));
+        MaterialPageRoute<void>(builder: (_) => const MmsFullscreenPlayerScreen()));
   }
 
   @override
@@ -240,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _ExploreLink(
               icon: Icons.graphic_eq_rounded,
               title: 'Immersive Visualizers',
-              subtitle: 'Explore ten visual worlds',
+              subtitle: 'Explore 16 immersive audio-reactive worlds',
               onTap: openVisualizer),
           _ExploreLink(
               icon: Icons.library_music_rounded,

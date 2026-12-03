@@ -48,12 +48,17 @@ class MainActivity : FlutterActivity() {
     @Volatile private var activityDestroyed = false
 
     private var shortcutEvents: EventChannel.EventSink? = null
+    private var pendingShortcut: String? = null
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.action == "com.mms.OPEN_SHORTCUT") {
-            intent.getStringExtra("mms_shortcut")?.let { shortcutEvents?.success(it) }
+            intent.getStringExtra("mms_shortcut")?.let { shortcut ->
+                pendingShortcut = shortcut
+                shortcutEvents?.success(shortcut)
+                pendingShortcut = null
+            }
         }
     }
 

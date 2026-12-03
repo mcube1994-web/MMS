@@ -84,20 +84,15 @@ class StreamingAggregatorRepository {
     final safeLimit = limit.clamp(1, 30).toInt();
     // Real catalogue-backed discovery shelves. Genre labels are sent to the
     // provider API; they are not locally invented playlists.
+    // Keep the first screen responsive on mobile data: the former discovery
+    // fan-out made 13 requests and waited for Archive.org metadata lookups
+    // sequentially before rendering any provider section. Archive search stays
+    // available when the user enters a specific query.
     final requests = <Future<ProviderSearchResult>>[
       _discoverAudius(safeLimit, sectionTitle: 'Trending now'),
       _discoverAudius(safeLimit, genre: 'Electronic', sectionTitle: 'Electronic'),
-      _discoverAudius(safeLimit, genre: 'Hip-Hop/Rap', sectionTitle: 'Hip-Hop & Rap'),
-      _discoverAudius(safeLimit, genre: 'Dance', sectionTitle: 'Dance'),
       _discoverAudius(safeLimit, genre: 'Classical', sectionTitle: 'Classical'),
       _discoverAudius(safeLimit, genre: 'Ambient', sectionTitle: 'Ambient'),
-      _discoverAudius(safeLimit, genre: 'Jazz', sectionTitle: 'Jazz'),
-      _discoverAudius(safeLimit, genre: 'Rock', sectionTitle: 'Rock'),
-      _discoverAudius(safeLimit, genre: 'Pop', sectionTitle: 'Pop'),
-      _discoverAudius(safeLimit, genre: 'R&B/Soul', sectionTitle: 'R&B & Soul'),
-      _discoverAudius(safeLimit, genre: 'World', sectionTitle: 'World Music'),
-      _discoverAudius(safeLimit, genre: 'Experimental', sectionTitle: 'Experimental'),
-      _searchArchive('music', safeLimit),
     ];
     return Future.wait(requests);
   }

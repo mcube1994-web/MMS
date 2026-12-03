@@ -247,4 +247,45 @@ void main() {
       }
     });
   });
+  group('Playable queue selection', () {
+    const searchTrack = AggregatedTrack(
+      id: 'search-1', title: 'Search result', artist: 'Artist',
+      provider: 'Audius',
+      streamUrl: 'https://api.audius.co/v1/tracks/search-1/stream',
+    );
+    const trendingTrack = AggregatedTrack(
+      id: 'trend-1', title: 'Trending result', artist: 'Artist',
+      provider: 'Audius',
+      streamUrl: 'https://api.audius.co/v1/tracks/trend-1/stream',
+    );
+    const restrictedTrack = AggregatedTrack(
+      id: 'locked-1', title: 'Restricted result', artist: 'Artist',
+      provider: 'Audius',
+    );
+
+    test('selects a trending item from the independent discovery queue', () {
+      final selection = selectPlayableQueue(trendingTrack, const [
+        trendingTrack, searchTrack, restrictedTrack,
+      ]);
+      expect(selection, isNotNull);
+      expect(selection!.tracks.map((track) => track.id), ['trend-1', 'search-1']);
+      expect(selection.startIndex, 0);
+    });
+
+    test('keeps restricted tracks out of the queue', () {
+      final selection = selectPlayableQueue(searchTrack, const [
+        restrictedTrack, searchTrack,
+      ]);
+      expect(selection, isNotNull);
+      expect(selection!.tracks.map((track) => track.id), ['search-1']);
+      expect(selection.startIndex, 0);
+    });
+
+    test('returns null when selected track is not in the playable candidates', () {
+      expect(selectPlayableQueue(restrictedTrack, const [
+        searchTrack, restrictedTrack,
+      ]), isNull);
+    });
+  });
+
 }

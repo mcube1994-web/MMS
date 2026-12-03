@@ -49,6 +49,27 @@ class AggregatedTrack {
   }
 }
 
+/// A playable queue and the selected track's position within it.
+class PlayableQueueSelection {
+  const PlayableQueueSelection({required this.tracks, required this.startIndex});
+
+  final List<AggregatedTrack> tracks;
+  final int startIndex;
+}
+
+/// Builds a queue only from tracks with provider-approved stream URLs.
+/// Returns null when [selected] is not playable or is absent from [candidates].
+PlayableQueueSelection? selectPlayableQueue(
+  AggregatedTrack selected,
+  Iterable<AggregatedTrack> candidates,
+) {
+  final playable = candidates.where((track) => track.isPlayable).toList(growable: false);
+  final index = playable.indexWhere((track) =>
+      track.provider == selected.provider && track.id == selected.id);
+  if (index < 0) return null;
+  return PlayableQueueSelection(tracks: playable, startIndex: index);
+}
+
 class ProviderSearchResult {
   const ProviderSearchResult({
     required this.provider,

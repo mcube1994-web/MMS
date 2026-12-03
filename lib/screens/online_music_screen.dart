@@ -95,24 +95,24 @@ class _CubeOnlineMusicScreenState extends State<CubeOnlineMusicScreen> {
       return;
     }
     try {
-      final playable = _results
-          .expand((provider) => provider.tracks)
-          .where((item) => item.isPlayable)
-          .toList();
-      final index = playable.indexWhere((item) =>
-          item.provider == track.provider && item.id == track.id);
-      if (index < 0) {
-        throw StateError('This track is no longer in the active search results.');
+      // Trending cards are loaded independently from search results. Resolve
+      // the selected track against both collections so Browse can actually play.
+      final searchQueue = selectPlayableQueue(
+        track, _results.expand((provider) => provider.tracks));
+      final selection = searchQueue ??
+          selectPlayableQueue(track, _discoveryTracks);
+      if (selection == null) {
+        throw StateError('This track is no longer available in the active catalogue.');
       }
       await _player.setQueue(
-        playable.map((item) => CubeTrack(
+        selection.tracks.map((item) => CubeTrack(
           uri: item.streamUrl!,
           title: item.title,
           artist: item.artist,
           album: item.album,
           duration: item.duration ?? Duration.zero,
         )).toList(),
-        startIndex: index,
+        startIndex: selection.startIndex,
       );
     } catch (error) {
       if (!mounted) return;

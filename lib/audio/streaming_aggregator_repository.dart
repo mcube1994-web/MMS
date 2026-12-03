@@ -91,6 +91,12 @@ class StreamingAggregatorRepository {
       _discoverAudius(safeLimit, genre: 'Dance', sectionTitle: 'Dance'),
       _discoverAudius(safeLimit, genre: 'Classical', sectionTitle: 'Classical'),
       _discoverAudius(safeLimit, genre: 'Ambient', sectionTitle: 'Ambient'),
+      _discoverAudius(safeLimit, genre: 'Jazz', sectionTitle: 'Jazz'),
+      _discoverAudius(safeLimit, genre: 'Rock', sectionTitle: 'Rock'),
+      _discoverAudius(safeLimit, genre: 'Pop', sectionTitle: 'Pop'),
+      _discoverAudius(safeLimit, genre: 'R&B/Soul', sectionTitle: 'R&B & Soul'),
+      _discoverAudius(safeLimit, genre: 'World', sectionTitle: 'World Music'),
+      _discoverAudius(safeLimit, genre: 'Experimental', sectionTitle: 'Experimental'),
       _searchArchive('music', safeLimit),
     ];
     return Future.wait(requests);
@@ -202,7 +208,7 @@ class StreamingAggregatorRepository {
   Future<ProviderSearchResult> _searchArchive(String query, int limit, {bool flacOnly = false}) async {
     try {
       final uri = Uri.https('archive.org', '/advancedsearch.php', {
-        'q': 'mediatype:audio AND title:("${query.replaceAll('"', '')}")',
+        'q': _archiveSearchExpression(query),
         'fl[]': 'identifier,title,creator,licenseurl,rights',
         'rows': '$limit',
         'page': '1',
@@ -256,6 +262,18 @@ class StreamingAggregatorRepository {
       return ProviderSearchResult(
           provider: 'Internet Archive', tracks: const [], error: '$error');
     }
+  }
+
+  /// Searches both titles and creators so artist-name searches are not
+  /// silently restricted to title matches. Escape Archive query operators and
+  /// quotes before embedding the user's term in its Lucene expression.
+  static String _archiveSearchExpression(String rawQuery) {
+    final term = rawQuery.trim()
+        .replaceAll(RegExp(r'[+\\-!(){}\\[\\]^"~*?:\\\\/]'), ' ')
+        .replaceAll(RegExp(r'\\s+'), ' ');
+    if (term.isEmpty) return 'mediatype:audio';
+    final phrase = '"$term"';
+    return 'mediatype:audio AND (title:($phrase) OR creator:($phrase))';
   }
 
   Future<dynamic> _getJson(Uri uri) async {

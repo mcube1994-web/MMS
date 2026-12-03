@@ -529,8 +529,8 @@ class MainActivity : FlutterActivity() {
             Regex("^cc by (3\\.0|4\\.0)$").matches(license)
         if (!permissive) return false
         return when (provider) {
-            "Audius" -> uri.host.equals("api.audius.co", true) && uri.path.startsWith("/v1/tracks/") && uri.path.endsWith("/stream")
-            "Internet Archive" -> uri.host.equals("archive.org", true) && uri.path.startsWith("/download/")
+            "Audius" -> uri.host?.equals("api.audius.co", true) == true && uri.path.orEmpty().startsWith("/v1/tracks/") && uri.path.orEmpty().endsWith("/stream")
+            "Internet Archive" -> uri.host?.equals("archive.org", true) == true && uri.path.orEmpty().startsWith("/download/")
             else -> false
         }
     }

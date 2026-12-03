@@ -23,6 +23,7 @@ import 'voice_assistant_screen.dart';
 import 'permission_setup_screen.dart';
 import 'playlist_detail_screen.dart';
 import 'mms_video_library_screen.dart';
+import 'mms_live_wallpaper_screen.dart';
 
 const ink = Color(0xFFF9F8FF);
 const muted = Color(0xFFDCE0FF);
@@ -216,6 +217,12 @@ class _HomeScreenState extends State<HomeScreen> {
           subtitle: 'In-app floating shortcuts',
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(
             builder: (_) => const QuickBubbleSettingsScreen()))),
+        _ExploreLink(
+          icon: Icons.wallpaper_rounded,
+          title: 'Live Wallpaper',
+          subtitle: 'Animated galaxy and orbiting planets',
+          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => const MmsLiveWallpaperScreen()))),
         _MiniPlayer(onTap: openPlayer),
       ],
     );

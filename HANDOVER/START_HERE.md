@@ -32,6 +32,9 @@ Some older sections contain issue links and source findings from the earlier rep
 Read the complete master first. Continue from the actual MMS repository state. Do not ask the user to repeat any requirement already contained in the handover.
 
 
+## Scoped execution authorization (2026-12-03)
+- User explicitly authorized source changes, CI/tests and an Android APK build for the visualizer rebuild. This is scoped to the visualizer and requested APK; unrelated project execution remains unauthorized.
+
 ## Latest visual-reference update (2026-12-02)
 - User supplied an Explore-screen screenshot and a short screen recording as visual references: rainy glass, ocean/harbor horizon, frosted-glass controls/cards, purple featured card and bottom navigation.
 - User reports the previous app closed/crashed when automatic live-background switching was being debugged. Exact root cause is not yet known; do not guess.

@@ -213,7 +213,7 @@ class MmsEbookRepository {
       final request = http.Request('GET', uri!)
         ..headers.addAll(const {'Accept': 'text/plain', 'User-Agent': 'MMS-Ebook-Reader/1.0'});
       final response = await _client.send(request).timeout(const Duration(seconds: 45));
-      final finalUri = response.request.url;
+      final finalUri = response.request?.url ?? uri!;
       if (response.statusCode != 200 || finalUri.scheme != 'https' ||
           (finalUri.host != 'www.gutenberg.org' && finalUri.host != 'aleph.gutenberg.org')) {
         throw HttpException('Book download failed or redirected outside the verified Gutenberg hosts.');

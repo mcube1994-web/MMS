@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class AnimeBrowserScreen extends StatefulWidget {
-  const AnimeBrowserScreen({super.key});
+  const AnimeBrowserScreen({super.key, this.initialSite = 'Crunchyroll'});
+  final String initialSite;
 
   @override
   State<AnimeBrowserScreen> createState() => _AnimeBrowserScreenState();
 }
 
 class _AnimeBrowserScreenState extends State<AnimeBrowserScreen> {
-  static final Uri _root = Uri.parse('https://www.crunchyroll.com/');
+  late final Uri _root;
   late final WebViewController _controller;
   int _progress = 0;
   bool _failed = false;
-  String _selectedSite = 'Crunchyroll';
+  late String _selectedSite;
   static const _sites = <(String, String)>[
     ('Crunchyroll', 'https://www.crunchyroll.com/'),
     ('All Site Hub', 'https://www.allsitehub.site/'),
@@ -52,6 +53,12 @@ class _AnimeBrowserScreenState extends State<AnimeBrowserScreen> {
   @override
   void initState() {
     super.initState();
+    final initial = _sites.firstWhere(
+      (site) => site.$1 == widget.initialSite,
+      orElse: () => _sites.first,
+    );
+    _selectedSite = initial.$1;
+    _root = Uri.parse(initial.$2);
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFF10162F))
@@ -106,7 +113,7 @@ class _AnimeBrowserScreenState extends State<AnimeBrowserScreen> {
     appBar: AppBar(
       backgroundColor: const Color(0xFF182044),
       foregroundColor: Colors.white,
-      title: const Text('ANIME', style: TextStyle(
+      title: Text(_selectedSite == 'All Site Hub' ? 'MOVIES · ALL SITE HUB' : 'ANIME', style: const TextStyle(
         fontSize: 14, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_rounded),

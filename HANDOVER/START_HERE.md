@@ -303,3 +303,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - These foreground voice commands open `MmsEbookLibraryScreen(resumeCurrentBook: true)` and use its existing saved-book resume path. On-screen command help was updated.
 - Source commit: `303ff05f0864391e5141aab3307f49c0f42ecf8a`. Full details: master Section 90.
 - This is foreground command routing only; offline always-on wake-word detection, microphone foreground service and locked-screen operation remain unimplemented. No tests/build/device verification.
+
+
+## Latest eBook catalogue interaction (2026-12-03)
+- Catalogue taps now open an in-app book detail sheet (title, author, source/language, description and availability note) instead of silently downloading immediately.
+- The user explicitly chooses **Download & read** or **Read book**; the existing repository's guarded download/read flow remains in use.
+- Source commit: `b838c8145ffb29779d29f1b0751fcd3605bf30d8`. Full details: master Section 91.
+- Source-only; no tests, formatter, analyzer, build, APK, CI or device verification. No new rights claim is made.

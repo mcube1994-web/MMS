@@ -342,3 +342,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Added per-book text reading-position persistence in `lib/screens/mms_ebook_reader_screen.dart`: debounced scroll-offset save, first-frame restore (clamped to content extent), and flush on reader disposal.
 - Source commit: `fbaf4579f8c764c42f246c460af375220b595b2f`. Full details: master Section 96.
 - This restores text scroll position but is not yet a paginated book engine or the requested animated paper bookmark synchronized to the exact narration sentence/word. Source-only; no tests/build/device verification.
+
+
+## Latest Local Videos navigation integration (2026-12-03)
+- Added “Local Videos” to the in-app Quick Bubble and its settings shortcut list; wired the `videos` destination in both app-root and Home navigation.
+- Commits: `6c45b3c874f9d6b439ac850a5dcea484df5f5d4d`, `ccc1226dfbe4b712072b199f91f931fb0c49e604`, `0dd4f73488ddca972d248adf4f1ab599860708ca`, `c2b6dbb030fc5f79c336552cca7217761ea52fba`.
+- Full detail: master Section 97. Quick Bubble remains MMS-only; no app execution/tests/build/device verification.

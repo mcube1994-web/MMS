@@ -202,7 +202,7 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
     }
   }
 
-  Future<void> _openBook(MmsEbook book) async {
+  Future<void> _openBook(MmsEbook book, {bool autoPlay = false}) async {
     MmsEbook saved = book;
     if (!book.isDownloaded) {
       if (book.source == 'Wikisource' && book.pageId == null) {
@@ -224,7 +224,7 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
       final text = await _repository.readText(saved);
       if (!mounted) return;
       await Navigator.push(context, MaterialPageRoute<void>(
-        builder: (_) => MmsEbookReaderScreen(book: saved, text: text),
+        builder: (_) => MmsEbookReaderScreen(book: saved, text: text, autoStartNarration: autoPlay),
       ));
     } catch (e) { _message('বইটি খোলা যায়নি: ' + e.toString()); }
   }
@@ -358,14 +358,22 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
                     trailing: busy
                       ? const SizedBox(width: 22, height: 22,
                           child: CircularProgressIndicator(strokeWidth: 2))
-                      : _tab == 'Downloads'
-                        ? IconButton(
-                            tooltip: 'Remove downloaded book',
-                            onPressed: () => _deleteDownload(book),
-                            icon: const Icon(Icons.delete_outline_rounded, color: Colors.white70),
-                          )
-                        : Icon(book.isDownloaded ? Icons.menu_book : Icons.download_rounded,
-                            color: const Color(0xFFFFD69A)),
+                      : Row(mainAxisSize: MainAxisSize.min, children: [
+                          IconButton(
+                            tooltip: 'Play this book in Night Radio',
+                            onPressed: () => _openBook(book, autoPlay: true),
+                            icon: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFFFFD69A)),
+                          ),
+                          if (_tab == 'Downloads')
+                            IconButton(
+                              tooltip: 'Remove downloaded book',
+                              onPressed: () => _deleteDownload(book),
+                              icon: const Icon(Icons.delete_outline_rounded, color: Colors.white70),
+                            )
+                          else
+                            Icon(book.isDownloaded ? Icons.menu_book : Icons.download_rounded,
+                              color: const Color(0xFFFFD69A)),
+                        ]),
                     onTap: busy ? null : () => _showBookDetails(book),
                   ),
                 );

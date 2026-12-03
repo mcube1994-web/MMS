@@ -96,17 +96,17 @@ class _MmsLiveWallpaperScreenState extends State<MmsLiveWallpaperScreen> {
             const Positioned(left: 85, bottom: 82, child: Icon(Icons.star, color: Colors.white54, size: 11)),
             Align(alignment: const Alignment(.45, -.12), child: Container(
               width: 178, height: 178,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
-                  center: Alignment(-.35, -.4),
-                  colors: [Color(0xFFD5FFB6), Color(0xFF48B987), Color(0xFF073D55)],
+                  center: const Alignment(-.35, -.4),
+                  colors: _sceneColors,
                 ),
-                boxShadow: [BoxShadow(color: Color(0x8858E8C1), blurRadius: 34, spreadRadius: 8)],
+                boxShadow: [BoxShadow(color: _sceneColors[0].withOpacity(.35), blurRadius: 34, spreadRadius: 8)],
               ),
             )),
             const Positioned(left: 22, bottom: 24, child: Text(
-              'MMS  ·  COSMIC LIVE WALLPAPER',
+              'MMS  ·  ${_scene.toUpperCase()} LIVE WALLPAPER',
               style: TextStyle(color: Colors.white70, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.w800))),
           ]),
         ),

@@ -130,6 +130,7 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
   void initState() {
     super.initState();
     _controller = VideoPlayerController.contentUri(Uri.parse(widget.video.uri));
+    _controller.addListener(_syncPlayerState);
     _controller.initialize().then((_) {
       if (!mounted) return;
       setState(() {});
@@ -139,8 +140,13 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
     });
   }
 
+  void _syncPlayerState() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _controller.removeListener(_syncPlayerState);
     _controller.dispose();
     super.dispose();
   }
@@ -183,9 +189,13 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
                   icon: const Icon(Icons.replay_10_rounded, color: Colors.white, size: 32),
                 ),
                 IconButton(
-                  onPressed: () => setState(() {
-                    _controller.value.isPlaying ? _controller.pause() : _controller.play();
-                  }),
+                  onPressed: () {
+                    if (_controller.value.isPlaying) {
+                      _controller.pause();
+                    } else {
+                      _controller.play();
+                    }
+                  },
                   icon: Icon(_controller.value.isPlaying
                     ? Icons.pause_circle_filled_rounded
                     : Icons.play_circle_fill_rounded,

@@ -28,7 +28,7 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
   bool _resumeAttempted = false;
   int _searchGeneration = 0;
 
-  static const _genres = ['Mystery', 'Adventure', 'Classics', 'Mythology', 'Poetry'];
+  static const _genres = ['Mystery', 'Detective', 'Adventure', 'Literature', 'Classics', 'Epics', 'Puranas', 'Vedic Texts', 'Religious Texts', 'Mythology', 'Poetry'];
   String get _query => _search.text.trim().isNotEmpty ? _search.text.trim() : _queryFor(_language, _genre);
 
   @override
@@ -113,8 +113,14 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
   String _queryFor(String language, String genre) {
     return switch (genre) {
       'Mystery' => language == 'en' ? 'Sherlock Holmes' : (language == 'bn' ? 'রহস্য OR গোয়েন্দা OR উপন্যাস' : 'रहस्य OR जासूसी OR कहानी'),
+      'Detective' => language == 'en' ? 'detective fiction Sherlock Holmes' : (language == 'bn' ? 'গোয়েন্দা সাহিত্য রহস্য' : 'जासूसी साहित्य रहस्य'),
       'Adventure' => language == 'en' ? 'adventure stories' : (language == 'bn' ? 'অভিযান গল্প' : 'साहसिक कथा'),
+      'Literature' => language == 'en' ? 'literature novels essays' : (language == 'bn' ? 'সাহিত্য উপন্যাস প্রবন্ধ' : 'साहित्य उपन्यास निबंध'),
       'Classics' => language == 'en' ? 'classic literature' : (language == 'bn' ? 'উপন্যাস সাহিত্য' : 'क्लासिक साहित्य'),
+      'Epics' => language == 'en' ? 'Mahabharata Ramayana epic' : (language == 'bn' ? 'মহাভারত রামায়ণ মহাকাব্য' : 'महाभारत रामायण महाकाव्य'),
+      'Puranas' => language == 'en' ? 'Puranas Bhagavata Purana' : (language == 'bn' ? 'পুরাণ ভাগবত পুরাণ' : 'पुराण भागवत पुराण'),
+      'Vedic Texts' => language == 'en' ? 'Vedas Upanishads' : (language == 'bn' ? 'বেদ উপনিষদ' : 'वेद उपनिषद'),
+      'Religious Texts' => language == 'en' ? 'religious scripture sacred texts' : (language == 'bn' ? 'ধর্মগ্রন্থ শাস্ত্র' : 'धार्मिक ग्रंथ शास्त्र'),
       'Mythology' => language == 'en' ? 'Mahabharata Ramayana' : (language == 'bn' ? 'মহাভারত OR রামায়ণ OR পুরাণ' : 'महाभारत OR रामायण OR पुराण'),
       _ => language == 'en' ? 'poetry' : (language == 'bn' ? 'কবিতা' : 'कविता'),
     };

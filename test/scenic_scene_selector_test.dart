@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:the_cube/background/scenic_scene_selector.dart';
+import 'package:mms/background/scenic_scene_selector.dart';
 
 void main() {
   const selector = ScenicSceneSelector();
 
   group('ScenicSceneSelector day periods', () {
-    test('maps all five local-time periods', () {
+    test('maps all six local-time periods including midnight', () {
+      expect(selector.dayPeriod(DateTime(2026, 1, 1, 0)), ScenicDayPeriod.midnight);
+      expect(selector.dayPeriod(DateTime(2026, 1, 1, 4, 59)), ScenicDayPeriod.midnight);
       expect(selector.dayPeriod(DateTime(2026, 1, 1, 7)), ScenicDayPeriod.morning);
       expect(selector.dayPeriod(DateTime(2026, 1, 1, 11)), ScenicDayPeriod.noon);
       expect(selector.dayPeriod(DateTime(2026, 1, 1, 15)), ScenicDayPeriod.afternoon);

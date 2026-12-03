@@ -3393,3 +3393,26 @@ This section records the latest actual user/assistant exchange in a conversation
 - **SOURCE IMPLEMENTED / COMMITTED:** the current foreground Hey Joy speech recognizer can route the explicit local-video commands into the MMS-native local video library.
 - **NOT IMPLEMENTED:** no offline always-on wake engine, microphone foreground service or locked-screen voice control was added.
 - **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, build, CI or device verification was run.
+
+
+---
+
+## Section 101 — Persist Night Radio sleep-timer deadline across MediaSessionService recreation (2026-12-03)
+
+### Source review and change
+- Continued the eBook/Night Radio integration. Inspected the current `MmsPlaybackService.kt` timer scheduler and service lifecycle.
+- The timer used only an in-memory `Handler.postDelayed` task and `SystemClock.elapsedRealtime()`. `onDestroy` cancelled that task and cleared the deadline, so a service/process recreation could lose the user's selected listening timer even though the playback queue itself had a native checkpoint.
+- Added a private SharedPreferences wall-clock deadline (`sleep_timer_deadline_epoch_ms`) when a valid 15–120 minute timer is scheduled.
+- On service creation, after the playback checkpoint restore call, the service reads the saved deadline. If it remains in the future and a restored queue exists, it rebuilds the in-memory elapsed-realtime deadline and schedules the remaining duration. If already expired, it pauses active/standby players and clears the saved deadline. If no queue exists, the stale deadline is cleared.
+- Timer expiry and explicit cancellation clear the persisted deadline. Service destruction now removes the in-memory Handler callback but deliberately preserves the wall-clock deadline for a later service recreation.
+- Changed path: `android/app/src/main/kotlin/com/mms/mms/MmsPlaybackService.kt`.
+- Source commit: `c85e620f0184a142b7ebb259ec7a634ad7bb32cd`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** the Night Radio timer now has a persistence/restore path across MediaSessionService recreation, alongside the existing native playback queue checkpoint.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle build, APK/AAB build, CI or device test was run.
+- This does not prove exact behavior during Android force-stop, OEM process management, reboot, wall-clock changes or deep Doze. The timer restore path must be validated on supported devices during the authorized final verification phase.
+- The explicit “code run korba na” restriction remains active.
+
+### Next action
+- Continue source-only work across the seven workstreams, and keep process-recreation timer persistence distinct from verified lock-screen/device behavior.

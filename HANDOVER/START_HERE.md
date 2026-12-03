@@ -378,3 +378,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Added a `VideoPlayerController` listener so the local video play/pause icon tracks asynchronous controller state; the listener is removed on disposal.
 - Source commit: `cf93803838f243ed5496fc7a99111625bc2507c6`. Full detail: master Section 102.
 - Source-only; no playback tests/build/device verification.
+
+
+## Latest coding progress — shared playback timer contract (2026-12-03)
+- Continued after user said “Next”.
+- Updated `lib/audio/mms_playback_bridge.dart`: shared Dart playback bridge now rejects durations below 15 minutes and above 120 minutes, matching the eBook reader UI and native service contract.
+- No tests, scripts, formatter, analyzer, builds, APK or CI run; source-only due to the active “code run korba na” instruction.
+- Full detail in master Section 89. Continue through remaining workstreams; no full-completion or device-verification claim.

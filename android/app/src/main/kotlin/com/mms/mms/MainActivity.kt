@@ -419,8 +419,7 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                         "stopOverlay" -> {
-                            startService(Intent(this, MmsAssistiveTouchService::class.java)
-                                .setAction(MmsAssistiveTouchService.ACTION_STOP))
+                            stopService(Intent(this, MmsAssistiveTouchService::class.java))
                             result.success(true)
                         }
                         "getLaunchableApps" -> {

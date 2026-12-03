@@ -69,6 +69,7 @@ class _QuickBubbleSettingsScreenState extends State<QuickBubbleSettingsScreen>
       if (_enabled && _hasPermission) {
         await _assistiveChannel.invokeMethod<bool>('startOverlay');
       } else if (_enabled && !_hasPermission) {
+        await _assistiveChannel.invokeMethod<bool>('stopOverlay');
         _enabled = false;
         await prefs.setBool('mms_assistive_overlay_enabled', false);
       }

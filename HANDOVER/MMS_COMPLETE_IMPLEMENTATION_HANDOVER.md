@@ -3908,3 +3908,52 @@ Commits:
 - Discovery fan-out: `d6225bd467d6a03683fb465779b75113ee02af62`
 
 The GIF manifest is still empty, so the current global background is the animated daypart painter, not a licensed GIF/video scene. The screenshot does not establish that the wallpaper painter itself is frozen; it shows low-motion fallback imagery. No shader performance fix is claimed here. ANR root cause still requires Android logs / trace and device profiling. No formatter, analyzer, tests, Gradle build, APK build, CI run or device verification was performed.
+
+
+## Section 126 — MMS-only navigation bubble, separate media gateways and notification waveform keep-alive (2026-12-03)
+
+### User correction / intended behavior
+- The bubble is only for navigation inside MMS. It must not enumerate or launch other installed applications, must not appear over other apps, and must not require Android's "Display over other apps" or Accessibility permission.
+- The bubble stays above MMS routes while the app is open, so a user can switch from Now Playing to Equalizer, Visualizer, Offline Song, My Videos, Movies, eBook/Night Radio, Sound Environment or Hey Joy without stopping the Media3 background audio session.
+- The Android notification/media card is a separate surface. Its waveform is not the bubble and it is not a notification-based navigation menu.
+
+### Source changes
+- Added `MmsInternalNavigationBubble` as a Flutter overlay in `MaterialApp.builder`, above the Navigator. It is available across MMS screens after initial permission setup and navigates only to MMS routes.
+- Replaced the old native Assistive Touch settings page with a short explanation of the MMS-only bubble; it no longer requests overlay permission or lists third-party launcher apps.
+- Removed the legacy native assistive-touch MethodChannel handler, Android overlay/special-use foreground-service permissions, manifest service registration, and the unused `MmsAssistiveTouchService.kt` file.
+- Corrected Home routing:
+  - Offline Song now opens the Library's Songs tab (index 1), not Downloads (index 4).
+  - The fourth gateway is now Movie and opens All Site Hub in the in-app browser.
+  - My Videos remains a separate local-video library destination.
+  - The menu also has separate Movies / My Videos destinations.
+- Added an `initialSite` option to the site browser so the Movie gateway opens All Site Hub directly instead of first loading Crunchyroll.
+- Bound the root Home screen state to a stable key so the bubble can return to Home and open the Songs tab without stacking duplicate Home routes.
+- Kept the root Home playback EventChannel subscribed for the lifetime of the Home route. Android's existing Visualizer capture can therefore continue feeding the notification waveform after Now Playing is no longer the visible route, as long as the MMS Activity remains alive and audio is playing.
+- The existing notification provider renders a live waveform image and updates the notification's large icon/RemoteViews about once per second, with Previous / Play-Pause / Next actions. Android 13+ may choose its own system media-card layout; the updated large icon is the fallback when custom RemoteViews are not shown.
+
+### Changed paths
+- `lib/widgets/mms_internal_navigation_bubble.dart` (new)
+- `lib/app.dart`
+- `lib/screens/home_screen.dart`
+- `lib/screens/anime_browser_screen.dart`
+- `lib/screens/quick_bubble_settings_screen.dart`
+- `android/app/src/main/AndroidManifest.xml`
+- `android/app/src/main/kotlin/com/mms/mms/MainActivity.kt`
+- Deleted `android/app/src/main/kotlin/com/mms/mms/MmsAssistiveTouchService.kt`
+
+### Source commits
+- Bubble widget: `70e73a5ad0d374ae34df4031c1de25e5838a75e2`
+- App route / Home root key: `d39106861e83b8a4a584bf3342f8a1260f76f4bf`, `3b9d2f6abf887128f005193399e619558dcc5204`, `ea6cdef34048647520d4a5402f0301b9f4954d33`
+- Home gateway / library routing: `7275ac48bf79b4b01356065721ef47204429c722`, `6e00637a7b0a23122e7de6bc930f384976f1ad92`, `af99109cdb4382a38547ec8fb63a72cf6d81157d`, `7f5cdfb7d1f25e9c39a2997986b6d153813fe900`
+- All Site Hub initial destination: `8fbffba7920a7d300450d029606e56ab156fed63`
+- Bubble help screen: `51109c2f4c92aa5daee116b8cf0d197423f24e46`
+- Android external-overlay removal: `c5bb2fe1b67569203914f0d7c90c9b750948564c`, `9c663eb560e2ed836b50dd32d89794e4dd4a5a6a`, `15cf277f2391db5598d6ae9261c5cbdd82610f1e`
+
+### Verification and limits
+- Re-fetched the latest source files and confirmed the root bubble is present, the Home key is bound, Offline Song selects Songs, Movie and My Videos are distinct, All Site Hub can be selected as the initial browser site, and the manifest/MainActivity no longer contain the external-app overlay path.
+- No Dart format/analyze, Flutter tests, Kotlin compile, Gradle build, APK build, CI or device test was run for these changes. The user will perform device verification.
+- Notification waveform is confirmed at source level, not on the user's Android skin. Android may render its own media card instead of custom RemoteViews. Waveform capture depends on playback running and the app Activity remaining alive; killing the process can stop Activity-owned capture.
+- The scenic GIF manifest remains empty. The background still uses its procedural daypart/weather painter rather than the requested licensed GIF collection; this change does not claim that the wallpaper asset requirement is complete.
+- The earlier Flutter assertion `_dependents.isEmpty` has not yet been isolated from a full stack trace or device reproduction, so it is not marked fixed.
+
+**Status: SOURCE CHANGES COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.**

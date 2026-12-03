@@ -363,7 +363,8 @@ class MmsPlaybackService : MediaSessionService() {
                     handler.post {
                         val current = activePlayer ?: return@post
                         if (current.mediaItemCount > 0 &&
-                            current.currentMediaItemIndex < current.mediaItemCount - 1) {
+                            current.nextMediaItemIndex != C.INDEX_UNSET &&
+                            current.nextMediaItemIndex != current.currentMediaItemIndex) {
                             current.seekToNextMediaItem()
                             current.prepare()
                             current.play()

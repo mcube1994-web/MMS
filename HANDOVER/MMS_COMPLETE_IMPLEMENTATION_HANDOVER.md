@@ -3212,3 +3212,41 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue the remaining coding-only work across all seven workstreams. Re-check current branch source whenever prior handover notes conflict with observed files.
+
+
+---
+
+## Section 93 — Add a permission-gated local video library and in-app player path (2026-12-03)
+
+### Source review and scope
+- Continued the seven-workstream coding task, including video player integration. Inspected the current Android MediaStore library channel, runtime permission flow, manifest, Home menu and the existing `video_player` dependency.
+- No local-video MediaStore scan or MMS-native local video screen existed in the inspected source. The Movie gateway still points to the third-party All Site Hub WebView; this new feature is a separate local-video library and does not claim to import protected third-party streams.
+
+### Source implementation
+1. Android permission and MediaStore scan:
+   - Added `READ_MEDIA_VIDEO` to `android/app/src/main/AndroidManifest.xml`.
+   - Added the `requestVideo` runtime-permission method on `com.mms/permissions`, using Android's `READ_MEDIA_VIDEO` on API 33+ and the existing scoped legacy external-storage permission on older Android.
+   - Added a separate pending permission callback and request code for local video scanning.
+   - Added `scanLocalVideos` to `com.mms/library`; it checks permission and queries Android `MediaStore.Video` for content URI, display name, duration, file size and modification time. It does not request all-files access or copy media.
+   - Android source commits: `427cc89299b614466c6d9cd6847a9edeb320a1dd` (scan/permission flow), `e427889c9a2a4601725f205a7841777f49c1c705` (manifest permission).
+2. Flutter bridge:
+   - Added `lib/audio/mms_video_library_bridge.dart` with typed `MmsVideoTrack` metadata and a permission-gated MediaStore scan call.
+   - Commit: `d5c0bad57b45b3b2490436a7a5ea2c047d09be44`.
+   - Added `requestVideoAccess` to `lib/audio/mms_permissions_bridge.dart`; commit `4541bf12ee0cfee8d46c0deb9ea1ea19361109e0`.
+3. First-launch onboarding:
+   - Added a separate “Video library” permission step to `lib/screens/permission_setup_screen.dart`; existing music/audio access remains a separate step. The flow remains optional and denial does not trap onboarding.
+   - Commit: `6559244f27780e0133722e18e34846406043a6f1`.
+4. In-app player and navigation:
+   - Added `lib/screens/mms_video_library_screen.dart`: local MediaStore video list, duration/file-size display, refresh/error/empty states, and an in-app `video_player` screen with seek bar, play/pause and ±10-second seek controls. Playback uses the device's content URI; no external player handoff or protected-stream extraction is involved.
+   - Commit: `650370936c07b19faa4e96fcf46338a9de603f3e`.
+   - Added a “Local Videos” entry in the Home side menu at `lib/screens/home_screen.dart`; commit `7dacfc9b9bf10625ccbef0cd73bb150c511d637c`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** source path for permission-gated local video discovery, in-app playback UI and Home-menu access is present.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no Flutter execution, formatter, analyzer, tests, Gradle build, APK/AAB build, CI or device run was performed. In particular, the selected `video_player` content-URI API and MediaStore permission behavior have not been compile/runtime-verified.
+- This does not implement an internal player for All Site Hub or other third-party protected streams. Those remain subject to provider/site authorization and playback protections. No stream extraction, DRM bypass or unauthorized download was added.
+- Android 14 partial visual-media permission behavior, playback codec support, orientation/PiP, lifecycle/resource handling and device-specific playback still require authorized final verification.
+- The explicit “code run korba na” restriction remains active.
+
+### Next action
+- Continue source-only work across all seven workstreams. Reconcile remaining video player acceptance criteria, then address the unimplemented licensed GIF asset library, offline Hey Joy wake engine/foreground service and remaining eBook/music/visualizer/app-wide gaps.

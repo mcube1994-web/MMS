@@ -267,3 +267,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Reopening the same narration now prefers the native-restored queue over stale reader-screen progress.
 - Commits: `91101cd`, `542e0ed`, `6849f7d`, `5979a69`, `82e5d6b`, `41c11fa`, `3f9c445`, `ebb6c58`.
 - Source-only, not tested or device-verified. Checkpointing is best-effort (up to roughly five seconds of progress may be lost on abrupt process/power loss). Sleep-timer deep-sleep/process-death behavior is separate and remains unresolved.
+
+
+## Latest scope correction (2026-12-03)
+- User explicitly confirms all **seven** workstreams are in scope, **including eBooks**. Do not omit books from plans or progress summaries.
+- Current coding-only priority: video player; global live wallpaper; Hey Joy; online music; eBook catalogue/reader/narration; visualizer/EQ; app-wide integration (permissions, Quick Bubble, notification controls/wave, lock-screen/media session and lifecycle).
+- User requests a 20-minute completion target. This is an aspiration, not a promise; do not claim completion without actual source evidence and disclose any remaining dependencies honestly.
+- “Code run korba na” remains active: source edits/docs only; no app execution, scripts, formatter, analyzer, tests, builds, APK or CI until explicit authorization.
+- Full exact user wording and scope decision are recorded in Section 86 of the canonical master.

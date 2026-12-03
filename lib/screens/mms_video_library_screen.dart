@@ -317,10 +317,13 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
                           tooltip:'Picture controls',
                           onPressed:_showPictureControls,
                           icon:const Icon(Icons.tune_rounded,color:Colors.white)),
-                        IconButton(
-                          tooltip:_enhance?'Turn enhancement off':'Enhance picture',
+                        TextButton.icon(
                           onPressed:_toggleEnhance,
-                          icon:Icon(Icons.auto_awesome_rounded,color:_enhance?const Color(0xFF9FEAFF):Colors.white)),
+                          icon:Icon(Icons.auto_awesome_rounded,color:_enhance?const Color(0xFF9FEAFF):Colors.white,size:17),
+                          label:Text(_enhance?'ENHANCE ON':'AI ENHANCE',
+                            style:TextStyle(color:_enhance?const Color(0xFF9FEAFF):Colors.white,fontSize:10,fontWeight:FontWeight.w900)),
+                          style:TextButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:8)),
+                        ),
                         IconButton(
                           tooltip:_crop?'Fit original frame':'Fill screen (crop edges)',
                           onPressed:()=>setState(()=>_crop=!_crop),

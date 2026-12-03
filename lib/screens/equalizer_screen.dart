@@ -144,7 +144,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
     try { await _player.setVolume(next); } catch (_) {}
   }
   @override
-  void dispose(){_subscription?.cancel();_outputSubscription?.cancel();unawaited(_bridge.release());_meterClock.dispose();super.dispose();}
+  void dispose(){_subscription?.cancel();_outputSubscription?.cancel();_meterClock.dispose();super.dispose();}
 
   @override
   Widget build(BuildContext context)=>Scaffold(

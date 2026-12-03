@@ -3826,6 +3826,7 @@ This is an additive source-code update to Section 114. All other MMS requirement
 - Found that Android MainActivity.onDestroy() released the Equalizer, BassBoost, Virtualizer and LoudnessEnhancer objects even though MmsPlaybackService / MediaSession can continue audio playback independently.
 - Moved ownership of those Android audio-effect instances into MmsPlaybackService, alongside the ExoPlayer audio session. Flutter method channels still expose the same public method names, but now delegate initialize, profile, band, enable and release operations to the playback service.
 - The service releases the effects when the playback service itself is destroyed, rather than whenever the Flutter Activity is destroyed or recreated.
+- Removed the Equalizer screen's route-dispose release call as well, so leaving the EQ screen does not immediately discard the user's active hardware EQ curve. The user can disable EQ from its control; the playback service releases the native effect when the playback service itself is destroyed.
 - Kept the ten UI EQ controls mapped to the device actual hardware band-centre frequencies. Sound Environment still reports which Android effects have control; unavailable device effects are not represented as active.
 - Changed paths:
   - android/app/src/main/kotlin/com/mms/mms/MainActivity.kt

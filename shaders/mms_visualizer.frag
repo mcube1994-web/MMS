@@ -43,14 +43,15 @@ void main(){
  float r=length(p), a=atan(p.y,p.x);
  vec3 c=vec3(.008,.012,.035);
  float n=noise(p*8.+t*.2);
- if(uWorld<.5){ // Galaxy Universe
+ if(uWorld<.5){ // MMS Galaxy Universe — layered deep-zoom starfield + procedural planets
+   float zoomDepth=log2(max(1.0,uZoom));
    float arms=4.0+floor(m*3.0);
    float spiral=a*arms+log(r+.035)*(5.5+b*3.5)-t*.34;
    float dustLane=fbm(vec2(a*2.6+log(r+.04)*3.0,t*.025+r*5.0));
    float nebula=fbm(p*3.1+vec2(t*.035,-t*.02));
    float armCloud=pow(max(0.0,.5+.5*sin(spiral+nebula*3.0)),5.0);
    float core=exp(-r*9.0);
-   float stars=starLayer(uv+vec2(t*.0007,0.0),vec2(410.0,740.0).x);
+   float stars=starLayer(uv+vec2(t*.0007,0.0),410.0);
    float fineStars=starLayer(uv.yx+vec2(0.13,-t*.0004),610.0);
    c=vec3(.003,.006,.025);
    c+=mix(vec3(.08,.015,.23),vec3(.26,.09,.58),nebula)*armCloud*(.55+dustLane*.55);
@@ -58,6 +59,44 @@ void main(){
    c+=vec3(1.0,.48,.2)*core*(.45+b*.8);
    c+=vec3(.25,.62,1.0)*(stars+fineStars*.65)*(.55+h);
    c+=vec3(.8,.55,1.0)*exp(-abs(r-.31-sin(a*5.0+t*.12)*.018)*55.0)*.12;
+
+   // A moving miniature planetary system becomes visible as the viewer dives
+   // through successive galaxy layers. The surface uses a lit sphere mask,
+   // procedural continents, cloud bands, polar glow and a thin atmospheric rim.
+   float reveal=smoothstep(.45,2.25,zoomDepth);
+   vec2 planetCenter=vec2(.16*sin(t*.19),.10*cos(t*.16));
+   vec2 planetP=(uv-.5)*vec2(uSize.x/uSize.y,1.0)-planetCenter;
+   float planetRadius=mix(.015,.34,smoothstep(.25,2.8,zoomDepth));
+   float planetDist=length(planetP);
+   float sphereMask=1.0-smoothstep(planetRadius-.004,planetRadius+.004,planetDist);
+   vec2 sphereXY=planetP/max(planetRadius,.001);
+   float sphereZ=sqrt(max(0.0,1.0-dot(sphereXY,sphereXY)));
+   vec3 normal=normalize(vec3(sphereXY,sphereZ));
+   vec3 lightDir=normalize(vec3(-.48,.42,.78));
+   float lighting=max(0.0,dot(normal,lightDir));
+   float surfaceNoise=fbm(sphereXY*5.0+vec2(t*.025,-t*.018));
+   float continents=smoothstep(.47,.66,fbm(sphereXY*7.0+vec2(surfaceNoise*1.8,t*.012)));
+   vec3 ocean=mix(vec3(.018,.09,.28),vec3(.035,.36,.55),surfaceNoise);
+   vec3 land=mix(vec3(.08,.24,.19),vec3(.48,.58,.32),surfaceNoise);
+   vec3 planetColor=mix(ocean,land,continents);
+   float clouds=fbm(sphereXY*13.0+vec2(t*.07,-t*.035));
+   planetColor=mix(planetColor,vec3(.72,.84,.96),smoothstep(.62,.79,clouds)*.48);
+   planetColor*=.18+lighting*.95;
+   float atmosphere=exp(-abs(planetDist-planetRadius)*85.0);
+   float terminator=exp(-abs(dot(normal,lightDir)) * 18.0);
+   c=mix(c,planetColor,sphereMask*reveal);
+   c+=vec3(.18,.55,1.0)*atmosphere*reveal*(.22+h*.22);
+   c+=vec3(.12,.3,.8)*terminator*sphereMask*reveal*.16;
+
+   // A companion moon/planet drifts across the near field at deeper zoom.
+   float moonReveal=smoothstep(1.4,3.0,zoomDepth);
+   vec2 moonCenter=vec2(.34*cos(t*.12),-.28+.045*sin(t*.23));
+   float moonRadius=.045+smoothstep(1.8,3.2,zoomDepth)*.035;
+   float moonDist=length((uv-.5)*vec2(uSize.x/uSize.y,1.0)-moonCenter);
+   float moonMask=1.0-smoothstep(moonRadius-.003,moonRadius+.003,moonDist);
+   float moonShade=.25+.75*max(0.0, dot(normalize(vec3((uv-.5)*vec2(uSize.x/uSize.y,1.0)-moonCenter,moonRadius*.65)),lightDir));
+   c=mix(c,vec3(.42,.32,.62)*moonShade,moonMask*moonReveal);
+   c+=vec3(.65,.45,1.0)*exp(-abs(moonDist-moonRadius)*100.0)*moonReveal*.28;
  }else if(uWorld<1.5){ // Cosmic Collision
    vec2 c1=vec2(sin(t*.72)*.22,cos(t*.4)*.055);
    vec2 c2=-c1;

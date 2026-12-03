@@ -30,21 +30,39 @@ const violet = Color(0xFF8B6CFA);
 const pink = Color(0xFFF28CCF);
 const glass = Color(0x36FFFFFF);
 
+final GlobalKey<HomeScreenState> mmsHomeScreenKey = GlobalKey<HomeScreenState>();
+
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.initialTab = 0});
+  const HomeScreen({super.key, this.initialTab = 0, this.initialLibraryTab = 1});
   final int initialTab;
+  final int initialLibraryTab;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class HomeScreenState extends State<HomeScreen> {
   late int tab;
+  late int libraryInitialTab;
+
   @override
   void initState() {
     super.initState();
     tab = widget.initialTab.clamp(0, 2).toInt();
+    libraryInitialTab = widget.initialLibraryTab.clamp(0, 4).toInt();
   }
-  int libraryInitialTab = 1;
+
+  void openHomeTab(int index) {
+    if (!mounted) return;
+    setState(() => tab = index.clamp(0, 2).toInt());
+  }
+
+  void openLibrary(int initialTab) {
+    if (!mounted) return;
+    setState(() {
+      libraryInitialTab = initialTab.clamp(0, 4).toInt();
+      tab = 2;
+    });
+  }
   final search = TextEditingController();
 
   @override
@@ -175,7 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
               title: 'Offline Song',
               subtitle: 'Music on your phone',
               accent: const Color(0xFFE7B6FF),
-              onTap: () => setState(() { libraryInitialTab = 4; tab = 2; }),
+              onTap: () => openLibrary(1),
             ),
             _MmsGatewayCard(
               icon: Icons.auto_stories_rounded,
@@ -187,11 +205,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             _MmsGatewayCard(
               icon: Icons.movie_creation_outlined,
-              title: 'My Videos',
-              subtitle: 'Play videos on this phone',
+              title: 'Movie',
+              subtitle: 'Browse movies and supported sites',
               accent: const Color(0xFF9FE4D2),
               onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-                builder: (_) => const MmsVideoLibraryScreen())),
+                builder: (_) => const AnimeBrowserScreen(initialSite: 'All Site Hub'))),
             ),
           ],
         ),
@@ -216,6 +234,12 @@ class _HomeScreenState extends State<HomeScreen> {
           subtitle: 'In-app floating shortcuts',
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(
             builder: (_) => const QuickBubbleSettingsScreen()))),
+        _ExploreLink(
+          icon: Icons.video_library_rounded,
+          title: 'My Videos',
+          subtitle: 'Play videos stored on this phone',
+          onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => const MmsVideoLibraryScreen()))),
         _ExploreLink(
           icon: Icons.wallpaper_rounded,
           title: 'Live Wallpaper',
@@ -336,15 +360,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   Navigator.push(context, MaterialPageRoute<void>(
                     builder: (_) => const MmsSoundEnvironmentScreen()));
                 }),
-                _SheetRow(Icons.video_library_rounded, 'Local Videos', () {
-                  Navigator.pop(c);
-                  Navigator.push(context, MaterialPageRoute<void>(
-                    builder: (_) => const MmsVideoLibraryScreen()));
-                }),
                 _SheetRow(Icons.video_library_outlined, 'My Videos', () {
                   Navigator.pop(c);
                   Navigator.push(context, MaterialPageRoute<void>(
                     builder: (_) => const MmsVideoLibraryScreen()));
+                }),
+                _SheetRow(Icons.movie_creation_outlined, 'Movies · All Site Hub', () {
+                  Navigator.pop(c);
+                  Navigator.push(context, MaterialPageRoute<void>(
+                    builder: (_) => const AnimeBrowserScreen(initialSite: 'All Site Hub')));
                 }),
                 _SheetRow(Icons.play_circle_outline_rounded, 'Anime', () {
                   Navigator.pop(c);

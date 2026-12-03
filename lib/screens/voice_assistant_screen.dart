@@ -24,6 +24,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
   final MmsPlaybackBridge _player = MmsPlaybackBridge();
   bool _available = false;
   bool _listening = false;
+  bool _wakeMode = false;
   String _heard = '';
   String _message = 'Tap the microphone, say “Hey Joy”, then give a command. Direct push-to-talk also works.';
   List<stt.LocaleName> _locales = const [];
@@ -63,37 +64,55 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
   }
 
   Future<void> _toggleListening() async {
-    // Do not initialize speech recognition (or trigger a microphone permission
-    // prompt) merely because the assistant screen was opened. The first
-    // explicit microphone tap is the user's opt-in action.
+    // The microphone is activated only after an explicit user tap.
     if (!_available) {
       await _initialize();
       if (!_available || !mounted) return;
     }
-    if (_listening) {
+    if (_listening || _wakeMode) {
+      _wakeMode = false;
       await _speech.stop();
       if (mounted) setState(() => _listening = false);
       return;
     }
+    _wakeMode = true;
+    await _listenWakeCycle();
+  }
+
+  Future<void> _listenWakeCycle() async {
+    if (!mounted || !_wakeMode || ModalRoute.of(context)?.isCurrent != true) return;
     setState(() {
       _heard = '';
-      _message = 'Listening…';
+      _message = 'Listening for “Hey Joy”…';
       _listening = true;
     });
-    await _speech.listen(
-      listenFor: const Duration(seconds: 12),
-      pauseFor: const Duration(seconds: 3),
-      localeId: _localeId,
-      onResult: (result) {
-        if (!mounted) return;
-        setState(() => _heard = result.recognizedWords);
-        if (result.finalResult) {
-          setState(() => _listening = false);
-          _speech.stop();
-          _handleFinalSpeech(result.recognizedWords);
-        }
-      },
-    );
+    try {
+      await _speech.listen(
+        listenFor: const Duration(seconds: 25),
+        pauseFor: const Duration(seconds: 3),
+        localeId: _localeId,
+        onResult: (result) {
+          if (!mounted) return;
+          setState(() => _heard = result.recognizedWords);
+          if (result.finalResult) {
+            setState(() => _listening = false);
+            _speech.stop();
+            _handleFinalSpeech(result.recognizedWords).whenComplete(() async {
+              await Future<void>.delayed(const Duration(milliseconds: 450));
+              if (mounted && _wakeMode && ModalRoute.of(context)?.isCurrent == true) {
+                await _listenWakeCycle();
+              }
+            });
+          }
+        },
+      );
+    } catch (_) {
+      if (mounted) setState(() {
+        _listening = false;
+        _message = 'Voice recognition stopped. Tap the microphone to try again.';
+      });
+      _wakeMode = false;
+    }
   }
 
   Future<void> _handleFinalSpeech(String raw) async {
@@ -112,24 +131,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
       if (command.isNotEmpty) {
         await _runCommand(command);
       } else {
-        await Future<void>.delayed(const Duration(milliseconds: 250));
-        if (mounted && _available) {
-          setState(() { _heard = ''; _message = 'Yes bro. I’m listening for your command.'; _listening = true; });
-          await _speech.listen(
-            listenFor: const Duration(seconds: 12),
-            pauseFor: const Duration(seconds: 3),
-            localeId: _localeId,
-            onResult: (result) {
-              if (!mounted) return;
-              setState(() => _heard = result.recognizedWords);
-              if (result.finalResult) {
-                setState(() => _listening = false);
-                _speech.stop();
-                _runCommand(result.recognizedWords);
-              }
-            },
-          );
-        }
+        if (mounted) setState(() => _message = 'Yes bro. I’m listening for your command.');
       }
       return;
     }
@@ -228,6 +230,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
 
   @override
   void dispose() {
+    _wakeMode = false;
     _speech.stop();
     _tts.stop();
     super.dispose();
@@ -280,7 +283,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(_listening ? 'LISTENING · TAP TO STOP' : 'TAP TO SPEAK',
+            Text(_listening ? 'HEY JOY IS LISTENING · TAP TO STOP' : 'TAP TO ACTIVATE HEY JOY',
               style: const TextStyle(color: Color(0xFF9FEAFF), fontSize: 10,
                 letterSpacing: 1.4, fontWeight: FontWeight.w900)),
             if (_locales.isNotEmpty) ...[

@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:the_cube/widgets/video_live_background.dart';
-import 'package:the_cube/background/scenic_scene_selector.dart';
+import 'package:mms/widgets/video_live_background.dart';
+import 'package:mms/background/scenic_scene_selector.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

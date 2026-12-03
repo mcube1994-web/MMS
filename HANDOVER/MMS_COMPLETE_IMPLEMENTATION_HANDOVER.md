@@ -3335,3 +3335,28 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only work across the remaining requirements and keep all navigation routes synchronized.
+
+
+---
+
+## Section 98 — Support Android 14 partial/selected video library access (2026-12-03)
+
+### Source review and change
+- Continued hardening the new local video library against Android-version-specific media permissions.
+- The initial Section 93 implementation requested `READ_MEDIA_VIDEO` on Android 13+ only. On Android 14+, users may grant selected visual-media access via `READ_MEDIA_VISUAL_USER_SELECTED` instead of broad video access; the initial implementation would have treated that valid selected-media grant as denial.
+- Added `READ_MEDIA_VISUAL_USER_SELECTED` to the manifest.
+- Added a dedicated `requestVideoRuntimePermission` path: Android 14+ requests both `READ_MEDIA_VIDEO` and `READ_MEDIA_VISUAL_USER_SELECTED`; Android 13 requests `READ_MEDIA_VIDEO`; older versions use the existing scoped `READ_EXTERNAL_STORAGE` permission.
+- The scan permission check now accepts either full video permission or selected-visual-media permission on Android 14+, and the permission callback treats any granted requested media permission as a usable grant.
+- Changed paths:
+  - `android/app/src/main/kotlin/com/mms/mms/MainActivity.kt`
+  - `android/app/src/main/AndroidManifest.xml`
+- Commits: `1351a6eeea7328ddb951f8aac525fd1522fecf38`, `ccd080f0b93cf3c4a0c34ac56cd0e56f41b10703`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** the permission path now recognizes Android 14 selected-video access rather than requiring full library permission.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build, CI or Android 14 device test was performed.
+- Selected-media picker behavior and subsequent MediaStore visibility still require real Android 14+ verification. Do not claim it is verified.
+- The active “code run korba na” restriction remains in force.
+
+### Next action
+- Continue source-only coding across the seven workstreams; retain OS-version-specific permission honesty and complete final verification only after the user authorizes execution.

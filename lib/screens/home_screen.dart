@@ -22,6 +22,7 @@ import 'quick_bubble_settings_screen.dart';
 import 'voice_assistant_screen.dart';
 import 'permission_setup_screen.dart';
 import 'playlist_detail_screen.dart';
+import 'mms_video_library_screen.dart';
 
 const ink = Color(0xFFF9F8FF);
 const muted = Color(0xFFDCE0FF);
@@ -324,6 +325,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   Navigator.pop(c);
                   Navigator.push(context, MaterialPageRoute<void>(
                     builder: (_) => const MmsSoundEnvironmentScreen()));
+                }),
+                _SheetRow(Icons.video_library_rounded, 'Local Videos', () {
+                  Navigator.pop(c);
+                  Navigator.push(context, MaterialPageRoute<void>(
+                    builder: (_) => const MmsVideoLibraryScreen()));
                 }),
                 _SheetRow(Icons.movie_creation_outlined, 'Movies', () {
                   Navigator.pop(c);

@@ -3416,3 +3416,20 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only work across the seven workstreams, and keep process-recreation timer persistence distinct from verified lock-screen/device behavior.
+
+
+---
+
+## Section 102 — Keep local video play/pause controls synchronized with VideoPlayerController (2026-12-03)
+
+### Source review and change
+- Re-inspected the new local video player screen from Section 93.
+- The play/pause icon was rebuilt immediately on tap, but the parent screen did not subscribe to later `VideoPlayerController` state changes. The actual controller could transition asynchronously while the icon remained stale.
+- Added a controller listener that refreshes the control surface when player state changes, removed the listener during disposal, and changed the toggle to issue play/pause without assuming a synchronous state transition.
+- Changed path: `lib/screens/mms_video_library_screen.dart`.
+- Source commit: `cf93803838f243ed5496fc7a99111625bc2507c6`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** the player control surface now observes controller state changes and removes its listener on disposal.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no Flutter execution, formatter, analyzer, tests, Gradle build, APK/AAB build, CI or device playback test was run.
+- This is a UI state synchronization correction, not evidence of codec or device playback compatibility.

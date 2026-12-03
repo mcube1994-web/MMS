@@ -3837,3 +3837,13 @@ This is an additive source-code update to Section 114. All other MMS requirement
 - SOURCE IMPLEMENTED / COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.
 - This change addresses Activity-versus-Service ownership at source level. Persistence through actual Android process recreation, device DSP support, audible effect continuity, audio-session changes during crossfade and OEM-specific audio-effect control still require the user authorized final phone verification.
 - No Flutter/Dart analysis, formatter, tests, Kotlin compile, Gradle build, APK/AAB build or CI was run. The manual-only build workflow and user reserved verification policy remain in force.
+
+
+## Section 121 — Protect session-bound audio effects when crossfade sessions differ (2026-12-03)
+
+- Static audit of Section 120 found that the service attempted to assign one generated audio-session ID to both ExoPlayers, but if Android rejected that assignment for the standby player, the fallback could leave the players with different session IDs. finishCrossfade() would then promote the standby player and update currentAudioSessionId, while the existing Equalizer / Sound Environment effect instances remained attached to the original session.
+- Added a runtime compatibility check after player session setup. Crossfade ticking now stops when the two player audio-session IDs are not both valid and equal. This avoids switching playback to a session that would silently lose the currently attached session-based effects on devices where shared-session setup fails. Normal single-player playback remains available; crossfade is retained when the shared session is confirmed.
+- Changed path: android/app/src/main/kotlin/com/mms/mms/MmsPlaybackService.kt.
+- Source commit: 953c27834ed80f9ae20dba702953281a68d6e296.
+- Verification: fetched the updated source and confirmed the compatibility flag is initialized from both actual session IDs and checked before crossfade processing. No build, formatter, analyzer, test, CI or device run was performed.
+- Status: SOURCE IMPLEMENTED / COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED. Device-specific AudioTrack session behavior and audible EQ continuity remain for the user's final phone test.

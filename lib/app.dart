@@ -4,7 +4,7 @@ import 'screens/home_screen.dart';
 import 'theme/cube_theme.dart';
 
 class MmsApp extends StatelessWidget {
-  const TheCubeApp({super.key});
+  const MmsApp({super.key});
 
   @override
   Widget build(BuildContext context) {

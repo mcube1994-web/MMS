@@ -3547,3 +3547,29 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 - **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** the no-run instruction remains active. No formatter, analyzer, unit tests, build, CI, APK/AAB or device playback verification was run.
 - Remaining blockers: additional licensed/authorized providers and real playback verification; Fish Audio natural narration quality and persistent background resume verification; real-device visualizer/EQ verification; genuine offline wake-word model/engine/service; and actual licensed GIF files plus attribution records.
 
+
+
+---
+
+## Section 105 — Correct hardware EQ band mapping and harden visualizer loading (2026-12-03)
+
+### Source changes
+1. **Android equalizer mapping** — `android/app/src/main/kotlin/com/mms/mms/MainActivity.kt`
+   - Replaced index-spaced mapping with mapping based on each Android Equalizer band's reported centre frequency.
+   - The ten user controls (31 Hz through 16 kHz) are now mapped to the nearest actual hardware band in logarithmic frequency space, rather than assuming that Android hardware exposes ten equally spaced bands.
+   - Commit: `29e2c3f087c9df5a68c1be9618674bc6d5edf85e`.
+
+2. **EQ audio-session switching** — `lib/screens/equalizer_screen.dart`
+   - Added a generation guard so a delayed initialization response from an old audio session cannot overwrite a newer session's EQ state.
+   - Clarified the UI label as a ten-control EQ and explains that hardware band count varies by phone.
+   - Commit: `8626922fd2527fbd329a056a5bed43785c9af10a`.
+
+3. **Visualizer shader load failure** — `lib/screens/visualizer_prototype_screen.dart`
+   - Added explicit shader-load error handling. A missing/failed shader now displays an error state instead of leaving the user on an indefinite loading spinner.
+   - Commit: `27cb889b3d1536f86d5b3bb1d6083988040d1c31`.
+
+### Status / qualification
+- **SOURCE CHANGES COMMITTED; NOT VERIFIED ON DEVICE.** No formatter, analyzer, tests, Flutter/Gradle build, APK/AAB, CI or device test was run.
+- The EQ mapping now uses device-reported centre frequencies, but the phone's DSP implementation, audible effect and actual band response remain unverified.
+- The visualizer still requires real playback/device validation; graceful shader-load error handling is not proof of shader compatibility.
+- Remaining scope includes genuine offline Hey Joy wake-word engine/service, licensed GIF asset acquisition, authorized broader music providers, natural multilingual narration quality/background resume, and end-to-end integration of all seven workstreams.

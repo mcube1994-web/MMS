@@ -50,6 +50,7 @@ class MainActivity : FlutterActivity() {
     private val playbackChannelName = "com.mms/playback"
     private val libraryChannelName = "com.mms/library"
     private var pendingLibraryResult: MethodChannel.Result? = null
+    private var pendingVideoLibraryResult: MethodChannel.Result? = null
     private val analyzer = AudioFeatureAnalyzer()
     private var audioOutputEvents: EventChannel.EventSink? = null
     private var audioDeviceCallback: AudioDeviceCallback? = null
@@ -105,6 +106,11 @@ class MainActivity : FlutterActivity() {
                         if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
                         else Manifest.permission.READ_EXTERNAL_STORAGE,
                         7410, result
+                    )
+                    "requestVideo" -> requestRuntimePermission(
+                        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO
+                        else Manifest.permission.READ_EXTERNAL_STORAGE,
+                        7413, result
                     )
                     "requestMicrophone" -> requestRuntimePermission(
                         Manifest.permission.RECORD_AUDIO, 7411, result
@@ -326,6 +332,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "scanLocalAudio" -> scanLocalAudio(result)
+                    "scanLocalVideos" -> scanLocalVideos(result)
                     "getArtworkBytes" -> {
                         try {
                             val uri = validatedArtworkUri(call.argument<String>("uri"))
@@ -509,6 +516,70 @@ class MainActivity : FlutterActivity() {
         completeAudioScan(result)
     }
 
+    private fun scanLocalVideos(result: MethodChannel.Result) {
+        val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO
+                         else Manifest.permission.READ_EXTERNAL_STORAGE
+        if (ActivityCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+            if (pendingVideoLibraryResult != null) {
+                result.error("PERMISSION_PENDING", "Video permission request is already active", null)
+                return
+            }
+            pendingVideoLibraryResult = result
+            ActivityCompat.requestPermissions(this, arrayOf(permission), 7403)
+            return
+        }
+        completeVideoScan(result)
+    }
+
+    private fun completeVideoScan(result: MethodChannel.Result) {
+        try {
+            result.success(queryLocalVideos())
+        } catch (_: SecurityException) {
+            result.error("VIDEO_ACCESS_REVOKED", "Video access changed. Grant video permission and try again.", null)
+        } catch (error: Exception) {
+            result.error("VIDEO_SCAN_FAILED", error.message ?: "Could not scan device videos", null)
+        }
+    }
+
+    private fun queryLocalVideos(): List<Map<String, Any>> {
+        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        val projection = arrayOf(
+            MediaStore.Video.Media._ID,
+            MediaStore.Video.Media.DISPLAY_NAME,
+            MediaStore.Video.Media.DURATION,
+            MediaStore.Video.Media.SIZE,
+            MediaStore.Video.Media.DATE_MODIFIED
+        )
+        val selection = "${MediaStore.Video.Media.DURATION} > 0"
+        val sortOrder = "${MediaStore.Video.Media.DATE_MODIFIED} DESC"
+        val videos = mutableListOf<Map<String, Any>>()
+        val cursor = contentResolver.query(collection, projection, selection, null, sortOrder)
+            ?: throw IllegalStateException("The media provider did not return a video cursor")
+        cursor.use {
+            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
+            val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
+            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
+            val modifiedCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED)
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idCol)
+                val duration = cursor.getLong(durationCol)
+                if (duration <= 0L) continue
+                videos.add(mapOf(
+                    "id" to id.toString(),
+                    "uri" to Uri.withAppendedPath(collection, id.toString()).toString(),
+                    "title" to (cursor.getString(nameCol) ?: "Untitled video"),
+                    "durationMs" to duration,
+                    "sizeBytes" to cursor.getLong(sizeCol),
+                    "dateModified" to cursor.getLong(modifiedCol)
+                ))
+            }
+        }
+        return videos
+    }
+
     private fun completeAudioScan(result: MethodChannel.Result) {
         try {
             result.success(queryLocalAudio())
@@ -521,7 +592,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode in setOf(7410, 7411, 7412)) {
+        if (requestCode in setOf(7410, 7411, 7412, 7413)) {
             val callback = pendingPermissionResults.remove(requestCode)
             val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
             val permission = permissions.firstOrNull()
@@ -537,6 +608,13 @@ class MainActivity : FlutterActivity() {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 callback?.let { completeAudioScan(it) }
             } else callback?.error("PERMISSION_DENIED", "Allow audio access to scan music stored on this device", null)
+        }
+        if (requestCode == 7403) {
+            val callback = pendingVideoLibraryResult
+            pendingVideoLibraryResult = null
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                callback?.let { completeVideoScan(it) }
+            } else callback?.error("PERMISSION_DENIED", "Allow video access to scan videos stored on this device", null)
         }
     }
 

@@ -1,9 +1,9 @@
 # MMS — Music, Movie & Story
 
-A premium Android entertainment app combining music, movies and narrated stories.
+A premium Android entertainment app combining music, movies and stories.
 
 ## Project status
-This is the new MMS repository. The original Cube Android repository remains unchanged and is the source for the migration.
+The initial Flutter/Dart and Kotlin source scaffold has now been copied into this repository from the separate `The-Cube-Android` reference repository. The original reference repository remains unchanged. This is a source migration step, **not** a claim that MMS is complete, buildable, tested or device-verified.
 
 ## Product principles
 - Premium cinematic glass UI and animated global wallpaper.
@@ -12,12 +12,16 @@ This is the new MMS repository. The original Cube Android repository remains unc
 - Zero fake buttons or fake functionality.
 - No API keys, signing keys, tokens or credentials in source control.
 
+## Scope
+The active delivery scope excludes eBook catalogue/acquisition, reader, narration, book-dependent Late Night Radio and eBook voice-download features, as recorded in `HANDOVER/USER_SCOPE_OVERRIDE_2026-12-02.md`.
+
+## Current engineering status
+- Flutter source and existing tests: migrated from the reference scaffold; not yet audited or validated as an integrated MMS app.
+- Android Gradle project, manifest, resource configuration and wrapper: still need to be established.
+- Hey Joy offline wake word, licensed GIF library, native internal video player, true 10-band DSP and remaining integrations: incomplete.
+- No tests, builds, CI or device verification have been run.
+
 ## Canonical specification
 - [Start here](HANDOVER/START_HERE.md)
 - [Complete implementation handover](HANDOVER/MMS_COMPLETE_IMPLEMENTATION_HANDOVER.md)
-
-## Migration status
-The full product requirements have been copied into this repository. Android source migration, dependency validation, builds, tests and device verification are still in progress and are not yet claimed complete.
-
-## Original source repository
-https://github.com/mcube1994-web/The-Cube-Android
+- [Latest source audit](HANDOVER/SOURCE_AUDIT_2026-12-03.md)

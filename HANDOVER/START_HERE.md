@@ -407,3 +407,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Next debug investigation: reproduce with a queue of at least two verified tracks (each >=2 minutes), repeat with crossfade Off, capture the exact stop time/player state and full Android logcat for Media3/ExoPlayer/MediaSession/source errors and service/process lifecycle.
 - Full investigation checklist and related source-change caveats: HANDOVER/MMS_COMPLETE_IMPLEMENTATION_HANDOVER.md, Section 131.
 - No fresh APK, tests or CI run by the assistant in this handover update; no APK hash/build run ID or device log is currently recorded.
+
+
+## Latest pass: visualizer and background playback — 2026-12-03
+- Exactly 15 distinct engines (5 reference-inspired + 10 MMS original); unique renderer branches.
+- Stickman Planet Party includes cigarette/ember/smoke and beer mug props.
+- Added Media3 wake mode; crossfade preload no longer pauses primary queue at item end. Playback diagnostics/task removal handling added.
+- TinyFish official Media3 review completed. Luma asset generation blocked by zero team balance/no active plan.
+- Not built, tested or phone-verified. See Section 133.

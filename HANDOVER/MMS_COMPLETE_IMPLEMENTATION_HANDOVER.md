@@ -4098,3 +4098,18 @@ The GIF manifest is still empty, so the current global background is the animate
 
 ### Status
 **SOURCE COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** Verify picker layout on the target phone, selection persistence after app restart, and that music continues uninterrupted while changing scenes.
+
+
+---
+
+## Section 133 — Fifteen independent visualizer engines + Rhythm Party scene and playback hardening (2026-12-03)
+
+- Exactly 15 unique engine families: first five reference-inspired; next ten are original MMS engines.
+- Replaced the old 19-family / 38-scene renderer with 15 independent shader branches and unique renderer indices 0–14. Geometry, motion and audio response differ per branch.
+- MMS Rhythm Party: stick figures dance on a planet stage. One figure has a cigarette with ember/smoke, another raises a beer mug. The scene is optional.
+- Playback: added Media3 local wake mode for both ExoPlayer instances; crossfade preload no longer sets the primary player to pause at item end. Normal playlist transitions remain authoritative if standby buffers or fails. Added player error logs and task-removal handling.
+- TinyFish review of official Media3 documentation completed: MediaSessionService owns Player/MediaSession, task removal can be customised, and Android 12+ foreground-service start restrictions apply.
+- Luma asset creation unavailable: connected team has zero credits and no active plan.
+- No build, test, Flutter analysis, shader compilation or phone verification was run. Playback shutdown remains unverified until a fresh debug APK passes >3-minute, multi-track, screen-off, lock-screen and Recents tests.
+
+**Status: SOURCE UPDATED / NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.**

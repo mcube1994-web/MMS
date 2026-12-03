@@ -272,6 +272,7 @@ class MmsPlaybackService : MediaSessionService() {
 
     private fun createPlayer(handleAudioFocus: Boolean): ExoPlayer =
         ExoPlayer.Builder(this)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
             .setAudioAttributes(AudioAttributes.DEFAULT, handleAudioFocus)
             .setHandleAudioBecomingNoisy(true)
             .build()
@@ -345,15 +346,17 @@ class MmsPlaybackService : MediaSessionService() {
                 if (player === activePlayer) {
                     failedPreloadIndex = C.INDEX_UNSET
                     cancelCrossfadeInternal()
-                    if (repeatMode == Player.REPEAT_MODE_ONE) stopTicker()
+                    if (repeatMode == Player.REPEAT_MODE_ONE) { activePlayer?.pauseAtEndOfMediaItems = false; stopTicker() }
                     else if (player.isPlaying && crossfadeDurationMs > 0L) startTicker()
                 }
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                Log.e("MmsPlaybackService", "Player error: index=${player.currentMediaItemIndex}, queue=${player.mediaItemCount}, state=${player.playbackState}, code=${error.errorCodeName}", error)
                 if (player === standbyPlayer && preloading) {
                     failedPreloadIndex = preloadingIndex
                     cancelCrossfadeInternal()
+                    activePlayer?.pauseAtEndOfMediaItems = false
                     stopTicker()
                 }
             }
@@ -367,6 +370,16 @@ class MmsPlaybackService : MediaSessionService() {
                 }
             }
         })
+    }
+
+    override fun onTaskRemoved(rootIntent: android.content.Intent?) {
+        val player = activePlayer
+        Log.i("MmsPlaybackService", "Task removed: playing=${player?.isPlaying}, ready=${player?.playWhenReady}, state=${player?.playbackState}")
+        if (player?.isPlaying == true || player?.playWhenReady == true) {
+            persistPlaybackCheckpoint()
+            return
+        }
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
@@ -397,6 +410,7 @@ class MmsPlaybackService : MediaSessionService() {
         }
         if (crossfadeDurationMs <= 0L || active.repeatMode == Player.REPEAT_MODE_ONE ||
             active.duration <= 0L || active.mediaItemCount < 2) {
+            active.pauseAtEndOfMediaItems = false;
             stopTicker()
             return
         }
@@ -447,7 +461,8 @@ class MmsPlaybackService : MediaSessionService() {
             standby.setAudioAttributes(AudioAttributes.DEFAULT, false)
             standby.volume = 0f
             standby.prepare()
-            active.pauseAtEndOfMediaItems = true
+            // Never let optional crossfade preload pause the authoritative queue player.
+            // Normal Media3 playlist transitions must remain available if standby buffers/fails.
             pausedAtItemEnd = false
             preloading = true
             preloadingIndex = nextIndex

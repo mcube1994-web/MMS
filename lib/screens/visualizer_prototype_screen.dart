@@ -323,7 +323,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
               _clock.repeat();
             }
           })),
-        const Text('15 ENGINES  ·  2 PRESETS EACH  ·  DRAG / PINCH',
+        const Text('15 DISTINCT ENGINES  ·  5 INSPIRED + 10 MMS ORIGINAL  ·  DRAG / PINCH',
           style: TextStyle(color: Color(0xFF8FEAFF), fontSize: 9, letterSpacing: 1.0)),
       ])),
     ])),

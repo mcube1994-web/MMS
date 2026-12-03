@@ -337,7 +337,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     final deadline = _sleepDeadline;
     if (deadline != null) {
       final remaining = deadline.difference(DateTime.now());
-      if (remaining.inMinutes >= 5) {
+      if (remaining.inMinutes >= 15) {
         try { await _playback.setSleepTimer(remaining); } catch (_) {}
       }
     }
@@ -406,7 +406,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     _sleep?.cancel();
     _sleepDeadline = minutes > 0 ? DateTime.now().add(Duration(minutes: minutes)) : null;
     if (mounted) setState(() => _sleepMinutes = minutes);
-    if (minutes >= 5) {
+    if (minutes >= 15) {
       try { await _playback.setSleepTimer(Duration(minutes: minutes)); } catch (_) {}
     } else {
       try { await _playback.cancelSleepTimer(); } catch (_) {}

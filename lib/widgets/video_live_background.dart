@@ -6,8 +6,7 @@ import '../background/scenic_scene_selector.dart';
 import '../background/scenic_gif_catalog.dart';
 import '../background/scenic_scene_store.dart';
 
-/// Offline-safe time-of-day ambience. Weather-selected licensed GIF assets
-/// can be layered into this widget when the asset catalogue is ready.
+/// Global animated weather/time wallpaper. Real GIFs render above an offline painter fallback.
 class VideoLiveBackground extends StatefulWidget {
   const VideoLiveBackground({
     super.key,
@@ -216,7 +215,8 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
     final generation = ++_gifPrecacheGeneration;
     unawaited(() async {
       try {
-        await precacheImage(AssetImage(path), context);
+        final provider = _gifImageProvider(path);
+        await precacheImage(provider, context);
         if (!mounted || !_foreground ||
             generation != _gifPrecacheGeneration) return;
         _precachedGifPath = path;
@@ -264,6 +264,34 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
     super.dispose();
   }
 
+  ImageProvider<Object> _gifImageProvider(String source) {
+    final uri = Uri.tryParse(source);
+    if (uri != null && uri.hasScheme && (uri.scheme == 'https' || uri.scheme == 'http')) {
+      return NetworkImage(source);
+    }
+    return AssetImage(source);
+  }
+
+  Widget _buildGifImage(String source, {Key? key}) {
+    final uri = Uri.tryParse(source);
+    if (uri != null && uri.hasScheme && (uri.scheme == 'https' || uri.scheme == 'http')) {
+      return Image.network(
+        source,
+        key: key,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      );
+    }
+    return Image.asset(
+      source,
+      key: key,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final gifPath = widget.gifCatalog.assetFor(
@@ -283,7 +311,7 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
             duration: const Duration(milliseconds: 900),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
-            child: Image.asset(
+            child: _buildGifImage(
               gifPath,
               key: ValueKey(gifPath),
               fit: BoxFit.cover,

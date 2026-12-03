@@ -3593,3 +3593,19 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 - **SOURCE IMPLEMENTED / COMMITTED; NOT TESTED OR BUILT.** No app execution, formatter, analyzer, tests, Flutter/Gradle build, APK/AAB, CI or device test was run.
 - Cancellation is cooperative between narration chunks; it does not abort the currently in-flight HTTP request. Natural Bengali/Hindi pronunciation, provider availability, narration quality and background resume still require real listening/device verification.
 - This is a reader workflow improvement, not completion of the eBook workstream or all seven project workstreams.
+
+
+---
+
+## Section 107 — Expand Hey Joy's eBook and Bengali navigation commands (2026-12-03)
+
+### Source change
+- Added direct voice routing for opening the eBook library, including English and Bengali phrases.
+- Added Bengali aliases for local video, movie, equalizer and sound-environment navigation.
+- Existing playback commands and the explicit push-to-talk privacy model are unchanged.
+- Changed path: `lib/screens/voice_assistant_screen.dart`.
+- Commit: `47f194768f134b38c0c4046ddead1e43190375a5`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED; NOT TESTED OR BUILT.** No speech-recognition session or device test was run.
+- This improves command routing only. It does not create an always-on or offline wake-word detector. Hey Joy still uses the device speech-recognition service while the user actively listens in the assistant screen.

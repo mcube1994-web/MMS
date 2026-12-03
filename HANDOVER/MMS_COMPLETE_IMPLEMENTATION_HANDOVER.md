@@ -4184,3 +4184,25 @@ The user now explicitly wants a hands-free assistant that can respond while the 
 ## Section 137 — Online full-track music is a required Juno dependency (2026-12-03)
 
 User explicitly confirms they have no Michael Jackson / Akon tracks stored locally and expects Juno to find and play them online. Do not treat local music as the primary or sole source. Implement online catalogue discovery and playback for artist/title voice requests, integrated with the existing MMS Media3 player and queue. Accept only sources that provide an authorized, actually playable full track in the user's region; reject short previews, metadata-only hits, dead links, inaccessible/DRM-blocked streams and unauthorized copies. Show the selected track/provider and handle network/source failures with a clear spoken response. Online discovery and streaming require internet; offline fallback is limited to local/downloaded files. Provider selection/licensing/territory and full-track playback must be validated before claiming this works. Status: requirement recorded; implementation and verification pending.
+
+
+## Section 138 — Multi-provider online search, filtering and cross-source deduplication (2026-12-03)
+
+### Explicit user clarification
+The online music feature must **not depend on YouTube alone**. Search across multiple available/approved online music catalogues/providers, collect candidate results first, then filter, rank and deduplicate before playback. The user explicitly rejects the same song being returned by ten websites and consequently played ten times.
+
+### Required behavior
+1. For an artist/title request (e.g. Michael Jackson or Akon), query all configured providers that are available and legally usable in the user's territory; do not assume every provider has every track.
+2. Normalize and aggregate provider results into one candidate set before starting playback. Do not start one stream per provider and do not play providers' duplicate copies concurrently.
+3. Identify the same recording across providers using strong identifiers when available (ISRC / canonical provider recording IDs), then normalized artist + title + version/remix/live metadata and duration as fallback. Preserve genuinely different versions (studio, live, remix, acoustic, clean/explicit) as separate tracks when the request or metadata indicates they differ.
+4. Filter out duplicates, metadata-only entries, short previews (respect existing 120-second minimum), dead/unreachable streams, DRM/authentication-blocked sources, territory-unavailable items and unauthorized copies. Verify a candidate is actually playable as a full track before it is eligible.
+5. For each unique recording, select one best playable provider/source using deterministic ranking (authorization/availability, full-track validity, audio quality where known, reliability, then metadata completeness). Keep alternate provider sources as fallback metadata, not extra queue entries.
+6. Build one deduplicated queue of unique recordings. Start only the selected first track; play subsequent unique tracks sequentially through the existing MMS Media3 player/MediaSession. Never start multiple tracks at once. Do not repeat the same recording because it appeared on multiple sites.
+7. If the user asks for one specific song, play one selected best source for that song, not ten copies. If the user asks for an artist, queue unique eligible songs, not duplicate provider copies. Respect the user's explicit queue order and repeat/shuffle settings.
+8. Display/provider attribution should identify the chosen source; if all providers fail validation, explain that no playable full-track result was found rather than presenting a false success.
+
+### Constraints and status
+- Internet is required for online discovery and streaming; offline fallback is limited to locally stored/downloaded tracks.
+- Only lawful, authorized sources may be integrated; no DRM/paywall/authentication circumvention, unauthorized scraping or unlicensed mirrors.
+- Provider coverage, API terms, regional availability, deduplication quality and actual full-track playback require implementation and device/network testing.
+- **Status: REQUIREMENT RECORDED; NOT IMPLEMENTED / NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** No app code, tests, build or CI were run.

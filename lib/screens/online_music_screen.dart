@@ -41,7 +41,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   bool _localLoading = false;
   String? _localError;
 
-  static const int _minimumTrackDurationMs = 120000;
+  static const int _minimumTrackDurationMs = 90000;
 
   static bool _meetsMinimumDuration(AggregatedTrack track) =>
       track.duration != null && track.duration!.inMilliseconds >= _minimumTrackDurationMs;
@@ -284,14 +284,26 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       final playable = _results
           .expand((provider) => provider.tracks)
           .where((item) => item.isPlayable && _meetsMinimumDuration(item))
-          .toList();
+          .fold<List<AggregatedTrack>>(<AggregatedTrack>[], (unique, item) {
+            String normalize(String value) => value.toLowerCase()
+                .replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+            final title = normalize(item.title);
+            final artist = normalize(item.artist);
+            final duration = item.duration?.inMilliseconds ?? 0;
+            final duplicate = unique.any((existing) =>
+                normalize(existing.title) == title &&
+                normalize(existing.artist) == artist &&
+                ((existing.duration?.inMilliseconds ?? 0) - duration).abs() <= 8000);
+            if (!duplicate) unique.add(item);
+            return unique;
+          });
       var index = playable.indexWhere((item) =>
           item.provider == track.provider && item.id == track.id);
       // Saved Favorites/History remain playable even after a new search replaces
       // the discovery results. Keep the selected saved track in the new queue.
       if (index < 0) {
         if (!track.isPlayable || !_meetsMinimumDuration(track)) {
-          throw StateError('Track duration is unknown or below two minutes.');
+          throw StateError('Track duration is unknown or below 90 seconds.');
         }
         playable.insert(0, track);
         index = 0;

@@ -61,6 +61,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
       final saved = prefs.getInt(_scenePreferenceKey);
       if (!mounted || saved == null || saved < 0 || saved >= mmsVisualizerScenes.length) return;
       setState(() => _world = saved);
+      mmsSelectedVisualizerWorld.value = saved;
     } catch (_) {
       // The default scene remains available if preferences cannot be read.
     }
@@ -69,6 +70,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
   Future<void> _selectScene(int index) async {
     if (index < 0 || index >= mmsVisualizerScenes.length) return;
     setState(() => _world = index);
+    mmsSelectedVisualizerWorld.value = index;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_scenePreferenceKey, index);

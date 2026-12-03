@@ -152,6 +152,29 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
     if (shouldOpen == true && mounted) await _openBook(book);
   }
 
+
+  Future<void> _deleteDownload(MmsEbook book) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove downloaded book?'),
+        content: Text('“${book.title}” will be removed from MMS storage.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.deleteDownload(book);
+      await _loadDownloads();
+      if (mounted) _message('Book removed from MMS downloads.');
+    } catch (error) {
+      if (mounted) _message('Could not remove this book: $error');
+    }
+  }
+
   Future<void> _openBook(MmsEbook book) async {
     MmsEbook saved = book;
     if (!book.isDownloaded) {
@@ -305,10 +328,17 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
                     subtitle: Text(book.author + ' · ' + book.source + '\n' + book.description,
                       maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white60, fontSize: 10, height: 1.4)),
-                    trailing: busy ? const SizedBox(width: 22, height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                      : Icon(book.isDownloaded || _tab == 'Downloads' ? Icons.menu_book : Icons.download_rounded,
-                        color: const Color(0xFFFFD69A)),
+                    trailing: busy
+                      ? const SizedBox(width: 22, height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : _tab == 'Downloads'
+                        ? IconButton(
+                            tooltip: 'Remove downloaded book',
+                            onPressed: () => _deleteDownload(book),
+                            icon: const Icon(Icons.delete_outline_rounded, color: Colors.white70),
+                          )
+                        : Icon(book.isDownloaded ? Icons.menu_book : Icons.download_rounded,
+                            color: const Color(0xFFFFD69A)),
                     onTap: busy ? null : () => _showBookDetails(book),
                   ),
                 );

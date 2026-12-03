@@ -119,7 +119,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
             _setTouch(details.localFocalPoint, constraints.biggest);
           },
           onScaleUpdate: (details) {
-            _zoom = (_gestureStartZoom * details.scale).clamp(.72, 2.4);
+            _zoom = (_gestureStartZoom * details.scale).clamp(.72, 32.0);
             _rotation = _gestureStartRotation + details.rotation;
             _setTouch(details.localFocalPoint, constraints.biggest);
           },

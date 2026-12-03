@@ -33,7 +33,7 @@ This audit follows `HANDOVER/USER_SCOPE_OVERRIDE_2026-12-02.md`: complete all MM
 
 ### Visualizer and notification
 - PCM/audio feature analysis and Android `Visualizer` hooks exist in the scaffold, but this is not evidence of 30 complete, distinct visualizer worlds or verified scene mapping.
-- `CubeMediaNotificationProvider.kt` renders a spectrum-style bitmap from current bands and exposes previous/play-pause/next actions where commands are available. The source does not establish the requested compact wave-only design, live update cadence, Stop action, or Android OEM behavior.
+- MMS now has a shared notification waveform snapshot fed from Android Visualizer PCM callbacks, a single-path wave renderer, a throttled refresh callback, and capability-aware Previous/Play-Pause/Next/Stop action slots. The waveform producer is still Activity/EventChannel-dependent; persistent updates after Activity/process teardown and OEM presentation remain unverified. Android 13+ System UI may ignore custom RemoteViews.
 - Android 13+ media controls remain system-owned; custom presentation must be capability-aware.
 
 ### Online music
@@ -57,4 +57,4 @@ This audit follows `HANDOVER/USER_SCOPE_OVERRIDE_2026-12-02.md`: complete all MM
 - The prior user instruction `code run korba na` remains active. This audit did not run app code, scripts, tests, builds, Gradle, or CI.
 - Do not start GitHub Actions or other CI, even indirectly.
 - Keep SPECIFIED, IMPLEMENTED, TESTED and DEVICE VERIFIED separate. A source file or UI screen is not proof of runtime behavior.
-- No APK, test pass, or device verification is claimed by this document.
+- A first code migration and several source edits are committed, including the six-period wallpaper selector and notification wave/control scaffold. No APK, test pass, or device verification is claimed by this document.

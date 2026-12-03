@@ -129,7 +129,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
           onScaleUpdate: (details) {
             _zoom = (_gestureStartZoom * details.scale).clamp(.72, 32.0);
             _rotation = _gestureStartRotation + details.rotation;
-            if (_world == 22) _galaxyBlend = (_galaxyBlend - details.focalPointDelta.dy * .0025).clamp(0.0, 1.0);
+            if (mmsVisualizerScenes[_world].rendererIndex == 0) _galaxyBlend = (_galaxyBlend - details.focalPointDelta.dy * .0025).clamp(0.0, 1.0);
             _setTouch(details.localFocalPoint, constraints.biggest);
           },
           onTapDown: (details) => _setTouch(details.localPosition, constraints.biggest),
@@ -169,11 +169,12 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
           ),
         );
       })),
-      Padding(padding: const EdgeInsets.fromLTRB(18, 2, 18, 2), child: Row(children: [
-        const Text('GALAXY LAYERS', style: TextStyle(color: Color(0xFF8FEAFF), fontSize: 9, letterSpacing: 1.1)),
-        Expanded(child: Slider(value: _galaxyBlend, onChanged: (v) => setState(() => _galaxyBlend = v), activeColor: const Color(0xFF8D75FF), inactiveColor: Colors.white12)),
-        Text('${(_galaxyBlend * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 10)),
-      ])),
+      if (mmsVisualizerScenes[_world].rendererIndex == 0)
+        Padding(padding: const EdgeInsets.fromLTRB(18, 2, 18, 2), child: Row(children: [
+          const Text('GALAXY LAYERS', style: TextStyle(color: Color(0xFF8FEAFF), fontSize: 9, letterSpacing: 1.1)),
+          Expanded(child: Slider(value: _galaxyBlend, onChanged: (v) => setState(() => _galaxyBlend = v), activeColor: const Color(0xFF8D75FF), inactiveColor: Colors.white12)),
+          Text('${(_galaxyBlend * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 10)),
+        ])),
       Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(_worlds[_world], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
         Text('${mmsVisualizerScenes[_world].engine}  ·  ${mmsVisualizerScenes[_world].preset}', style: const TextStyle(color: Color(0xFFBDA8FF), fontSize: 11, letterSpacing: .4)),

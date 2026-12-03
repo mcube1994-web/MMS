@@ -118,7 +118,6 @@ class _MmsVideoLibraryScreenState extends State<MmsVideoLibraryScreen> {
 class _MmsLocalVideoPlayerScreen extends StatefulWidget {
   const _MmsLocalVideoPlayerScreen({required this.video});
   final MmsVideoTrack video;
-
   @override
   State<_MmsLocalVideoPlayerScreen> createState() => _MmsLocalVideoPlayerScreenState();
 }
@@ -126,137 +125,172 @@ class _MmsLocalVideoPlayerScreen extends StatefulWidget {
 class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> {
   late final VideoPlayerController _controller;
   String? _error;
-  double _playbackSpeed = 1.0;
-  bool _immersive = false;
+  double _speed = 1.0;
+  bool _immersive = true;
+  bool _controls = true;
+  bool _crop = false;
 
-  Future<void> _toggleImmersive() async {
-    final next = !_immersive;
-    setState(() => _immersive = next);
+  String _clock(Duration d) {
+    final h=d.inHours;
+    final m=d.inMinutes.remainder(60).toString().padLeft(2,'0');
+    final s=d.inSeconds.remainder(60).toString().padLeft(2,'0');
+    return h>0 ? h.toString()+':'+m+':'+s : m+':'+s;
+  }
+
+  Future<void> _immersiveMode(bool enabled) async {
+    if (!mounted) return;
+    setState(() => _immersive=enabled);
     await SystemChrome.setEnabledSystemUIMode(
-      next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
-    );
-    await SystemChrome.setPreferredOrientations(next
-      ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
-      : const [DeviceOrientation.portraitUp]);
+      enabled ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+    await SystemChrome.setPreferredOrientations(enabled
+      ? const [DeviceOrientation.landscapeLeft,DeviceOrientation.landscapeRight]
+      : const [DeviceOrientation.portraitUp,DeviceOrientation.landscapeLeft,DeviceOrientation.landscapeRight]);
+  }
+
+  Future<void> _seek(int seconds) async {
+    var target=_controller.value.position+Duration(seconds:seconds);
+    if (target<Duration.zero) target=Duration.zero;
+    if (target>_controller.value.duration) target=_controller.value.duration;
+    await _controller.seekTo(target);
   }
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.contentUri(Uri.parse(widget.video.uri));
-    _controller.addListener(_syncPlayerState);
-    _controller.initialize().then((_) {
+    _controller=VideoPlayerController.contentUri(Uri.parse(widget.video.uri));
+    _controller.addListener(_refresh);
+    _controller.initialize().then((_) async {
       if (!mounted) return;
       setState(() {});
-      _controller.play();
-    }).catchError((Object error) {
-      if (mounted) setState(() => _error = error.toString());
-    });
+      await _controller.play();
+      await _immersiveMode(true);
+    }).catchError((Object e) { if(mounted) setState(()=>_error=e.toString()); });
   }
 
-  void _syncPlayerState() {
-    if (mounted) setState(() {});
-  }
+  void _refresh() { if(mounted) setState((){}); }
 
   @override
   void dispose() {
-    _controller.removeListener(_syncPlayerState);
+    _controller.removeListener(_refresh);
     _controller.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
     super.dispose();
   }
 
+  Widget _surface() {
+    final size=_controller.value.size;
+    final ratio=_controller.value.aspectRatio>0 ? _controller.value.aspectRatio : 16/9;
+    if (!_crop) return Center(child:AspectRatio(aspectRatio:ratio,child:VideoPlayer(_controller)));
+    return ClipRect(child:SizedBox.expand(child:FittedBox(
+      fit:BoxFit.cover,
+      child:SizedBox(width:size.width,height:size.height,child:VideoPlayer(_controller)),
+    )));
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.black,
-    appBar: _immersive ? null : AppBar(
-      backgroundColor: Colors.black,
-      foregroundColor: Colors.white,
-      title: Text(widget.video.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      actions: [
-        IconButton(tooltip: _immersive ? 'Exit fullscreen' : 'Fullscreen',
-          onPressed: _toggleImmersive,
-          icon: Icon(_immersive ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded)),
-        PopupMenuButton<double>(
-          tooltip: 'Playback speed',
-          initialValue: _playbackSpeed,
-          onSelected: (speed) async {
-            setState(() => _playbackSpeed = speed);
-            await _controller.setPlaybackSpeed(speed);
-          },
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: .5, child: Text('0.5×')),
-            PopupMenuItem(value: .75, child: Text('0.75×')),
-            PopupMenuItem(value: 1, child: Text('Normal · 1×')),
-            PopupMenuItem(value: 1.25, child: Text('1.25×')),
-            PopupMenuItem(value: 1.5, child: Text('1.5×')),
-            PopupMenuItem(value: 2, child: Text('2×')),
-          ],
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Center(child: Text('${_playbackSpeed}×',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
-          ),
-        ),
-      ],
-    ),
-    body: Center(
-      child: _error != null
-        ? Padding(padding: const EdgeInsets.all(24),
-            child: Text('This video could not be opened. $_error',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70)))
-        : !_controller.value.isInitialized
-          ? const CircularProgressIndicator()
-          : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              AspectRatio(
-                aspectRatio: _controller.value.aspectRatio > 0
-                  ? _controller.value.aspectRatio : 16 / 9,
-                child: VideoPlayer(_controller),
+  Widget build(BuildContext context) {
+    final v=_controller.value;
+    final dur=v.duration;
+    final pos=v.position>dur ? dur : v.position;
+    final fraction=dur.inMilliseconds<=0 ? 0.0 :
+      (pos.inMilliseconds/dur.inMilliseconds).clamp(0.0,1.0);
+    return PopScope(
+      onPopInvokedWithResult:(didPop,result) {
+        if(didPop) {
+          SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+          SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
+        }
+      },
+      child:Scaffold(
+        backgroundColor:const Color(0xFF020306),
+        body:_error!=null
+          ? Center(child:Padding(padding:const EdgeInsets.all(24),
+              child:Text('Cannot play this video: '+_error!,
+                textAlign:TextAlign.center,style:const TextStyle(color:Colors.white70))))
+          : !v.isInitialized
+            ? const Center(child:CircularProgressIndicator(color:Color(0xFF9FEAFF)))
+            : GestureDetector(
+                behavior:HitTestBehavior.opaque,
+                onTap:()=>setState(()=>_controls=!_controls),
+                child:Stack(fit:StackFit.expand,children:[
+                  Center(child:_surface()),
+                  if(_controls) ...[
+                    const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(
+                      begin:Alignment.topCenter,end:Alignment.bottomCenter,
+                      colors:[Color(0xCC000000),Colors.transparent,Colors.transparent,Color(0xD9000000)],
+                      stops:[0,.24,.62,1]))),
+                    SafeArea(child:Column(children:[
+                      Row(children:[
+                        IconButton(onPressed:()=>Navigator.pop(context),
+                          icon:const Icon(Icons.arrow_back_rounded,color:Colors.white)),
+                        const Icon(Icons.local_movies_rounded,color:Color(0xFF9FEAFF),size:19),
+                        const SizedBox(width:8),
+                        const Text('MMS CINEMA',style:TextStyle(color:Color(0xFF9FEAFF),
+                          fontSize:11,letterSpacing:2,fontWeight:FontWeight.w900)),
+                        const Spacer(),
+                        PopupMenuButton<double>(
+                          initialValue:_speed,color:const Color(0xFF171B24),
+                          onSelected:(s) async {setState(()=>_speed=s);await _controller.setPlaybackSpeed(s);},
+                          itemBuilder:(_)=>const [
+                            PopupMenuItem(value:.5,child:Text('0.5×')),
+                            PopupMenuItem(value:.75,child:Text('0.75×')),
+                            PopupMenuItem(value:1,child:Text('Normal · 1×')),
+                            PopupMenuItem(value:1.25,child:Text('1.25×')),
+                            PopupMenuItem(value:1.5,child:Text('1.5×')),
+                            PopupMenuItem(value:2,child:Text('2×')),
+                          ],
+                          child:Padding(padding:const EdgeInsets.all(12),
+                            child:Text(_speed.toString()+'×',style:const TextStyle(color:Colors.white))),
+                        ),
+                        IconButton(
+                          tooltip:_crop?'Fit original frame':'Fill screen (crop edges)',
+                          onPressed:()=>setState(()=>_crop=!_crop),
+                          icon:Icon(_crop?Icons.fit_screen_rounded:Icons.crop_16_9_rounded,color:Colors.white)),
+                        IconButton(
+                          tooltip:_immersive?'Exit immersive':'Immersive cinema',
+                          onPressed:()=>_immersiveMode(!_immersive),
+                          icon:Icon(_immersive?Icons.fullscreen_exit_rounded:Icons.fullscreen_rounded,color:Colors.white)),
+                      ]),
+                      const Spacer(),
+                      Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+                        IconButton(onPressed:()=>_seek(-10),
+                          icon:const Icon(Icons.replay_10_rounded,color:Colors.white,size:36)),
+                        const SizedBox(width:22),
+                        IconButton(
+                          onPressed:()=>v.isPlaying?_controller.pause():_controller.play(),
+                          icon:Icon(v.isPlaying?Icons.pause_circle_filled_rounded:Icons.play_circle_fill_rounded,
+                            color:Colors.white,size:68)),
+                        const SizedBox(width:22),
+                        IconButton(onPressed:()=>_seek(10),
+                          icon:const Icon(Icons.forward_10_rounded,color:Colors.white,size:36)),
+                      ]),
+                      const Spacer(),
+                      Padding(padding:const EdgeInsets.fromLTRB(22,0,22,14),
+                        child:Column(mainAxisSize:MainAxisSize.min,children:[
+                          Row(children:[
+                            Text(_clock(pos),style:const TextStyle(color:Colors.white,fontSize:11)),
+                            const Spacer(),
+                            Text(_clock(dur),style:const TextStyle(color:Colors.white70,fontSize:11)),
+                          ]),
+                          SliderTheme(data:SliderTheme.of(context).copyWith(
+                            trackHeight:3,activeTrackColor:const Color(0xFF9FEAFF),
+                            inactiveTrackColor:Colors.white24,thumbColor:Colors.white),
+                            child:Slider(value:fraction,onChanged:(f){
+                              _controller.seekTo(Duration(milliseconds:(dur.inMilliseconds*f).round()));
+                            })),
+                          Row(children:[
+                            Expanded(child:Text(widget.video.title,maxLines:1,overflow:TextOverflow.ellipsis,
+                              style:const TextStyle(color:Colors.white70,fontSize:12,fontWeight:FontWeight.w600))),
+                            const Text('CINEMA MODE',style:TextStyle(color:Color(0xFF9FEAFF),
+                              fontSize:9,letterSpacing:1.5,fontWeight:FontWeight.w800)),
+                          ]),
+                        ])),
+                    ])),
+                  ],
+                ]),
               ),
-              const SizedBox(height: 14),
-              VideoProgressIndicator(_controller, allowScrubbing: true,
-                colors: const VideoProgressColors(
-                  playedColor: Color(0xFF9FEAFF),
-                  bufferedColor: Colors.white38,
-                  backgroundColor: Colors.white12,
-                )),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                IconButton(tooltip: _immersive ? 'Exit fullscreen' : 'Fullscreen',
-                  onPressed: _toggleImmersive,
-                  icon: Icon(_immersive ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
-                    color: Colors.white70)),
-                IconButton(
-                  onPressed: () {
-                    final target = _controller.value.position - const Duration(seconds: 10);
-                    _controller.seekTo(target < Duration.zero ? Duration.zero : target);
-                  },
-                  icon: const Icon(Icons.replay_10_rounded, color: Colors.white, size: 32),
-                ),
-                IconButton(
-                  onPressed: () {
-                    if (_controller.value.isPlaying) {
-                      _controller.pause();
-                    } else {
-                      _controller.play();
-                    }
-                  },
-                  icon: Icon(_controller.value.isPlaying
-                    ? Icons.pause_circle_filled_rounded
-                    : Icons.play_circle_fill_rounded,
-                    color: Colors.white, size: 48),
-                ),
-                IconButton(
-                  onPressed: () {
-                    final target = _controller.value.position + const Duration(seconds: 10);
-                    final duration = _controller.value.duration;
-                    _controller.seekTo(target > duration ? duration : target);
-                  },
-                  icon: const Icon(Icons.forward_10_rounded, color: Colors.white, size: 32),
-                ),
-              ]),
-            ]),
-    ),
-  );
+      ),
+    );
+  }
 }

@@ -10,7 +10,6 @@ import 'sound_environment_screen.dart';
 import 'anime_browser_screen.dart';
 import 'online_music_screen.dart';
 import 'now_playing_screen.dart';
-import 'movie_browser_screen.dart';
 import '../audio/mms_playback_bridge.dart';
 import '../audio/mms_equalizer_bridge.dart';
 import '../audio/mms_downloads_bridge.dart';
@@ -76,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
         break;
       case 'movies':
         Navigator.push(context, MaterialPageRoute<void>(
-          builder: (_) => const MovieBrowserScreen()));
+          builder: (_) => const MmsVideoLibraryScreen()));
         break;
       case 'videos':
         Navigator.push(context, MaterialPageRoute<void>(
@@ -188,8 +187,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             _MmsGatewayCard(
               icon: Icons.movie_creation_outlined,
-              title: 'Movie',
-              subtitle: 'Explore movies',
+              title: 'My Videos',
+              subtitle: 'Play videos on this phone',
               accent: const Color(0xFF9FE4D2),
               onTap: () => Navigator.push(context, MaterialPageRoute<void>(
                 builder: (_) => const MovieBrowserScreen())),
@@ -342,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Navigator.push(context, MaterialPageRoute<void>(
                     builder: (_) => const MmsVideoLibraryScreen()));
                 }),
-                _SheetRow(Icons.movie_creation_outlined, 'Movies', () {
+                _SheetRow(Icons.video_library_outlined, 'My Videos', () {
                   Navigator.pop(c);
                   Navigator.push(context, MaterialPageRoute<void>(
                     builder: (_) => const MovieBrowserScreen()));

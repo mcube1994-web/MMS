@@ -605,7 +605,7 @@ class _LibraryScreenState extends State<_LibraryScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Create New Playlist'),
-        content: TextField(controller: controller, autofocus: true,
+        content: TextField(key: const Key('playlist-name-input'), controller: controller, autofocus: true,
           decoration: const InputDecoration(hintText: 'Playlist name')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),

@@ -83,7 +83,7 @@ class CubePlaybackService : MediaSessionService() {
                         )
                     )
                 }
-            }, (Visualizer.getMaxCaptureRate() / 4).coerceAtLeast(1), true, false)
+            }, (Visualizer.getMaxCaptureRate() / 4).coerceAtLeast(1), false, true)
             visualizer.enabled = true
             outputVisualizer = visualizer
         } catch (_: SecurityException) {

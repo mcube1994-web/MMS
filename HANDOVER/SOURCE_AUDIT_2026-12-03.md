@@ -58,3 +58,14 @@ This audit follows `HANDOVER/USER_SCOPE_OVERRIDE_2026-12-02.md`: complete all MM
 - Do not start GitHub Actions or other CI, even indirectly.
 - Keep SPECIFIED, IMPLEMENTED, TESTED and DEVICE VERIFIED separate. A source file or UI screen is not proof of runtime behavior.
 - A first code migration and several source edits are committed, including the six-period wallpaper selector and notification wave/control scaffold. No APK, test pass, or device verification is claimed by this document.
+
+
+## 2026-12-03 follow-up — Assistive Touch source implementation
+
+- Added an opt-in Android overlay service registered in the manifest.
+- The edge-only touch strip reveals a small white bubble; the bubble opens a scrollable launcher-app panel.
+- Tapping an app launches it; long-press toggles its pinned state, with pinned apps sorted first.
+- Added Flutter menu controls to request overlay permission and start/stop the service.
+- User opt-in is persisted; MainActivity attempts to restore the service when the app returns to foreground.
+- No AccessibilityService is used and the overlay does not install a full-screen touch interceptor.
+- Not built, tested, or device-verified. Android vendor overlay restrictions and service lifecycle behavior remain to be checked.

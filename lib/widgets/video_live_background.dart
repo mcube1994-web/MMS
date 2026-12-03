@@ -273,6 +273,24 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             ),
           ),
+        // Cinematic contrast layer keeps foreground text readable while
+        // preserving the scenic image and its animated highlights.
+        IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0x24040A20),
+                  const Color(0x08040A20),
+                  const Color(0x46040A20),
+                ],
+                stops: const [0, .48, 1],
+              ),
+            ),
+          ),
+        ),
       ]),
     );
   }

@@ -37,7 +37,7 @@ class HomeScreen extends StatefulWidget {
   final int initialTab;
   final int initialLibraryTab;
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
 class HomeScreenState extends State<HomeScreen> {

@@ -374,11 +374,16 @@ class MmsPlaybackService : MediaSessionService() {
 
     override fun onTaskRemoved(rootIntent: android.content.Intent?) {
         val player = activePlayer
-        Log.i("MmsPlaybackService", "Task removed: playing=${player?.isPlaying}, ready=${player?.playWhenReady}, state=${player?.playbackState}")
-        if (player?.isPlaying == true || player?.playWhenReady == true) {
-            persistPlaybackCheckpoint()
-            return
+        Log.i("MmsPlaybackService", "MMS task removed from Recents: stopping playback; playing=${player?.isPlaying}, ready=${player?.playWhenReady}, state=${player?.playbackState}")
+        // User explicitly dismissed MMS from Recents: stop audio instead of
+        // keeping the MediaSessionService alive in the background.
+        runCatching {
+            player?.stop()
+            player?.clearMediaItems()
+        }.onFailure {
+            Log.w("MmsPlaybackService", "Could not fully clear playback after task removal", it)
         }
+        stopSelf()
         super.onTaskRemoved(rootIntent)
     }
 

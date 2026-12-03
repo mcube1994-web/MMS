@@ -6,6 +6,7 @@ uniform float uMid;
 uniform float uTreble;
 uniform float uEnergy;
 uniform float uWorld;
+uniform float uPreset;
 out vec4 fragColor;
 #define PI 3.14159265359
 
@@ -14,7 +15,7 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(
 void main(){
  vec2 uv=FlutterFragCoord().xy/uSize;
  vec2 p=(uv-.5)*vec2(uSize.x/uSize.y,1.0);
- float t=uTime*(.22+uEnergy*.18), b=clamp(uBass,0.,1.), m=clamp(uMid,0.,1.), h=clamp(uTreble,0.,1.);
+ float t=uTime*(.22+uEnergy*.18), b=clamp(uBass,0.,1.), m=clamp(uMid,0.,1.), h=clamp(uTreble,0.,1.);\n float preset=mod(floor(uPreset),5.);\n t*=1.0+preset*.13;\n a+=preset*.19;\n r*=1.0+preset*.055;\n n=noise(p*(7.0+preset*1.7)+t*.2);
  float r=length(p), a=atan(p.y,p.x);
  vec3 c=vec3(.008,.012,.035);
  float n=noise(p*8.+t*.2);

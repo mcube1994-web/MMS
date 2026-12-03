@@ -32,7 +32,7 @@ Some older sections contain issue links and source findings from the earlier rep
 Read the complete master first. Continue from the actual MMS repository state. Do not ask the user to repeat any requirement already contained in the handover.
 
 
-## Latest visual-reference update (2026-12-02)
+## Latest eBook catalogue update (2026-12-03)\n- The in-app catalogue now supports source-backed pagination for Project Gutenberg and Bengali/Hindi Wikisource, with a deduplicating Load more action. Source commits: `83c8c0a` and `6e4b2d9`. This is source implementation only, not tested or device verified; broader title/edition coverage and natural narration verification remain incomplete.\n\n## Latest visual-reference update (2026-12-02)
 - User supplied an Explore-screen screenshot and a short screen recording as visual references: rainy glass, ocean/harbor horizon, frosted-glass controls/cards, purple featured card and bottom navigation.
 - User reports the previous app closed/crashed when automatic live-background switching was being debugged. Exact root cause is not yet known; do not guess.
 - MMS wallpaper must automatically select real animated GIFs using local time (six periods) and weather, with best-effort location; refresh about every two hours, but do not rotate if conditions still match. Preload before crossfade, keep the old GIF visible on failure, use one lifecycle-aware coordinator, bounded decoding/cache, and safe offline/permission-denied fallback.

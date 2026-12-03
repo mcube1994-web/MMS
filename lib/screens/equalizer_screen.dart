@@ -102,21 +102,21 @@ class _CubeEqualizerScreenState extends State<CubeEqualizerScreen> {
   @override
   Widget build(BuildContext context)=>Scaffold(
     backgroundColor: const Color(0xFF151A38),
-    appBar: AppBar(backgroundColor: Colors.transparent,foregroundColor:_eqInk,elevation:0,title:const Text('MMS AI EQ ASSIST',style:TextStyle(fontSize:13,letterSpacing:1.3,fontWeight:FontWeight.w800))),
+    appBar: AppBar(backgroundColor: Colors.transparent,foregroundColor:_eqInk,elevation:0,title:const Text('MMS ADAPTIVE EQUALIZER',style:TextStyle(fontSize:13,letterSpacing:1.3,fontWeight:FontWeight.w800))),
     body: SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
       Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xFF524E9B),Color(0xFF252D60)]),border:Border.all(color:Colors.white24)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
-          const Expanded(child:Text('AI GENRE ASSIST',style:TextStyle(color:_eqInk,fontWeight:FontWeight.w800,letterSpacing:1))),
+          const Expanded(child:Text('GENRE-BASED EQ ASSIST',style:TextStyle(color:_eqInk,fontWeight:FontWeight.w800,letterSpacing:1))),
           Switch(value:_enabled,onChanged:(v)async{setState(()=>_enabled=v);await _bridge.setEnabled(v);})
         ]),
         Row(children:[
-          const Expanded(child:Text('Auto AI · adapt to live music',style:TextStyle(color:_eqMuted,fontSize:12))),
+          const Expanded(child:Text('Adaptive curve · follows live audio levels',style:TextStyle(color:_eqMuted,fontSize:12))),
           Switch(value:_autoAi,onChanged:(v){setState(()=>_autoAi=v);})
         ]),
         const Text('Select the music style. MMS suggests a starting curve; adjust every band to taste.',style:TextStyle(color:_eqMuted,fontSize:12,height:1.45)),
         const SizedBox(height:12),
         DropdownButtonFormField<String>(value:_genre,dropdownColor:const Color(0xFF252D60),decoration:const InputDecoration(labelText:'Genre / content',labelStyle:TextStyle(color:_eqMuted)),style:const TextStyle(color:_eqInk),items:_profiles.keys.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),onChanged:(v){if(v!=null)_choose(v);}),
-        Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>_choose(_genre),icon:const Icon(Icons.auto_awesome_rounded),label:const Text('Apply smart suggestion'))),
+        Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>_choose(_genre),icon:const Icon(Icons.auto_awesome_rounded),label:const Text('Apply genre curve'))),
       ])),
       const SizedBox(height:18),
       Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white.withOpacity(.06),borderRadius:BorderRadius.circular(22),border:Border.all(color:Colors.white12)),child:Column(children:[

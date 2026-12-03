@@ -15,7 +15,6 @@
     <application
         android:label="MMS"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="false">
         <activity
             android:name="com.thecube.the_cube.MainActivity"

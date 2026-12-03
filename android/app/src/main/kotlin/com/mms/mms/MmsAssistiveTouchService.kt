@@ -232,6 +232,10 @@ class MmsAssistiveTouchService : Service() {
             }
             elevation = dp(12).toFloat()
         }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val heading = TextView(this).apply {
             text = "YOUR APPS"
             textSize = 10f
@@ -239,7 +243,18 @@ class MmsAssistiveTouchService : Service() {
             setTextColor(Color.LTGRAY)
             setPadding(dp(8), dp(5), dp(8), dp(9))
         }
-        panel.addView(heading)
+        header.addView(heading, LinearLayout.LayoutParams(0, dp(32), 1f))
+        val closeButton = TextView(this).apply {
+            text = "×"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            contentDescription = "Close app shortcuts"
+            setPadding(dp(8), 0, dp(8), 0)
+            setOnClickListener { removePanel() }
+        }
+        header.addView(closeButton, LinearLayout.LayoutParams(dp(36), dp(32)))
+        panel.addView(header)
         if (packages.isEmpty()) {
             panel.addView(TextView(this).apply {
                 text = "Choose apps in MMS → Quick Bubble settings"

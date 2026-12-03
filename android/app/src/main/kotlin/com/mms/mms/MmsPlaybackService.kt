@@ -9,6 +9,7 @@ import android.media.audiofx.LoudnessEnhancer
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -99,7 +100,18 @@ class MmsPlaybackService : MediaSessionService() {
 
     private val ticker = object : Runnable {
         override fun run() {
-            updateCrossfade()
+            try {
+                updateCrossfade()
+            } catch (error: Exception) {
+                val active = activePlayer
+                val standby = standbyPlayer
+                if (active != null && standby != null) {
+                    recoverCrossfadeFailure(active, standby, "ticker", error)
+                } else {
+                    stopTicker()
+                    Log.e("MmsPlaybackService", "Playback transition ticker failed", error)
+                }
+            }
             if (tickerStarted) handler.postDelayed(this, 200L)
         }
     }
@@ -113,13 +125,17 @@ class MmsPlaybackService : MediaSessionService() {
                 cancelCrossfadeInternal()
                 return
             }
-            val elapsed = (SystemClock.elapsedRealtime() - fadeStartMs).coerceAtLeast(0L)
-            fadeProgress = (elapsed.toFloat() / fadeLengthMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
-            applyCrossfadeVolumes(oldPlayer, newPlayer, fadeProgress)
-            if (fadeProgress >= 1f) {
-                finishCrossfade(oldPlayer, newPlayer)
-            } else {
-                handler.postDelayed(this, 40L)
+            try {
+                val elapsed = (SystemClock.elapsedRealtime() - fadeStartMs).coerceAtLeast(0L)
+                fadeProgress = (elapsed.toFloat() / fadeLengthMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
+                applyCrossfadeVolumes(oldPlayer, newPlayer, fadeProgress)
+                if (fadeProgress >= 1f) {
+                    finishCrossfade(oldPlayer, newPlayer)
+                } else {
+                    handler.postDelayed(this, 40L)
+                }
+            } catch (error: Exception) {
+                recoverCrossfadeFailure(oldPlayer, newPlayer, "fade", error)
             }
         }
     }
@@ -446,21 +462,25 @@ class MmsPlaybackService : MediaSessionService() {
 
     private fun beginCrossfade(active: ExoPlayer, standby: ExoPlayer) {
         if (crossfading || !preloading || standby.playbackState != Player.STATE_READY) return
-        if (!active.isPlaying && pausedAtItemEnd) {
-            standby.volume = masterVolume
+        try {
+            if (!active.isPlaying && pausedAtItemEnd) {
+                standby.volume = masterVolume
+                standby.play()
+                finishCrossfade(active, standby)
+                return
+            }
+            crossfading = true
+            fadeStartMs = SystemClock.elapsedRealtime()
+            val remaining = (active.duration - active.currentPosition).coerceAtLeast(0L)
+            fadeLengthMs = minOf(crossfadeDurationMs, remaining.takeIf { it > 0L } ?: crossfadeDurationMs)
+                .coerceAtLeast(500L)
+            fadeProgress = 0f
             standby.play()
-            finishCrossfade(active, standby)
-            return
+            handler.removeCallbacks(fadeTicker)
+            handler.post(fadeTicker)
+        } catch (error: Exception) {
+            recoverCrossfadeFailure(active, standby, "begin", error)
         }
-        crossfading = true
-        fadeStartMs = SystemClock.elapsedRealtime()
-        val remaining = (active.duration - active.currentPosition).coerceAtLeast(0L)
-        fadeLengthMs = minOf(crossfadeDurationMs, remaining.takeIf { it > 0L } ?: crossfadeDurationMs)
-            .coerceAtLeast(500L)
-        fadeProgress = 0f
-        standby.play()
-        handler.removeCallbacks(fadeTicker)
-        handler.post(fadeTicker)
     }
 
     private fun applyCrossfadeVolumes(oldPlayer: ExoPlayer, newPlayer: ExoPlayer, progress: Float) {
@@ -471,30 +491,78 @@ class MmsPlaybackService : MediaSessionService() {
 
     private fun finishCrossfade(oldPlayer: ExoPlayer, newPlayer: ExoPlayer) {
         handler.removeCallbacks(fadeTicker)
-        oldPlayer.pause()
-        oldPlayer.volume = 0f
-        oldPlayer.pauseAtEndOfMediaItems = false
-        newPlayer.volume = masterVolume
-        newPlayer.pauseAtEndOfMediaItems = false
-        oldPlayer.setAudioAttributes(AudioAttributes.DEFAULT, false)
-        newPlayer.setAudioAttributes(AudioAttributes.DEFAULT, true)
-
-        activePlayer = newPlayer
-        standbyPlayer = oldPlayer
-        currentAudioSessionId = newPlayer.audioSessionId
-        mediaSession?.setPlayer(newPlayer)
-
-        runCatching {
-            oldPlayer.stop()
-            oldPlayer.clearMediaItems()
+        try {
+            oldPlayer.pause()
             oldPlayer.volume = 0f
+            oldPlayer.pauseAtEndOfMediaItems = false
+            newPlayer.volume = masterVolume
+            newPlayer.pauseAtEndOfMediaItems = false
+            oldPlayer.setAudioAttributes(AudioAttributes.DEFAULT, false)
+            newPlayer.setAudioAttributes(AudioAttributes.DEFAULT, true)
+
+            // Switch the MediaSession before publishing the new active player.
+            // If MediaSession rejects the swap, recover using the still-owned old player.
+            mediaSession?.setPlayer(newPlayer)
+            activePlayer = newPlayer
+            standbyPlayer = oldPlayer
+            currentAudioSessionId = newPlayer.audioSessionId
+
+            runCatching {
+                oldPlayer.stop()
+                oldPlayer.clearMediaItems()
+                oldPlayer.volume = 0f
+            }
+            preloading = false
+            preloadingIndex = C.INDEX_UNSET
+            crossfading = false
+            pausedAtItemEnd = false
+            fadeProgress = 0f
+            if (activePlayer?.isPlaying != true) stopTicker()
+        } catch (error: Exception) {
+            recoverCrossfadeFailure(oldPlayer, newPlayer, "finish", error)
         }
+    }
+
+    /// Restores the existing queue player and disables this one crossfade attempt.
+    /// A failed dual-player handoff must never escape the main-thread ticker and
+    /// take down the playback service/app; Media3 then continues with normal
+    /// single-player item transitions.
+    private fun recoverCrossfadeFailure(
+        oldPlayer: ExoPlayer,
+        newPlayer: ExoPlayer,
+        stage: String,
+        error: Exception
+    ) {
+        Log.e("MmsPlaybackService", "Crossfade $stage failed; falling back to normal queue playback", error)
+        handler.removeCallbacks(fadeTicker)
+        activePlayer = oldPlayer
+        standbyPlayer = newPlayer
+        currentAudioSessionId = oldPlayer.audioSessionId
+        runCatching { mediaSession?.setPlayer(oldPlayer) }
+        runCatching {
+            newPlayer.pause()
+            newPlayer.volume = 0f
+            newPlayer.pauseAtEndOfMediaItems = false
+            newPlayer.stop()
+            newPlayer.clearMediaItems()
+            newPlayer.setAudioAttributes(AudioAttributes.DEFAULT, false)
+        }
+        runCatching {
+            oldPlayer.setAudioAttributes(AudioAttributes.DEFAULT, true)
+            oldPlayer.pauseAtEndOfMediaItems = false
+            oldPlayer.volume = masterVolume
+            if (oldPlayer.playbackState != Player.STATE_ENDED && !oldPlayer.isPlaying) {
+                oldPlayer.play()
+            }
+        }
+        failedPreloadIndex = preloadingIndex
         preloading = false
         preloadingIndex = C.INDEX_UNSET
         crossfading = false
         pausedAtItemEnd = false
         fadeProgress = 0f
-        if (activePlayer?.isPlaying != true) stopTicker()
+        stopTicker()
+        persistPlaybackCheckpoint()
     }
 
     private fun cancelCrossfadeInternal() {

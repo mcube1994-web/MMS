@@ -3966,3 +3966,43 @@ The GIF manifest is still empty, so the current global background is the animate
 - Follow-up source commits: MainActivity import correction `99562ce02517067023b4e756d1133cf1968bf50c`; manifest query cleanup `4654d62d9b2e5068c284cf22650c94e70b09ad5b`.
 - Re-fetched both files and confirmed no MmsAssistiveTouchService, overlay-permission, or external-app navigation references remain in the active manifest/MainActivity path.
 - No compile, format, analyzer, test, APK build, CI or phone test was run.
+
+
+---
+
+## Section 127 — Two-minute music minimum, playback-history transitions and safer crossfade recovery (2026-12-03)
+
+### User-reported issues
+- Songs shorter than two minutes are not wanted in MMS.
+- Online Music recently played/history was not reliably showing songs reached through queue Next/automatic transitions.
+- The app reportedly crashes after roughly two songs.
+- Hey Joy voice commands were unreliable.
+
+### Source corrections
+1. **Two-minute minimum**
+   - `streaming_aggregator_repository.dart`: discovery and Audius/Internet Archive search now exclude unknown-duration tracks and tracks shorter than 120,000 ms.
+   - `online_music_screen.dart`: the same 120,000 ms rule is enforced when reading saved Favorites/History, when playing, and when showing results. Local-device audio rows under two minutes are also omitted from the Online Music local shelf.
+   - Auto-play-first now applies the same strict two-minute rule.
+2. **Actual Recently Played**
+   - Online Music now subscribes to the shared MMS MediaSession playback-state event stream.
+   - It records a provider-backed track only after Media3 reports that the track is actually playing. It also records later queue transitions, not only the first manually selected track.
+   - Repeated state ticks for the same track do not create duplicate History entries. The old eager tap-time record was removed so failed starts are not labelled as played.
+3. **Crossfade failure containment**
+   - Wrapped the Media3 dual-player transition ticker, fade callback, crossfade start and MediaSession player handoff in guarded error handling.
+   - A failed crossfade is logged and rolled back to the existing active player; the standby player is stopped/cleared, the active player is restored, and normal single-player queue progression is allowed to continue.
+   - The MediaSession swap now succeeds before the service publishes the new player as active. This is a defensive hardening change, not proof that it is the cause of the user's two-song crash.
+4. **Hey Joy speech command reliability**
+   - Serialized final speech-result handling so duplicate recognizer callbacks cannot dispatch the same command twice.
+   - Recognizer errors clear the stale wake-listening mode and present a retry message.
+   - This does not add an offline always-on wake-word engine. Current speech recognition still requires the user to activate the voice screen/microphone and depends on the device speech service.
+
+### Explicit eBook limitation found during this review
+- Current Night Radio narration uses Fish Audio model `s2.1-pro-free`, but the app requires the user to configure a Fish Audio API key in secure storage. Without that key, `FishAudioTtsService` throws "Connect a Fish Audio API key first." Book catalogue/download/reading are separate from narration availability. No API key or free provider access was invented or embedded.
+
+### Changed paths
+- `lib/audio/streaming_aggregator_repository.dart`
+- `lib/screens/online_music_screen.dart`
+- `android/app/src/main/kotlin/com/mms/mms/MmsPlaybackService.kt`
+- `lib/screens/voice_assistant_screen.dart`
+
+**Status: SOURCE CHANGES PREPARED FOR COMMIT; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** No Flutter/Dart analysis, formatting, tests, Gradle build, APK build, GitHub Actions or phone test was run. The reported crash cannot be fully attributed without its Android/Firebase logcat stack trace; crossfade recovery is defensive hardening to prevent an uncaught player-handoff exception from taking down the playback service.

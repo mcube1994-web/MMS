@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,6 +24,8 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   final _player = MmsPlaybackBridge();
   final _deviceLibrary = MmsLibraryBridge();
   final _downloads = MmsDownloadsBridge();
+  StreamSubscription<MmsPlaybackState>? _historyPlaybackSubscription;
+  String? _lastHistoryIdentity;
   List<ProviderSearchResult> _results = const [];
   bool _loading = false;
   bool _flacOnly = false;
@@ -38,8 +41,10 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   bool _localLoading = false;
   String? _localError;
 
+  static const int _minimumTrackDurationMs = 120000;
+
   static bool _meetsMinimumDuration(AggregatedTrack track) =>
-      track.duration != null && track.duration!.inMilliseconds >= 60000;
+      track.duration != null && track.duration!.inMilliseconds >= _minimumTrackDurationMs;
 
   Map<String, dynamic> _trackData(AggregatedTrack track) => <String, dynamic>{
     'id': track.id, 'title': track.title, 'artist': track.artist,
@@ -73,7 +78,11 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
     try {
       final tracks = await _deviceLibrary.scanLocalAudio();
       if (!mounted) return;
-      setState(() { _localTracks = tracks; _localLoading = false; });
+      setState(() {
+        _localTracks = tracks.where((track) =>
+          track.duration.inMilliseconds >= _minimumTrackDurationMs).toList();
+        _localLoading = false;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() { _localLoading = false; _localError = 'Could not read device music. Grant audio access and try again.'; });
@@ -139,6 +148,30 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
     }
   }
 
+  void _recordActivePlayback(MmsPlaybackState state) {
+    if (!state.isPlaying || state.duration.inMilliseconds < _minimumTrackDurationMs) return;
+    final candidates = <AggregatedTrack>[
+      ..._results.expand((section) => section.tracks),
+      ..._favorites,
+      ..._recentlyPlayed,
+    ];
+    AggregatedTrack? match;
+    for (final track in candidates) {
+      if (track.isPlayable &&
+          _meetsMinimumDuration(track) &&
+          track.title.trim().toLowerCase() == state.title.trim().toLowerCase() &&
+          track.artist.trim().toLowerCase() == state.artist.trim().toLowerCase()) {
+        match = track;
+        break;
+      }
+    }
+    if (match == null) return;
+    final identity = '${match.provider}|${match.id}';
+    if (_lastHistoryIdentity == identity) return;
+    _lastHistoryIdentity = identity;
+    unawaited(_recordRecentlyPlayed(match));
+  }
+
   Future<void> _recordRecentlyPlayed(AggregatedTrack track) async {
     if (!track.isPlayable || !_meetsMinimumDuration(track)) return;
     final next = <AggregatedTrack>[
@@ -153,6 +186,10 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   void initState() {
     super.initState();
     _loadSavedMusic();
+    _historyPlaybackSubscription = _player.playbackState.listen(
+      _recordActivePlayback,
+      onError: (_) {},
+    );
     final initial = widget.initialQuery?.trim() ?? '';
     if (initial.isNotEmpty) {
       _query.text = initial;
@@ -166,6 +203,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   void dispose() {
     // Invalidate outstanding network responses before releasing the screen.
     _searchGeneration++;
+    _historyPlaybackSubscription?.cancel();
     _query.dispose();
     _repository.dispose();
     super.dispose();
@@ -220,7 +258,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
         AggregatedTrack? firstPlayable;
         for (final provider in result) {
           for (final track in provider.tracks) {
-            if (track.isPlayable) { firstPlayable = track; break; }
+            if (track.isPlayable && _meetsMinimumDuration(track)) { firstPlayable = track; break; }
           }
           if (firstPlayable != null) break;
         }
@@ -253,7 +291,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       // the discovery results. Keep the selected saved track in the new queue.
       if (index < 0) {
         if (!track.isPlayable || !_meetsMinimumDuration(track)) {
-          throw StateError('Track duration is unknown or below 60 seconds.');
+          throw StateError('Track duration is unknown or below two minutes.');
         }
         playable.insert(0, track);
         index = 0;
@@ -269,7 +307,6 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
         )).toList(),
         startIndex: index,
       );
-      await _recordRecentlyPlayed(track);
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => const NowPlayingScreen(),
@@ -600,7 +637,7 @@ class _ProviderSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final playableTracks = provider.tracks.where((track) => track.isPlayable &&
-        track.duration != null && track.duration!.inMilliseconds >= 60000).toList();
+        track.duration != null && track.duration!.inMilliseconds >= _minimumTrackDurationMs).toList();
     if (playableTracks.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),

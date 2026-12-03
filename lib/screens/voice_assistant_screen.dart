@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -24,6 +26,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
   bool _available = false;
   bool _listening = false;
   bool _wakeMode = false;
+  bool _processingResult = false;
   String _heard = '';
   String _message = 'Tap the microphone, say “Hey Joy”, then give a command. Direct push-to-talk also works.';
   List<stt.LocaleName> _locales = const [];
@@ -36,9 +39,10 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
           if (mounted) setState(() => _listening = status == 'listening');
         },
         onError: (error) {
+          if (!_processingResult) _wakeMode = false;
           if (mounted) setState(() {
             _listening = false;
-            _message = 'Voice recognition: ${error.errorMsg}';
+            _message = 'Voice recognition: ${error.errorMsg}. Tap the microphone to retry.';
           });
         },
       );
@@ -94,14 +98,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
           if (!mounted) return;
           setState(() => _heard = result.recognizedWords);
           if (result.finalResult) {
-            setState(() => _listening = false);
-            _speech.stop();
-            _handleFinalSpeech(result.recognizedWords).whenComplete(() async {
-              await Future<void>.delayed(const Duration(milliseconds: 450));
-              if (mounted && _wakeMode && ModalRoute.of(context)?.isCurrent == true) {
-                await _listenWakeCycle();
-              }
-            });
+            _processFinalResult(result.recognizedWords);
           }
         },
       );
@@ -112,6 +109,29 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
       });
       _wakeMode = false;
     }
+  }
+
+  void _processFinalResult(String raw) {
+    // Some recognizers can deliver the same final result more than once.
+    // Serialize stop -> command -> next listening cycle to avoid duplicate
+    // navigation or playback commands.
+    if (_processingResult) return;
+    _processingResult = true;
+    setState(() => _listening = false);
+    unawaited(() async {
+      try {
+        await _speech.stop();
+        await _handleFinalSpeech(raw);
+      } catch (error) {
+        if (mounted) setState(() => _message = 'Voice command failed: $error');
+      } finally {
+        _processingResult = false;
+        await Future<void>.delayed(const Duration(milliseconds: 550));
+        if (mounted && _wakeMode && ModalRoute.of(context)?.isCurrent == true) {
+          await _listenWakeCycle();
+        }
+      }
+    }());
   }
 
   Future<void> _handleFinalSpeech(String raw) async {

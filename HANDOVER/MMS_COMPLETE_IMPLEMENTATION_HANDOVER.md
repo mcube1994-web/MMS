@@ -3433,3 +3433,28 @@ This section records the latest actual user/assistant exchange in a conversation
 - **SOURCE IMPLEMENTED / COMMITTED:** the player control surface now observes controller state changes and removes its listener on disposal.
 - **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no Flutter execution, formatter, analyzer, tests, Gradle build, APK/AAB build, CI or device playback test was run.
 - This is a UI state synchronization correction, not evidence of codec or device playback compatibility.
+
+
+---
+
+## Section 89 — shared playback bridge sleep-timer contract alignment (2026-12-03)
+
+### User continuation
+> “Next”
+
+Continue implementation without asking the user to repeat the scope. All seven workstreams, including eBooks, remain required. The active “code run korba na” restriction remains in force.
+
+### Finding and source change
+- Cross-checked the reader timer UI and handoff validation with the shared Dart playback bridge at `lib/audio/mms_playback_bridge.dart`.
+- Found the shared bridge still accepted 5–120 minutes and reported that outdated range, while the reader UI, Dart handoff and native service had been tightened to a 15-minute minimum.
+- Updated the shared bridge's client-side validation and error text to enforce **15–120 minutes**, so callers cannot accidentally request an unsupported 5- or 10-minute native timer.
+- Source path: `lib/audio/mms_playback_bridge.dart`.
+- Source commit: `SOURCE COMMIT SHA: see immediately preceding GitHub source-update result`.
+
+### Status / evidence
+- **SOURCE CHANGE COMMITTED:** bridge-side duration validation aligned with the reader/native 15–120 minute contract.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, scripts, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build or CI.
+- This is a targeted contract correction, not completion of eBooks or the seven workstreams.
+
+### Next action
+- Continue source review and implementation. Inspect wallpaper manifest and lifecycle behavior; do not fabricate missing scenic GIF assets or claim the live wallpaper is complete while the asset catalogue is empty.

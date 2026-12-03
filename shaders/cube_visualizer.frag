@@ -102,7 +102,10 @@ void main(){
    c=vec3(.008,.025,.018)+vec3(.12,.8,.32)*f*.12;
    c+=vec3(.95,.45,.16)*pow(max(0.,sin(f*2.4-t)),8.)*(.25+m);
  }else if(uWorld<12.5){ // Solar Pulse
-   float corona=exp(-abs(r-(.18+.035*sin(a*9.+t)))*28.);
+   float coronaPulse = sin(a * 9.0 + t);
+   float coronaRadius = 0.18 + 0.035 * coronaPulse;
+   float coronaDistance = abs(r - coronaRadius);
+   float corona = exp(-coronaDistance * 28.0);
    float flare=pow(max(0.,cos(a*7.+t*.3)),22.)*exp(-r*1.5);
    c=vec3(.025,.006,.018)+vec3(1.,.24,.025)*corona*(.7+b);
    c+=vec3(1.,.78,.24)*flare*(.35+h)+vec3(.8,.08,.02)*exp(-abs(r-.34)*8.)*.22;

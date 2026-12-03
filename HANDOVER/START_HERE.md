@@ -68,9 +68,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Full details and acceptance criteria are in Section 48 of the canonical master. Status remains SPECIFIED until implementation, test and device evidence. The no-code-execution restriction remains active.
 
 
-## Latest lock-screen timer and Hey Joy requirement (2026-12-02)
+## Latest lock-screen timer and Hey Juno requirement (2026-12-02)
 - While listening with the screen locked, provide a user-selected **15–120 minute** listening/sleep timer. At zero, gracefully stop/pause playback, save exact position and update the media session. It must **not** shut down/force-stop MMS, close screens, clear the queue or turn off the phone. This is a listening timer, not an app-shutdown timer.
-- Add an opt-in hands-free wake phrase **“Hey Joy”** for the MMS assistant. After wake, Joy must acknowledge with the exact phrase **“Yes bro.”**
+- Add an opt-in hands-free wake phrase **“Hey Juno”** for the MMS assistant. After wake, Juno must acknowledge with the exact phrase **“Yes bro.”**
 - Prefer on-device wake-word detection; no continuous ambient audio upload. Require contextual microphone permission, clear listening indicator/foreground-service notification when needed, immediate disable/pause control and battery-aware operation. Follow Android background microphone restrictions; provide a manual activation fallback where locked/background wake is not allowed. Do not claim universal always-on support without device tests.
 - After acknowledgement, accept only allowlisted MMS commands, with confirmation for ambiguous/consequential actions.
 - Full details and acceptance criteria are in Section 49 of the canonical master. Status is SPECIFIED, not implemented/tested/device-verified. The no-code-execution restriction remains active.
@@ -78,13 +78,13 @@ Read the complete master first. Continue from the actual MMS repository state. D
 
 ## Lock-screen playback launch requirement (2026-12-02)
 - User must be able to start music or book narration from the locked screen, not only control playback that was already running.
-- Provide genuine lock-screen media notification Play/Resume where Android permits. Hey Joy must be able to accept “play music”, “play my last song”, “play my book” and “start Night Radio” while locked after the exact “Yes bro.” acknowledgement. Resolve only a clear selected/queued item; ask if ambiguous.
+- Provide genuine lock-screen media notification Play/Resume where Android permits. Hey Juno must be able to accept “play music”, “play my last song”, “play my book” and “start Night Radio” while locked after the exact “Yes bro.” acknowledgement. Resolve only a clear selected/queued item; ask if ambiguous.
 - Respect Android notification, background microphone, foreground-service and device-lock privacy rules. Do not bypass the lock or fake unsupported launch controls. Provide a compliant fallback when a device/OS blocks background launch.
 - Full detail and acceptance test are in Section 49.4 of the canonical master. SPECIFIED only; no implementation/device verification claimed. No-code-execution restriction remains active.
 
 
 ## Latest first-launch permission onboarding requirement (2026-12-02)
-- On first app launch, show an MMS Permission Setup screen and introduce four permission groups: Location (weather/time-aware wallpaper), device audio/media access (Offline Song scanning), Microphone (opt-in Hey Joy voice control), and Notifications (media/lock-screen controls and foreground-service visibility).
+- On first app launch, show an MMS Permission Setup screen and introduce four permission groups: Location (weather/time-aware wallpaper), device audio/media access (Offline Song scanning), Microphone (opt-in Hey Juno voice control), and Notifications (media/lock-screen controls and foreground-service visibility).
 - Explain each permission and request real Android runtime permissions sequentially; do not imitate system prompts or request unrelated/all-files access. Use Android-version-appropriate media and notification permissions.
 - Denial must not trap or crash the user: use wallpaper fallback without location, disable offline scanning without audio access, keep manual controls without microphone, and explain notification/lock-screen limitations without notification permission. Provide Settings recovery and detect later revocation.
 - Full details and acceptance criteria are in Section 52 of the canonical master. Status is SPECIFIED only; no source implementation, tests, build or device verification claimed. Existing no-code-execution restriction remains active until the user explicitly authorizes execution.

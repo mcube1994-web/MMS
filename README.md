@@ -3,7 +3,7 @@
 A premium Android entertainment app combining music, movies and stories.
 
 ## Project status
-The initial Flutter/Dart and Kotlin source scaffold has now been copied into this repository from the separate `The-Cube-Android` reference repository. The original reference repository remains unchanged. This is a source migration step, **not** a claim that MMS is complete, buildable, tested or device-verified.
+The initial Flutter/Dart and Kotlin source scaffold has now been copied into this repository from the separate `The-Cube-Android` reference repository. MMS package/application naming and the six-period wallpaper selector have begun to be adapted. The original reference repository remains unchanged. This is a source migration step, **not** a claim that MMS is complete, buildable, tested or device-verified.
 
 ## Product principles
 - Premium cinematic glass UI and animated global wallpaper.
@@ -17,7 +17,7 @@ The active delivery scope excludes eBook catalogue/acquisition, reader, narratio
 
 ## Current engineering status
 - Flutter source and existing tests: migrated from the reference scaffold; not yet audited or validated as an integrated MMS app.
-- Android Gradle project, manifest, resource configuration and wrapper: still need to be established.
+- Initial Android Gradle files, manifest, theme and notification layout have been added; Gradle wrapper files, launcher resources and integration validation remain outstanding.
 - Hey Joy offline wake word, licensed GIF library, native internal video player, true 10-band DSP and remaining integrations: incomplete.
 - No tests, builds, CI or device verification have been run.
 

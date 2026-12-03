@@ -360,3 +360,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Fixed the direct local-video scan permission callback to accept any granted permission, including Android 14 selected-video access when full `READ_MEDIA_VIDEO` is denied.
 - Source commit: `0ff1f6117bad4b02b6b40b4d0beae77c172a0bc1`. Full detail: master Section 99.
 - Source-only; Android 14 selected-media behavior remains untested and not device verified.
+
+
+## Latest Hey Joy video command integration (2026-12-03)
+- Added “open local videos”, “my videos” and “লোকাল ভিডিও” commands to open the MMS local video library; updated the assistant command guide.
+- Source commit: `f3c20a271a0b7df84f49b9d25f92d947d23bb175`. Full detail: master Section 100.
+- Foreground voice command only; offline always-on wake and locked-screen operation remain incomplete. No tests/build/device verification.

@@ -34,6 +34,14 @@ float starLayer(vec2 p,float density){
  return star*pow(seed,18.0);
 }
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.0),f.x),f.y);}
+float segmentMask(vec2 p, vec2 a, vec2 b, float width){
+ vec2 pa=p-a, ba=b-a;
+ float h=clamp(dot(pa,ba)/max(dot(ba,ba),.00001),0.0,1.0);
+ return 1.0-smoothstep(width,width+.006,length(pa-ba*h));
+}
+float discMask(vec2 p, vec2 center, float radius){
+ return 1.0-smoothstep(radius-.003,radius+.003,length(p-center));
+}
 void main(){
  vec2 uv=FlutterFragCoord().xy/uSize;
  vec2 p=(uv-.5)*vec2(uSize.x/uSize.y,1.0);
@@ -412,18 +420,118 @@ void main(){
    c+=vec3(.08,.72,.9)*foam*(.3+b);
    c+=vec3(.46,.18,.78)*plume*(.3+m);
    c+=vec3(.28,.62,1.0)*fbm(p*16.0+vec2(-t*.05,t*.04))*.2;
- }else{ // MMS Tidal Nebula — abyssal vortex
-   float vortex=a*6.0+log(r+.035)*8.0-t*.48;
-   float stream=pow(max(0.0,.5+.5*sin(vortex+fbm(p*6.0)*3.0)),7.0);
-   float core=exp(-r*7.0);
-   float eddy=exp(-abs(r-(.16+.04*sin(a*5.0+t*.2)))*45.0);
-   c=vec3(.002,.006,.035)+mix(vec3(.02,.3,.52),vec3(.42,.12,.72),fbm(p*3.0))*stream;
-   c+=vec3(.12,.8,1.0)*eddy*(.25+b);
-   c+=vec3(.62,.28,1.0)*core*(.2+h*.5);
-   c+=vec3(.35,.78,1.0)*starLayer(uv+vec2(t*.0005,0.0),390.0)*(.25+h*.5);
+ }else if(uWorld<36.5){ // MMS Galactic Disco — star system and dancing inhabited world
+   vec2 q=p;
+   c=vec3(.002,.004,.022);
+   float stars=starLayer(uv+vec2(t*.0008,-t*.0004),520.0)+starLayer(uv.yx+vec2(-t*.0005,t*.0003),740.0);
+   c+=vec3(.38,.62,1.0)*stars*(.55+h*.85);
+   float galaxyDust=fbm(q*2.8+vec2(t*.025,-t*.018));
+   c+=mix(vec3(.018,.035,.16),vec3(.22,.06,.36),galaxyDust)*exp(-abs(q.y+.05*sin(q.x*2.0+t*.05))*.75)*.42;
+   // A bright sun and three orbiting planets.
+   float sun=discMask(q,vec2(-.12,-.04),.075);
+   c+=vec3(1.0,.55,.16)*sun*(.8+b);
+   c+=vec3(1.0,.3,.08)*exp(-abs(length(q-vec2(-.12,-.04))-.09)*65.0)*.5;
+   for(int j=0;j<3;j++){
+     float jf=float(j);
+     float orbitR=.22+jf*.12;
+     float phase=t*(.55-jf*.09)+jf*2.1;
+     vec2 pc=vec2(-.12,-.04)+vec2(cos(phase),sin(phase)) * orbitR;
+     float orbit=exp(-abs(length(q-vec2(-.12,-.04))-orbitR)*70.0);
+     float planet=discMask(q,pc,.025+jf*.006);
+     vec3 pcColor=j==0?vec3(.12,.55,1.0):(j==1?vec3(.72,.28,.82):vec3(.16,.82,.55));
+     c+=vec3(.12,.22,.5)*orbit*.55;
+     c=mix(c,pcColor*(.45+.55*max(0.0,dot(normalize(vec3(q-pc,.04)),normalize(vec3(-.4,.5,.8)))),planet);
+     c+=pcColor*exp(-abs(length(q-pc)-(.027+jf*.006))*90.0)*.35;
+   }
+   // A small curved planet horizon becomes a neon dancefloor.
+   float ground=.31+.025*sin(q.x*3.0+t*.25);
+   float floorMask=1.0-smoothstep(ground-.006,ground+.006,q.y);
+   c=mix(c,vec3(.012,.018,.065)+vec3(.04,.08,.22)*fbm(q*12.0+vec2(t*.04,0.0)),floorMask);
+   float laser=pow(max(0.0,sin(q.x*22.0+q.y*7.0+t*2.2)),18.0);
+   c+=vec3(.18,.55,1.0)*laser*floorMask*(.2+h*.8);
+   // Five tiny stick-figure dancers. Limbs swing and bounce to the audio beat.
+   for(int i=0;i<5;i++){
+     float fi=float(i);
+     float x=-.72+fi*.36;
+     float beat=sin(t*(3.0+fi*.17)+fi*1.7)*(0.045+b*.055);
+     float bounce=abs(sin(t*3.0+fi*1.8))*(.018+b*.025);
+     vec2 base=vec2(x,ground-.015-bounce);
+     float head=discMask(q,base+vec2(0.0,.105),.022);
+     float body=segmentMask(q,base+vec2(0.0,.08),base+vec2(0.0,.035),.008);
+     float armL=segmentMask(q,base+vec2(0.0,.07),base+vec2(-.045+beat,.115+abs(beat)),.006);
+     float armR=segmentMask(q,base+vec2(0.0,.07),base+vec2(.045-beat,.12+sin(t*4.0+fi)*.018),.006);
+     float legL=segmentMask(q,base+vec2(0.0,.035),base+vec2(-.03+beat*.4,0.0),.007);
+     float legR=segmentMask(q,base+vec2(0.0,.035),base+vec2(.035-beat*.4,0.0),.007);
+     float dancer=max(head,max(body,max(max(armL,armR),max(legL,legR))));
+     vec3 glow=fi<2.0?vec3(.2,.85,1.0):(fi<4.0?vec3(1.0,.32,.72):vec3(.7,.95,.35));
+     c=mix(c,glow,dancer);
+     // Cartoon beer glass prop for alternating dancers.
+     if(i==0||i==3){
+       vec2 mug=base+vec2(.06+beat,.105);
+       float glass=segmentMask(q,mug,mug+vec2(.018,.036),.006)+segmentMask(q,mug+vec2(.018,.036),mug+vec2(.038,.036),.006)+segmentMask(q,mug+vec2(.038,.036),mug+vec2(.038,0.0),.006)+segmentMask(q,mug,mug+vec2(.038,0.0),.006);
+       float foam=discMask(q,mug+vec2(.02,.039),.009);
+       c=mix(c,vec3(1.0,.68,.12),clamp(glass+foam,0.0,1.0));
+     }
+     // Tiny cartoon cigarette and drifting smoke curls on another dancer.
+     if(i==2){
+       float cig=segmentMask(q,base+vec2(-.055,.11),base+vec2(-.025,.11),.004);
+       float ember=discMask(q,base+vec2(-.056,.11),.004);
+       float smoke=exp(-abs(q.x-(x-.06+sin(t*2.0+q.y*35.0)*.009)) * 150.0)*smoothstep(base.y+.14,base.y+.29,q.y);
+       c=mix(c,vec3(.88,.9,1.0),max(cig,smoke*.5));
+       c+=vec3(1.0,.22,.04)*ember;
+     }
+   }
+   c+=vec3(.95,.22,.7)*exp(-abs(q.y-ground)*65.0)*(.25+b*.7);
+ }else{ // MMS Galactic Disco — close-up planetary dance party
+   vec2 q=p*1.35;
+   c=vec3(.002,.004,.018);
+   float stars=starLayer(uv+vec2(t*.0006,-t*.0003),560.0);
+   c+=vec3(.25,.48,.9)*stars*(.4+h);
+   float horizon=.22+.025*sin(q.x*2.0+t*.18);
+   float floorMask=1.0-smoothstep(horizon-.006,horizon+.006,q.y);
+   c=mix(c,vec3(.012,.012,.045)+vec3(.04,.025,.12)*fbm(q*9.0+vec2(t*.03,0.0)),floorMask);
+   // Rotating disco spotlights and pulsing floor rings.
+   for(int k=0;k<4;k++){
+     float fk=float(k);
+     float angle=t*(.4+fk*.08)+fk*1.5708;
+     vec2 beam=vec2(cos(angle),sin(angle));
+     float spot=exp(-length(q-vec2(beam.x*.48,horizon+.16+beam.y*.12))*12.0);
+     c+=vec3(.16,.45,.95)*spot*(.16+m*.45);
+   }
+   float ring=exp(-abs(length(q*vec2(1.0,.55))-(.34+.035*sin(t*2.0)))*48.0);
+   c+=vec3(.72,.18,.85)*ring*(.25+b*.6);
+   for(int i=0;i<7;i++){
+     float fi=float(i);
+     float x=-.84+fi*.28;
+     float bounce=abs(sin(t*(3.2+fi*.13)+fi*1.1))*(.025+b*.04);
+     float swing=sin(t*4.0+fi*1.8)*(.035+m*.035);
+     vec2 base=vec2(x,horizon-.02-bounce);
+     float head=discMask(q,base+vec2(0.0,.115),.027);
+     float torso=segmentMask(q,base+vec2(0.0,.085),base+vec2(0.0,.035),.009);
+     float leftArm=segmentMask(q,base+vec2(0.0,.075),base+vec2(-.055+swing,.14+abs(swing)),.007);
+     float rightArm=segmentMask(q,base+vec2(0.0,.075),base+vec2(.055-swing,.13+sin(t*3.0+fi)*.025),.007);
+     float leftLeg=segmentMask(q,base+vec2(0.0,.035),base+vec2(-.04+swing*.4,0.0),.008);
+     float rightLeg=segmentMask(q,base+vec2(0.0,.035),base+vec2(.04-swing*.4,0.0),.008);
+     float figure=max(head,max(torso,max(max(leftArm,rightArm),max(leftLeg,rightLeg))));
+     vec3 hue=vec3(.35+.55*sin(fi*1.7),.4+.45*sin(fi*1.7+2.1),.65+.3*sin(fi*1.7+4.2));
+     c=mix(c,hue,figure);
+     if(i==1||i==4){
+       vec2 mug=base+vec2(.065,.12);
+       float cup=segmentMask(q,mug,mug+vec2(.025,.04),.006)+segmentMask(q,mug+vec2(.025,.04),mug+vec2(.045,.04),.006)+segmentMask(q,mug+vec2(.045,.04),mug+vec2(.045,0.0),.006)+segmentMask(q,mug,mug+vec2(.045,0.0),.006);
+       c=mix(c,vec3(1.0,.62,.08),clamp(cup,0.0,1.0));
+     }
+     if(i==5){
+       float cigarette=segmentMask(q,base+vec2(-.06,.12),base+vec2(-.025,.12),.004);
+       float smoke=exp(-abs(q.x-(x-.065+sin(t*2.4+q.y*28.0)*.012))*130.0)*smoothstep(base.y+.14,base.y+.32,q.y);
+       c=mix(c,vec3(.88,.92,1.0),max(cigarette,smoke*.45));
+       c+=vec3(1.0,.2,.035)*discMask(q,base+vec2(-.061,.12),.004);
+     }
+   }
+   c+=vec3(.22,.7,1.0)*exp(-abs(q.y-horizon)*75.0)*(.2+b*.8);
+   c+=vec3(.8,.22,.65)*pow(max(0.0,sin(q.x*18.0+t*2.0)),18.0)*floorMask*(.2+h*.6);
  }
- // Finger-following liquid ripple
-   float petals=abs(sin(a*9.+sin(a*3.+t*.12))*cos(r*25.-t*.3));
+ // Finger-following liquid ripple, shared by all thirty-eight scenes.
+.+t*.12))*cos(r*25.-t*.3));
    float fractal=pow(max(0.,1.-abs(petals-.45)*5.),7.);
    float core=exp(-r*8.);
    c=mix(vec3(.008,.01,.035),vec3(.38,.12,.72),fractal*(.5+m));

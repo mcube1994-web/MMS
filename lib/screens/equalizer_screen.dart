@@ -115,6 +115,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
         _supported=_nativeBands>0; _loading=false;
         _status=_nativeBands>=10 ? '10-band hardware EQ connected' : 'Phone exposes $_nativeBands hardware bands; controls are mapped to available bands';
       });
+      await _bridge.setEnabled(_enabled);
       await _apply();
     } catch(e) { if(mounted)setState((){_loading=false;_status='Equalizer unavailable: $e';}); }
   }
@@ -134,7 +135,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
     try { await _player.setVolume(next); } catch (_) {}
   }
   @override
-  void dispose(){_subscription?.cancel();_outputSubscription?.cancel();_meterClock.dispose();super.dispose();}
+  void dispose(){_subscription?.cancel();_outputSubscription?.cancel();unawaited(_bridge.release());_meterClock.dispose();super.dispose();}
 
   @override
   Widget build(BuildContext context)=>Scaffold(

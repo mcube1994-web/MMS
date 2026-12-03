@@ -24,6 +24,7 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
   int _cataloguePage = 1;
   String? _error;
   final Set<String> _downloading = {};
+  final Map<String, double?> _downloadProgress = {};
   bool _resumeAttempted = false;
   int _searchGeneration = 0;
 
@@ -209,15 +210,20 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
         _message('এই এন্ট্রির পড়ার মতো টেক্সট পাওয়া যায়নি। অন্য সংস্করণ খুঁজুন।');
         return;
       }
-      setState(() => _downloading.add(book.id));
+      setState(() { _downloading.add(book.id); _downloadProgress[book.id] = 0.0; });
       try {
-        saved = await _repository.download(book);
+        saved = await _repository.download(book, onProgress: (progress) {
+          if (mounted) setState(() => _downloadProgress[book.id] = progress);
+        });
         await _loadDownloads();
       } catch (e) {
         _message('Download হয়নি: ' + e.toString().replaceFirst('Exception: ', ''));
         return;
       } finally {
-        if (mounted) setState(() => _downloading.remove(book.id));
+        if (mounted) setState(() {
+          _downloading.remove(book.id);
+          _downloadProgress.remove(book.id);
+        });
       }
     }
     try {
@@ -341,6 +347,7 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
               itemBuilder: (context, index) {
                 final book = items[index];
                 final busy = _downloading.contains(book.id);
+                final progress = _downloadProgress[book.id];
                 return Material(
                   color: Colors.white.withOpacity(.065),
                   borderRadius: BorderRadius.circular(16),
@@ -356,8 +363,12 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
                       maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white60, fontSize: 10, height: 1.4)),
                     trailing: busy
-                      ? const SizedBox(width: 22, height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2))
+                      ? SizedBox(width: 38, height: 38, child: progress == null
+                          ? const CircularProgressIndicator(strokeWidth: 2)
+                          : Stack(alignment: Alignment.center, children: [
+                              CircularProgressIndicator(value: progress, strokeWidth: 3),
+                              Text('${(progress * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 8)),
+                            ]))
                       : Row(mainAxisSize: MainAxisSize.min, children: [
                           IconButton(
                             tooltip: 'Play this book in Night Radio',

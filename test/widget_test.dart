@@ -49,7 +49,7 @@ void main() {
     await tester.tap(find.text('Create New Playlist'));
     await tester.pump();
     expect(find.text('Playlist name'), findsOneWidget);
-    await tester.enterText(find.byType(EditableText), 'Road Trip');
+    await tester.enterText(find.byKey(const Key('playlist-name-input')), 'Road Trip');
     await tester.tap(find.text('Create'));
     await tester.pump();
     expect(find.text('Road Trip'), findsOneWidget);

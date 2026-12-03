@@ -1,40 +1,10 @@
 import 'dart:async';
 import '../audio/mms_playback_bridge.dart';
+import '../audio/mms_visualizer_catalog.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
-const _worlds = <String>[
-  'Galaxy Universe',
-  'Cosmic Collision',
-  'Space Journey',
-  'Ocean World',
-  'Storm & Fire',
-  'Swargaloka',
-  'Nature World',
-  'Neon Dimension',
-  'Liquid Dreams',
-  'NeuroFocus',
-  'Aurora Borealis',
-  'Nebula Drift',
-  'Quantum Tunnel',
-  'Crystal Cave',
-  'Electric Storm',
-  'Solar Flare',
-  'Lunar Eclipse',
-  'Deep Sea',
-  'Coral Reef',
-  'Waterfall',
-  'Desert Dunes',
-  'Volcanic Core',
-  'Forest Canopy',
-  'Sakura Garden',
-  'Sacred Geometry',
-  'Mandala',
-  'Prism Portal',
-  'Holographic City',
-  'Cyberpunk Streets',
-  'Fractal Bloom',
-];
+final _worlds = mmsVisualizerScenes.map((scene) => scene.name).toList(growable: false);
 
 class VisualizerPrototypeScreen extends StatefulWidget {
   const VisualizerPrototypeScreen({super.key});
@@ -51,6 +21,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
   bool _reducedMotion = false;
   StreamSubscription<MmsPlaybackState>? _audioSubscription;
   double _bass = 0, _mid = 0, _treble = 0, _energy = 0;
+  bool _isPlaying = false;
   bool _appVisible = true;
   Offset _touch = const Offset(.5, .5);
   double _touchStartedAt = 0;
@@ -65,7 +36,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
     WidgetsBinding.instance.addObserver(this);
     _audioSubscription = MmsPlaybackBridge().playbackState.listen((state) {
       if (!mounted) return;
-      setState(() { _bass = state.bass; _mid = state.mid; _treble = state.treble; _energy = state.energy; });
+      setState(() { _bass = state.bass; _mid = state.mid; _treble = state.treble; _energy = state.energy; _isPlaying = state.isPlaying; });
     });
     _clock = AnimationController(vsync: this, duration: const Duration(seconds: 24))..repeat();
     ui.FragmentProgram.fromAsset('shaders/mms_visualizer.frag').then((p) {
@@ -174,6 +145,14 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
       })),
       Padding(padding: const EdgeInsets.fromLTRB(22, 12, 22, 18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(_worlds[_world], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+        Text('${mmsVisualizerScenes[_world].engine}  ·  ${mmsVisualizerScenes[_world].preset}', style: const TextStyle(color: Color(0xFFBDA8FF), fontSize: 11, letterSpacing: .4)),
+        Text(mmsVisualizerScenes[_world].audioMapping, style: const TextStyle(color: Colors.white60, fontSize: 10)),
+        const SizedBox(height: 5),
+        Row(children: [
+          Icon(_isPlaying ? Icons.graphic_eq_rounded : Icons.pause_circle_outline_rounded, color: _isPlaying ? const Color(0xFF8FEAFF) : Colors.white38, size: 15),
+          const SizedBox(width: 6),
+          Expanded(child: Text(_isPlaying ? 'LIVE SIGNAL  ·  B ${(_bass * 100).round()}  M ${(_mid * 100).round()}  T ${(_treble * 100).round()}' : 'Waiting for MMS playback signal', style: const TextStyle(color: Colors.white60, fontSize: 10, letterSpacing: .5))),
+        ]),
         Row(children: [
           const Expanded(child: Text('Motion intensity', style: TextStyle(color: Colors.white70, fontSize: 13))),
           Text('${(_intensity * 100).round()}%', style: const TextStyle(color: Color(0xFF8FEAFF), fontWeight: FontWeight.w700)),
@@ -190,7 +169,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
               _clock.repeat();
             }
           })),
-        const Text('LIVE AUDIO REACTIVE  ·  DRAG TO MOVE  ·  PINCH TO ZOOM',
+        const Text('15 ENGINES  ·  2 PRESETS EACH  ·  DRAG / PINCH',
           style: TextStyle(color: Color(0xFF8FEAFF), fontSize: 9, letterSpacing: 1.0)),
       ])),
     ])),

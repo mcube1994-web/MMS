@@ -1,6 +1,6 @@
-/// Eighteen MMS visualizer engines with two unique scene presets each.
+/// Nineteen MMS visualizer engines with two unique scene presets each.
 /// The first eleven families are inspired by Vizz.fm's public gallery; the
-/// final seven are original MMS engines. Renderer indices target the 36
+/// final eight are original MMS engines. Renderer indices target the 38
 /// separate compositions in shaders/mms_visualizer.frag.
 class MmsVisualizerScene {
   const MmsVisualizerScene({
@@ -41,6 +41,7 @@ const mmsVisualizerEngines = <String>[
   'MMS Aurora Reactor',
   'MMS Quantum Garden',
   'MMS Tidal Nebula',
+  'MMS Galactic Disco',
 ];
 
 const mmsVisualizerScenes = <MmsVisualizerScene>[
@@ -80,4 +81,6 @@ const mmsVisualizerScenes = <MmsVisualizerScene>[
   MmsVisualizerScene(index: 33, rendererIndex: 33, engine: 'MMS Quantum Garden', name: 'Quantum Lotus', preset: 'Entangled Lattice', referenceFamily: false, audioMapping: 'Bass → lotus expansion · mids → lattice interference · treble → quantum nodes'),
   MmsVisualizerScene(index: 34, rendererIndex: 34, engine: 'MMS Tidal Nebula', name: 'Nebula Tide', preset: 'Fluid Interstellar', referenceFamily: false, audioMapping: 'Bass → tidal swell · mids → fluid current · treble → foam and dust'),
   MmsVisualizerScene(index: 35, rendererIndex: 35, engine: 'MMS Tidal Nebula', name: 'Abyssal Vortex', preset: 'Deep Spiral', referenceFamily: false, audioMapping: 'Bass → vortex core · mids → spiral stream · treble → stellar particles'),
+  MmsVisualizerScene(index: 36, rendererIndex: 36, engine: 'MMS Galactic Disco', name: 'Orbital Dancefloor', preset: 'Stellar Party', referenceFamily: false, audioMapping: 'Bass → dancer bounce and sun pulse · mids → limb choreography and orbit speed · treble → stars and laser sparks'),
+  MmsVisualizerScene(index: 37, rendererIndex: 37, engine: 'MMS Galactic Disco', name: 'Planet Party', preset: 'Stickman Rave', referenceFamily: false, audioMapping: 'Bass → synchronized jumps · mids → arm and leg dance · treble → disco beams and smoke glints'),
 ];

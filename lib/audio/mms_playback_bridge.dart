@@ -174,12 +174,12 @@ class MmsPlaybackBridge {
     return Duration(milliseconds: milliseconds?.toInt() ?? 5000);
   }
   Future<Duration> setSleepTimer(Duration duration) async {
-    if (duration < const Duration(minutes: 15) ||
+    if (duration < const Duration(minutes: 5) ||
         duration > const Duration(minutes: 120)) {
       throw ArgumentError.value(
         duration,
         'duration',
-        'Sleep timer must be between 15 and 120 minutes.',
+        'Sleep timer must be between 5 and 120 minutes.',
       );
     }
     final minutes = duration.inMinutes;

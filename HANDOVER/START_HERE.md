@@ -330,3 +330,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Added “play my last song”, “play my last track” and “শেষ গান চালাও” to the existing Media3 resume route in `lib/screens/voice_assistant_screen.dart`; these resume the current queue rather than searching for a new track.
 - Source commit: `8d1eb5617cf209b7fcc341ee2d998719c25df780`. Full detail: master Section 94.
 - Foreground push-to-talk only; offline always-on wake-word engine and locked-screen operation remain incomplete. No execution/tests/build/device verification.
+
+
+## Latest Hey Joy Stop/Pause correction (2026-12-03)
+- “Stop music” previously called pause and left the queue intact. It now calls the actual Media3 stop action; “pause” remains pause-only. Added Bengali stop aliases and updated the command guide.
+- Source commit: `5d47a119d5752146b716f308c977b4509db896e8`. Full detail: master Section 95.
+- Source-only; foreground push-to-talk only; no tests/build/device verification. Always-on offline wake-word remains unimplemented.

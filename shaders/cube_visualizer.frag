@@ -6,7 +6,10 @@ uniform float uMid;
 uniform float uTreble;
 uniform float uEnergy;
 uniform float uWorld;
-uniform float uPreset;\nuniform float uLowMid;\nuniform float uHighMid;\nuniform float uBeat;
+uniform float uPreset;
+uniform float uLowMid;
+uniform float uHighMid;
+uniform float uBeat;
 out vec4 fragColor;
 #define PI 3.14159265359
 
@@ -36,7 +39,10 @@ void main(){
  float b=clamp(uBass,0.,1.);
  float m=clamp(uMid,0.,1.);
  float h=clamp(uTreble,0.,1.);
- float e=clamp(uEnergy,0.,1.);\n float lm=clamp(uLowMid,0.,1.);\n float hm=clamp(uHighMid,0.,1.);\n float beat=clamp(uBeat,0.,1.);
+ float e=clamp(uEnergy,0.,1.);
+ float lm=clamp(uLowMid,0.,1.);
+ float hm=clamp(uHighMid,0.,1.);
+ float beat=clamp(uBeat,0.,1.);
  float preset=mod(floor(uPreset),5.);
  float t=uTime*(.22+e*.18)*(1.0+preset*.13);
  float r=length(p)*(1.0+preset*.055);

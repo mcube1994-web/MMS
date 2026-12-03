@@ -3000,3 +3000,24 @@ This section records the latest actual user/assistant exchange in a conversation
 ### Current status and next action
 - Native, Dart bridge and reader timer range are now aligned at source level to 15–120 minutes.
 - Continue reviewing remaining source integration and acceptance criteria. Full MMS implementation is not complete; final execution, debugging, verification and Debug APK remain pending.
+
+
+## 83. Next continuation — remove a sleep-timer scheduling race during narration startup (2026-12-03)
+
+**User's exact message:** “Next”.
+
+### Repository review
+- Re-read the current START_HERE pointer and fetched the complete canonical master before editing. Continued on `migration/mms-native-app-port`.
+- Reviewed the Night Radio reader timer flow (`lib/screens/mms_ebook_reader_screen.dart`), Dart playback bridge, Android MethodChannel handler and Media3 playback service.
+- Found a race in the native service scheduler: `scheduleSleepTimerInternal` required `active.isPlaying == true`. Night Radio calls `setQueue` and then immediately requests the sleep timer; Media3 may still be in BUFFERING / preparing and report `isPlaying == false` even though a valid queued item exists. The Dart caller catches that native rejection, so the local screen timer could be the only remaining timer; disposing the reader cancels that local timer. This could leave background narration without the requested timer.
+ 
+### Source change
+- Updated `android/app/src/main/kotlin/com/mms/mms/MmsPlaybackService.kt`.
+- Timer scheduling now requires a non-empty active queue and a player state other than IDLE or ENDED, rather than requiring audio to have already entered the isPlaying state. This allows a timer to be installed during normal preparation/buffering and while paused, while still rejecting an absent/finished queue.
+- Source commit: `71668eef67b1836bf1b72e3fb5a6c8f82f0477ec`.
+- Existing 15–120 minute validation remains intact; timer expiry pauses active/standby players only and does not stop MMS or clear the queue.
+
+### Qualification
+- This addresses the identified startup race at source level. It has not been compiled, tested, or verified on a device. Timer behavior across deep sleep/process death and exact playback-position persistence still require final integration review and verification.
+- No formatter, analyzer, tests, app execution, Gradle/Flutter build, APK/AAB build, GitHub Actions/CI or device test was run.
+- Full MMS coding and final Debug APK remain pending.

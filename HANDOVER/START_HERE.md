@@ -336,3 +336,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - “Stop music” previously called pause and left the queue intact. It now calls the actual Media3 stop action; “pause” remains pause-only. Added Bengali stop aliases and updated the command guide.
 - Source commit: `5d47a119d5752146b716f308c977b4509db896e8`. Full detail: master Section 95.
 - Source-only; foreground push-to-talk only; no tests/build/device verification. Always-on offline wake-word remains unimplemented.
+
+
+## Latest eBook reader progress (2026-12-03)
+- Added per-book text reading-position persistence in `lib/screens/mms_ebook_reader_screen.dart`: debounced scroll-offset save, first-frame restore (clamped to content extent), and flush on reader disposal.
+- Source commit: `fbaf4579f8c764c42f246c460af375220b595b2f`. Full details: master Section 96.
+- This restores text scroll position but is not yet a paginated book engine or the requested animated paper bookmark synchronized to the exact narration sentence/word. Source-only; no tests/build/device verification.

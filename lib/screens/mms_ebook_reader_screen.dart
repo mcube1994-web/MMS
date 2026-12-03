@@ -288,18 +288,19 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     if (files.isEmpty) {
       throw StateError('No narration audio parts are ready to play.');
     }
-    final tracks = files.map((file) => MmsTrack(
-      uri: file.uri.toString(),
-      title: widget.book.title,
-      artist: 'Night Radio · $_language',
-      album: 'MMS eBook',
-    )).toList();
     final narrationKey = [
       widget.book.id,
       _language,
       _selectedVoiceId.trim(),
       ...files.map((file) => file.uri.toString()),
     ].join('|');
+    final tracks = files.map((file) => MmsTrack(
+      uri: file.uri.toString(),
+      title: widget.book.title,
+      artist: 'Night Radio · $_language',
+      album: 'MMS eBook',
+      resumeKey: narrationKey,
+    )).toList();
     final preferences = await SharedPreferences.getInstance();
     final progressPrefix = 'mms.ebooks.progress.${widget.book.id}';
     final savedKey = preferences.getString('$progressPrefix.key');

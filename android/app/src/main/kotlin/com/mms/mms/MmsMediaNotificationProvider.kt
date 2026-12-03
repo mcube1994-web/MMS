@@ -78,7 +78,7 @@ internal class MmsMediaNotificationProvider(context: Context) : MediaNotificatio
 
         // Android 13+ uses the MediaSession for its system media card. Supplying
         // largeIcon also gives System UI the same live visualizer artwork.
-        notification.largeIcon = android.graphics.drawable.Icon.createWithBitmap(artwork)
+        notification.largeIcon = artwork
 
         val views = RemoteViews(appContext.packageName, R.layout.mms_notification_media)
         views.setImageViewBitmap(R.id.mms_notification_visualizer, artwork)

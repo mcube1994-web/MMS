@@ -1,40 +1,37 @@
 workflows:
   mms-android:
-    name: MMS - Android QA APK
-    max_build_duration: 60
+    name: MMS Android QA and APK
+    max_build_duration: 90
     instance_type: mac_mini_m2
     environment:
       flutter: stable
+      java: 17
     scripts:
-      - name: Prepare Android scaffold and preserve project sources
+      - name: Verify Android wrapper bootstrap without replacing project sources
         script: |
           set -euo pipefail
-          mkdir -p /tmp/mms-native /tmp/mms-source/test
-          cp android/app/src/main/kotlin/com/themms/mms/*.kt /tmp/mms-native/
-          cp lib/main.dart /tmp/mms-source/main.dart
-          cp test/widget_test.dart /tmp/mms-source/widget_test.dart
-          cp pubspec.yaml /tmp/mms-source/pubspec.yaml
-          rm -rf android .metadata
-          flutter create --overwrite --platforms=android --org com.mms --project-name mms .
-          cp /tmp/mms-source/main.dart lib/main.dart
-          cp /tmp/mms-source/widget_test.dart test/widget_test.dart
-          cp /tmp/mms-source/pubspec.yaml pubspec.yaml
-          mkdir -p android/app/src/main/kotlin/com/themms/mms
-          cp /tmp/mms-native/*.kt android/app/src/main/kotlin/com/themms/mms/
-      - name: Configure native Media3 playback
-        script: python3 tool/configure_android_media3.py
-      - name: Resolve Flutter packages
+          if [ ! -s android/gradle/wrapper/gradle-wrapper.jar ]; then
+            mkdir -p /tmp/mms-wrapper-bootstrap
+            flutter create --platforms=android --org com.mms --project-name mms /tmp/mms-wrapper-bootstrap
+            mkdir -p android/gradle/wrapper
+            cp /tmp/mms-wrapper-bootstrap/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/
+          fi
+          chmod +x android/gradlew
+      - name: Resolve Flutter dependencies
         script: flutter pub get
       - name: Static analysis
-        script: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - name: Run Flutter tests
-        script: flutter test --coverage --reporter expanded
+        script: flutter analyze --no-pub
+      - name: Run automated tests
+        script: flutter test --reporter expanded
       - name: Build installable debug APK
         script: flutter build apk --debug
-      - name: Verify APK
+      - name: Verify APK output
         script: |
-          test -s build/app/outputs/flutter-apk/app-debug.apk
-          sha256sum build/app/outputs/flutter-apk/app-debug.apk
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-debug.apk"
+          test -s "$APK"
+          ls -lh "$APK"
+          shasum -a 256 "$APK"
     artifacts:
       - build/app/outputs/flutter-apk/app-debug.apk
-      - coverage/lcov.info
+      - build/app/outputs/flutter-apk/app-release.apk

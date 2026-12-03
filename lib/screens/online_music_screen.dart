@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+
+const int _minimumTrackDurationMs = 90000;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../audio/streaming_aggregator_repository.dart';
 import '../audio/mms_playback_bridge.dart';
@@ -41,7 +43,6 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   bool _localLoading = false;
   String? _localError;
 
-  static const int _minimumTrackDurationMs = 90000;
 
   static bool _meetsMinimumDuration(AggregatedTrack track) =>
       track.duration != null && track.duration!.inMilliseconds >= _minimumTrackDurationMs;

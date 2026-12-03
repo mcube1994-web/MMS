@@ -78,7 +78,7 @@ class NotevibesTtsService {
   final http.Client _client;
   static final _secure = FlutterSecureStorage();
   static const _keyName = 'mms.notevibes.api_key';
-  static const _base = Uri.https('notevibes.com', '/api/tts/');
+  static final _base = Uri.https('notevibes.com', '/api/tts/');
 
   String _voiceStorageKey(String locale, String preferredName) =>
       'mms.notevibes.voice.$locale.${preferredName.toLowerCase()}';

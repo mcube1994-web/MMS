@@ -3847,3 +3847,16 @@ This is an additive source-code update to Section 114. All other MMS requirement
 - Source commit: 953c27834ed80f9ae20dba702953281a68d6e296.
 - Verification: fetched the updated source and confirmed the compatibility flag is initialized from both actual session IDs and checked before crossfade processing. No build, formatter, analyzer, test, CI or device run was performed.
 - Status: SOURCE IMPLEMENTED / COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED. Device-specific AudioTrack session behavior and audible EQ continuity remain for the user's final phone test.
+
+
+## 122. Audio-output event subscription cleanup
+**Status: SOURCE IMPLEMENTED; NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED.**
+
+Static audit found that `com.mms/audio_output_events` registered an Android `AudioDeviceCallback` on EventChannel listen, but its `onCancel` only nulled the Flutter sink. If the stream was cancelled while MainActivity remained alive, Android kept the callback registered until Activity destruction. This retained an unnecessary system listener and could deliver callbacks into a cancelled subscription.
+
+Change in `MainActivity.kt`:
+- On EventChannel cancellation, clear the sink, unregister the callback on API 23+, and null the callback reference.
+- A later subscription can register a fresh callback through the existing `onListen` path.
+- Existing Activity-destruction cleanup remains as a second safety net.
+
+No formatter, analyzer, test, Gradle build, APK, CI or device test was run, in accordance with the user's standing restriction. This is a source-level lifecycle cleanup only.

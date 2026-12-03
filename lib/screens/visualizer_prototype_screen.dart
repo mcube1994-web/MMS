@@ -3,11 +3,13 @@ import '../audio/mms_playback_bridge.dart';
 import '../audio/mms_visualizer_catalog.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final _worlds = mmsVisualizerScenes.map((scene) => scene.name).toList(growable: false);
 
 class VisualizerPrototypeScreen extends StatefulWidget {
-  const VisualizerPrototypeScreen({super.key});
+  const VisualizerPrototypeScreen({super.key, this.initialSceneIndex = 0});
+  final int initialSceneIndex;
   @override
   State<VisualizerPrototypeScreen> createState() => _VisualizerPrototypeScreenState();
 }
@@ -36,6 +38,8 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _world = widget.initialSceneIndex.clamp(0, mmsVisualizerScenes.length - 1);
+    _restoreSelectedScene();
     _audioSubscription = MmsPlaybackBridge().playbackState.listen((state) {
       if (!mounted) return;
       setState(() { _bass = state.bass; _mid = state.mid; _treble = state.treble; _energy = state.energy; _isPlaying = state.isPlaying; });
@@ -46,6 +50,113 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
     }).catchError((Object error) {
       if (mounted) setState(() => _shaderError = error.toString());
     });
+  }
+
+
+  static const _scenePreferenceKey = 'mms.visualizer.selected_scene.v1';
+
+  Future<void> _restoreSelectedScene() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getInt(_scenePreferenceKey);
+      if (!mounted || saved == null || saved < 0 || saved >= mmsVisualizerScenes.length) return;
+      setState(() => _world = saved);
+    } catch (_) {
+      // The default scene remains available if preferences cannot be read.
+    }
+  }
+
+  Future<void> _selectScene(int index) async {
+    if (index < 0 || index >= mmsVisualizerScenes.length) return;
+    setState(() => _world = index);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_scenePreferenceKey, index);
+    } catch (_) {
+      // Scene selection remains active for this session even if saving fails.
+    }
+  }
+
+  Future<void> _showScenePicker() async {
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF10152E),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * .72,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 12, 12),
+              child: Row(children: [
+                const Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('CHANGE VISUALIZATION',
+                      style: TextStyle(color: Colors.white, fontSize: 13,
+                        fontWeight: FontWeight.w900, letterSpacing: 1)),
+                    SizedBox(height: 4),
+                    Text('Choose a different visual world',
+                      style: TextStyle(color: Colors.white60, fontSize: 11)),
+                  ],
+                )),
+                IconButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                ),
+              ]),
+            ),
+            Expanded(child: GridView.builder(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 18),
+              itemCount: mmsVisualizerScenes.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 9,
+                crossAxisSpacing: 9,
+                childAspectRatio: 2.55,
+              ),
+              itemBuilder: (context, index) {
+                final scene = mmsVisualizerScenes[index];
+                final isSelected = index == _world;
+                return Material(
+                  color: isSelected ? const Color(0xFF51428E) : const Color(0xFF20243E),
+                  borderRadius: BorderRadius.circular(13),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(13),
+                    onTap: () => Navigator.pop(sheetContext, index),
+                    child: Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(
+                          color: isSelected ? const Color(0xFF8FEAFF) : Colors.white12,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(scene.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white,
+                              fontWeight: FontWeight.w800, fontSize: 11)),
+                          const SizedBox(height: 4),
+                          Text(scene.engine, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Color(0xFFBDA8FF), fontSize: 9)),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            )),
+          ]),
+        ),
+      ),
+    );
+    if (selected != null) await _selectScene(selected);
   }
 
   @override
@@ -93,7 +204,18 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
             SizedBox(height: 3),
             Text('Immersive Visual Worlds', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700)),
           ])),
-          const Icon(Icons.graphic_eq_rounded, color: Color(0xFF71E5F5), size: 24),
+          TextButton.icon(
+            onPressed: _showScenePicker,
+            icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF8FEAFF), size: 19),
+            label: const Text('CHANGE',
+              style: TextStyle(color: Color(0xFF8FEAFF), fontSize: 10,
+                fontWeight: FontWeight.w900, letterSpacing: .7)),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+              backgroundColor: const Color(0xFF20243E),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
         ]),
       ),
       SizedBox(height: 52, child: ListView.separated(
@@ -104,7 +226,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
         itemBuilder: (context, i) => ChoiceChip(
           label: Text(_worlds[i]),
           selected: _world == i,
-          onSelected: (_) => setState(() => _world = i),
+          onSelected: (_) => _selectScene(i),
           selectedColor: const Color(0xFF7358D9),
           backgroundColor: const Color(0xFF1A1C32),
           labelStyle: TextStyle(color: _world == i ? Colors.white : Colors.white70, fontSize: 11),

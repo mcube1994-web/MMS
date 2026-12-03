@@ -4079,3 +4079,22 @@ The GIF manifest is still empty, so the current global background is the animate
 - The first debug test is user-reported; this handover entry does not identify a tested APK hash, build-run ID, device log or verified root cause.
 
 **Status: OPEN / REPRODUCTION REPORTED / ROOT CAUSE UNKNOWN / NOT DEVICE VERIFIED.**
+
+
+---
+
+## Section 132 — Explicit Change Visualization selector and remembered scene (2026-12-03)
+
+### User direction
+- The Now Playing Visualizer shortcut must lead to a visualizer where the user can change the active visual style.
+- Scene switching must be discoverable as an explicit option, not only an incidental horizontal chip row.
+
+### Source changes
+- Added a visible **CHANGE** control to the Visualizer header.
+- The control opens a scrollable two-column picker for the available visualizer scenes.
+- Selecting a scene immediately switches the renderer and stores the selected scene index in SharedPreferences.
+- The existing scene chips also save selections; the last selected scene is restored when the Visualizer is opened again.
+- Audio playback remains on the shared MMS Media3 player; changing scenes only changes the visualizer renderer.
+
+### Status
+**SOURCE COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** Verify picker layout on the target phone, selection persistence after app restart, and that music continues uninterrupted while changing scenes.

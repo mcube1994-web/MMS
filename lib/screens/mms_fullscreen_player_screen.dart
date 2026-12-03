@@ -24,7 +24,7 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
     'Enchanted Forest Canopy', 'Kaleidoscope Prism Chamber',
     'Dreamscape Fluid Garden', 'NeuroFocus', 'Aurora Mesh Horizon',
     'Fractal Supernova Bloom', 'Solar Flare Corona', 'Crystal Cavern Resonance',
-    'Nebula Particle Cathedral', 'Morning Wood', 'Prismatic Equalizer Rings',
+    'Nebula Particle Cathedral', 'Aurora Particle Bloom', 'Prismatic Equalizer Rings',
     'Quantum Audio Tunnel', 'Liquid Mercury Sphere', 'Electric Plasma Veil',
     'Wavelength Silk Ribbons', 'Frequency Lightfall', 'Polar Rose Observatory',
     'Digital Rain Cathedral', 'Fractal Coral Reef', 'Mirrored Liquid Twin Worlds',

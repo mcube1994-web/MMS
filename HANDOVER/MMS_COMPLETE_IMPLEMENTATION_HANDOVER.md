@@ -3891,3 +3891,20 @@ Change in `MainActivity.kt`:
 Source commit: 11acd46baacef72a0b510c41339a6dde23447ca1.
 
 No formatter, analyzer, test, Kotlin compile, Gradle build, APK, CI or device test was run. This is a source-level lifecycle fix only; Android Activity recreation during actual permission prompts remains for the user's final phone verification.
+
+
+## 125. Improve readable contrast and reduce Online Music discovery stalls (2026-12-03)
+
+**Status: SOURCE IMPLEMENTED / COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.**
+
+User-provided device screenshots showed the transparent Home and Online Music surfaces washed out against the scenic background, plus the Online Music discovery spinner remaining visible for a long time.
+
+Changes:
+- `lib/app.dart`: inserted a pointer-transparent dark scrim (`0x66040A18`) between the global scenic wallpaper and route content. This darkens the background beneath transparent routes without dimming opaque screens such as the Digital Library or the dedicated Visualizer.
+- `lib/audio/streaming_aggregator_repository.dart`: reduced initial discovery from 13 concurrent/serially-composed provider tasks to four Audius shelves (Trending, Electronic, Classical, Ambient). The previous Archive.org discovery task fetched metadata sequentially for each search result, delaying the entire `Future.wait` before any results could render. Archive.org remains available for explicit song/artist searches and FLAC search.
+
+Commits:
+- App contrast: `f102d7293a62cfe6d600c2e510117f04de6d8621`
+- Discovery fan-out: `d6225bd467d6a03683fb465779b75113ee02af62`
+
+The GIF manifest is still empty, so the current global background is the animated daypart painter, not a licensed GIF/video scene. The screenshot does not establish that the wallpaper painter itself is frozen; it shows low-motion fallback imagery. No shader performance fix is claimed here. ANR root cause still requires Android logs / trace and device profiling. No formatter, analyzer, tests, Gradle build, APK build, CI run or device verification was performed.

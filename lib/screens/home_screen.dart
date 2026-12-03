@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'dart:convert';
-import 'dart:async';\nimport 'dart:async';
+import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -972,7 +972,8 @@ class _Featured extends StatelessWidget {
             const Positioned(
                 left: 20,
                 top: 48,
-                child: Text('Dreamy\nEscape',
+                child: Text('Dreamy
+Escape',
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 27,

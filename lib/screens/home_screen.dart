@@ -17,7 +17,6 @@ import '../background/scenic_gif_manifest.dart';
 import '../background/scenic_city_location.dart';
 import '../background/scenic_scene_selector.dart';
 import '../background/scenic_weather_provider.dart';
-import 'visualizer_prototype_screen.dart';
 import 'mms_fullscreen_player_screen.dart';
 import 'mind_space_screen.dart';
 import 'playlist_detail_screen.dart';

@@ -27,9 +27,12 @@ class CubePlaybackState {
     required this.currentIndex,
     required this.queueSize,
     required this.bass,
+    required this.lowMid,
     required this.mid,
+    required this.highMid,
     required this.treble,
     required this.energy,
+    required this.beat,
     required this.audioSessionId,
   });
 
@@ -54,9 +57,12 @@ class CubePlaybackState {
       currentIndex: number('currentIndex'),
       queueSize: number('queueSize'),
       bass: (map['bass'] as num?)?.toDouble() ?? 0,
+      lowMid: (map['lowMid'] as num?)?.toDouble() ?? 0,
       mid: (map['mid'] as num?)?.toDouble() ?? 0,
+      highMid: (map['highMid'] as num?)?.toDouble() ?? 0,
       treble: (map['treble'] as num?)?.toDouble() ?? 0,
       energy: (map['energy'] as num?)?.toDouble() ?? 0,
+      beat: (map['beat'] as num?)?.toDouble() ?? 0,
       audioSessionId: number('audioSessionId'),
     );
   }

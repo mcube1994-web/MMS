@@ -1023,6 +1023,10 @@ class MainActivity : FlutterActivity() {
                         .setTitle(title).setArtist(artist).setAlbumTitle(album)
                     validatedArtworkUri(call.argument<String>("artworkUri"))?.let { metadata.setArtworkUri(it) }
                     val item = MediaItem.Builder().setUri(uri).setMediaMetadata(metadata.build()).build()
+                    // A newly selected item starts with predictable playback modes.
+                    // Do not let a previous session's Repeat One / Shuffle leak into it.
+                    controller.shuffleModeEnabled = false
+                    controller.repeatMode = Player.REPEAT_MODE_OFF
                     controller.setMediaItem(item)
                     controller.prepare()
                     controller.play()
@@ -1056,6 +1060,12 @@ class MainActivity : FlutterActivity() {
                         result.error("INVALID_QUEUE_INDEX", "Queue start index is outside the queue", null)
                         return
                     }
+                    // Every newly submitted queue is sequential by default.
+                    // Media3 retains shuffle/repeat modes across playlist replacement;
+                    // reset both here so an old Shuffle/Repeat-One choice cannot make
+                    // the next song appear random or replay the current item.
+                    controller.shuffleModeEnabled = false
+                    controller.repeatMode = Player.REPEAT_MODE_OFF
                     controller.setMediaItems(items, requestedStartIndex, requestedStartPositionMs)
                     controller.prepare()
                     controller.play()

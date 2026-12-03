@@ -10,9 +10,10 @@ import '../audio/fish_audio_tts_service.dart';
 import '../audio/mms_playback_bridge.dart';
 
 class MmsEbookReaderScreen extends StatefulWidget {
-  const MmsEbookReaderScreen({super.key, required this.book, required this.text});
+  const MmsEbookReaderScreen({super.key, required this.book, required this.text, this.autoStartNarration = false});
   final MmsEbook book;
   final String text;
+  final bool autoStartNarration;
   @override
   State<MmsEbookReaderScreen> createState() => _MmsEbookReaderScreenState();
 }
@@ -91,6 +92,11 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         _ready = connected;
         _selectedVoiceId = savedVoice ?? '';
       });
+      if (widget.autoStartNarration) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_speak());
+        });
+      }
     } catch (_) { if (mounted) setState(() => _ready = false); }
   }
   void _scheduleReadingProgressSave() {

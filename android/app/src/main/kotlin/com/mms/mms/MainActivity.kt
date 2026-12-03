@@ -909,11 +909,16 @@ class MainActivity : FlutterActivity() {
                         MediaItem.Builder().setUri(uri).setMediaMetadata(metadata.build()).build()
                     }
                     val requestedStartIndex = call.argument<Int>("startIndex") ?: 0
+                    val requestedStartPositionMs = call.argument<Number>("startPositionMs")?.toLong() ?: 0L
+                    if (requestedStartPositionMs < 0L) {
+                        result.error("INVALID_POSITION", "A non-negative queue start position is required", null)
+                        return
+                    }
                     if (requestedStartIndex !in items.indices) {
                         result.error("INVALID_QUEUE_INDEX", "Queue start index is outside the queue", null)
                         return
                     }
-                    controller.setMediaItems(items, requestedStartIndex, 0L)
+                    controller.setMediaItems(items, requestedStartIndex, requestedStartPositionMs)
                     controller.prepare()
                     controller.play()
                 }

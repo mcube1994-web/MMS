@@ -337,7 +337,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     final deadline = _sleepDeadline;
     if (deadline != null) {
       final remaining = deadline.difference(DateTime.now());
-      if (remaining.inMinutes >= 15) {
+      if (remaining.inMinutes >= 5) {
         try { await _playback.setSleepTimer(remaining); } catch (_) {}
       }
     }

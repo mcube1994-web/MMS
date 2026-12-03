@@ -49,7 +49,15 @@ internal object CubeNotificationWaveContract {
                 val magnitude = kotlin.math.sqrt((real * real + imaginary * imaginary).toDouble())
                 if (magnitude > peak) peak = magnitude
             }
-            next[band] = (kotlin.math.ln(1.0 + peak) / kotlin.math.ln(181.0)).toFloat().coerceIn(0f, 1f)
+            val target = (kotlin.math.ln(1.0 + peak) / kotlin.math.ln(181.0)).toFloat().coerceIn(0f, 1f)
+            val previous = waveform[band]
+            // Fast attack, slower release keeps the notification spectrum fluid
+            // without leaving stale peaks on screen after the music quiets down.
+            next[band] = if (target > previous) {
+                previous * .32f + target * .68f
+            } else {
+                previous * .84f + target * .16f
+            }
         }
         waveform = next
         energy = (features["energy"] ?: 0.0).toFloat().coerceIn(0f, 1f)

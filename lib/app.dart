@@ -51,6 +51,11 @@ class _MmsAppState extends State<MmsApp> {
       fit: StackFit.expand,
       children: [
         const MmsGlobalWallpaper(),
+        // Keep the scenic wallpaper visible while restoring readable contrast
+        // across transparent Home and Online Music routes.
+        const IgnorePointer(
+          child: ColoredBox(color: Color(0x66040A18)),
+        ),
         if (child != null) child,
       ],
     ),

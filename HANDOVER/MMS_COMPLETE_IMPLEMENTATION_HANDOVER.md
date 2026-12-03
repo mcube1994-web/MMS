@@ -3021,3 +3021,40 @@ This section records the latest actual user/assistant exchange in a conversation
 - This addresses the identified startup race at source level. It has not been compiled, tested, or verified on a device. Timer behavior across deep sleep/process death and exact playback-position persistence still require final integration review and verification.
 - No formatter, analyzer, tests, app execution, Gradle/Flutter build, APK/AAB build, GitHub Actions/CI or device test was run.
 - Full MMS coding and final Debug APK remain pending.
+
+
+---
+
+## Section 84 — eBook narration resume-position groundwork (2026-12-03)
+
+### User instruction
+- User's exact instruction: “Next”.
+
+### Repository inspection
+- Continued from branch `migration/mms-native-app-port`.
+- Reviewed the current eBook reader, playback bridge, Android playback queue handler and Media3 playback-state event mapping.
+- Existing reader previously saved only the current book ID; it did not save the narration part index or exact playback offset.
+- The native queue handler always started the selected queue item at position zero.
+
+### Source changes committed
+1. Android queue restore position:
+   - `android/app/src/main/kotlin/com/mms/mms/MainActivity.kt`
+   - Queue requests now accept a non-negative `startPositionMs` and pass it to Media3 `setMediaItems`.
+   - Commit: `a2e56320de7c7eeac05e5141e28c4dfe3ce1e77`.
+2. Shared playback bridge:
+   - `lib/audio/mms_playback_bridge.dart`
+   - `setQueue` now exposes optional `startPosition`, validates it is non-negative and forwards milliseconds to Android.
+   - Commit: `770144a1598c0037a57165be83339034fac3d10a`.
+3. Reader progress persistence:
+   - `lib/screens/mms_ebook_reader_screen.dart`
+   - Progress is keyed by book ID plus narration language, selected voice ID and generated audio file URIs, so a different narration variant does not silently reuse the old offset.
+   - Stores current narration part index and millisecond position, throttled to one write per five seconds while the reader's playback event subscription is active; force-saves the latest observed state on pause and reader disposal.
+   - When the same cached narration is played again, the reader asks Media3 to start at the stored part and position.
+   - Commits: `8d63ac19f48821ede5759884ad9a5006bf5809db`, then type-safety correction `5053bef4844fce9c991ab19a4ad0cca4ffca8dc0`.
+
+### Status and limitations
+- **IMPLEMENTED (source only):** saved resume metadata, reader-side restore lookup, and queue start-position plumbing.
+- **NOT TESTED:** no formatter, analyzer, unit/integration test, Gradle/Flutter build, CI or device run was performed, consistent with the user's “code run korba na” restriction.
+- **NOT YET COMPLETE:** the current progress writer depends on the reader's Flutter playback-event subscription. Once the reader is disposed while narration continues in the background, periodic position writes are not guaranteed. Process-death/service-restart persistence and an independent native background checkpoint are also not implemented. Therefore do not claim fully reliable background/lock-screen exact resume yet.
+- Next implementation target: move periodic checkpointing into the long-lived Android Media3 service, associate each narration queue item with a stable book/narration identity, expose the saved checkpoint back to Flutter, and restore it safely after service/process recreation.
+- Existing source changes must receive final compilation and playback/resume tests only after all source implementation is complete and the final verification phase is explicitly started.

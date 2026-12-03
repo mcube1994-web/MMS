@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:the_cube/background/scenic_gif_catalog.dart';
-import 'package:the_cube/background/scenic_scene_selector.dart';
+import 'package:mms/background/scenic_gif_catalog.dart';
+import 'package:mms/background/scenic_scene_selector.dart';
 
 void main() {
   group('ScenicGifCatalog', () {

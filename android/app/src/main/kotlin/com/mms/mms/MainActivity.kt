@@ -413,7 +413,7 @@ class MainActivity : FlutterActivity() {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
                                 result.error("OVERLAY_PERMISSION_REQUIRED", "Allow display over other apps first", null)
                             } else {
-                                startService(Intent(this, MmsAssistiveTouchService::class.java)
+                                ContextCompat.startForegroundService(this, Intent(this, MmsAssistiveTouchService::class.java)
                                     .setAction(MmsAssistiveTouchService.ACTION_START))
                                 result.success(true)
                             }

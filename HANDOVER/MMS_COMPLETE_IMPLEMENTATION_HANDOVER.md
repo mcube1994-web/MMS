@@ -3250,3 +3250,23 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only work across all seven workstreams. Reconcile remaining video player acceptance criteria, then address the unimplemented licensed GIF asset library, offline Hey Joy wake engine/foreground service and remaining eBook/music/visualizer/app-wide gaps.
+
+
+---
+
+## Section 94 — Add Hey Joy resume-last-song aliases (2026-12-03)
+
+### Source change
+- Continued the voice-command integration after adding the eBook/Night Radio route in Section 90.
+- Added exact allowlisted English commands “play my last song” and “play my last track”, plus the Bengali phrase “শেষ গান চালাও”, to the existing resume path in `lib/screens/voice_assistant_screen.dart`. The assistant asks the current MMS Media3 session to resume its existing queue; it does not search for or invent a new track.
+- Updated the on-screen playback command guide to include “Play my last song”.
+- Source commit: `8d1eb5617cf209b7fcc341ee2d998719c25df780`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** the foreground push-to-talk assistant routes these explicit phrases to the existing playback resume command.
+- **NOT IMPLEMENTED:** no always-on/offline wake-word model, microphone foreground service, screen-off detection or locked-screen voice pipeline was added.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build or CI was run.
+- This is an allowlisted command alias only; it does not complete Hey Joy.
+
+### Next action
+- Continue source-only implementation across all seven workstreams and keep the always-on wake-word blocker explicit.

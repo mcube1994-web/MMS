@@ -21,6 +21,7 @@ const _musicDestinations = <_MusicDestination>[
   _MusicDestination(title: 'Tune My Music', subtitle: 'Transfer or back up playlists between services', url: 'https://www.tunemymusic.com/', icon: Icons.playlist_add_rounded, tag: 'PLAYLIST TOOLS'),
   _MusicDestination(title: 'WatchnParty', subtitle: 'Create a synced YouTube listening room with friends', url: 'https://watchnparty.com/', icon: Icons.groups_rounded, tag: 'LISTEN TOGETHER'),
   _MusicDestination(title: 'Hirami', subtitle: 'Take a break with puzzle games', url: 'https://hirami.games/', icon: Icons.extension_rounded, tag: 'GAMES'),
+  _MusicDestination(title: 'FLAC Downloader', subtitle: 'Open the third-party FLAC/MP3 download website', url: 'https://flacdownloader.com/', icon: Icons.download_for_offline_rounded, tag: 'EXTERNAL DOWNLOAD SITE'),
 ];
 
 class _MmsWebDestinationScreen extends StatefulWidget {
@@ -126,7 +127,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
   List<AggregatedTrack> _recentlyPlayed = [];
 
   static bool _meetsMinimumDuration(AggregatedTrack track) =>
-      track.duration != null && track.duration!.inMilliseconds >= 120000;
+      track.duration != null && track.duration!.inMilliseconds >= 60000;
 
   Map<String, dynamic> _trackData(AggregatedTrack track) => <String, dynamic>{
     'id': track.id, 'title': track.title, 'artist': track.artist,
@@ -150,7 +151,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       permalink: value['permalink'] as String?,
       license: value['license'] as String?,
     );
-    // Enforce the same two-minute minimum for persisted Favorites and History.
+    // Enforce the same one-minute minimum for persisted Favorites and History.
     return track.id.isNotEmpty && _meetsMinimumDuration(track) ? track : null;
   }
 
@@ -312,7 +313,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       // the discovery results. Keep the selected saved track in the new queue.
       if (index < 0) {
         if (!track.isPlayable || !_meetsMinimumDuration(track)) {
-          throw StateError('Track duration is unknown or below 120 seconds.');
+          throw StateError('Track duration is unknown or below 60 seconds.');
         }
         playable.insert(0, track);
         index = 0;
@@ -530,7 +531,14 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
           itemBuilder: (context, index) => _musicDestinationCard(context, _musicDestinations[index + 2]),
         )),
         const SizedBox(height: 14),
-
+        const Text('DOWNLOAD TOOLS', style: TextStyle(
+          color: _musicInk, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
+        const SizedBox(height: 9),
+        SizedBox(height: 88, child: ListView.separated(
+          scrollDirection: Axis.horizontal, itemCount: 1,
+          separatorBuilder: (_, __) => const SizedBox(width: 9),
+          itemBuilder: (context, index) => _musicDestinationCard(context, _musicDestinations[5]),
+        )),
         const SizedBox(height: 14),
         if (_loading) const Center(child: Padding(
           padding: EdgeInsets.all(24),
@@ -616,7 +624,7 @@ class _ProviderSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final playableTracks = provider.tracks.where((track) => track.isPlayable &&
-        track.duration != null && track.duration!.inMilliseconds >= 120000).toList();
+        track.duration != null && track.duration!.inMilliseconds >= 60000).toList();
     if (playableTracks.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),

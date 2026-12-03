@@ -34,4 +34,3 @@ workflows:
           shasum -a 256 "$APK"
     artifacts:
       - build/app/outputs/flutter-apk/app-debug.apk
-      - build/app/outputs/flutter-apk/app-release.apk

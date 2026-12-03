@@ -3377,3 +3377,19 @@ This section records the latest actual user/assistant exchange in a conversation
 - **SOURCE IMPLEMENTED / COMMITTED:** both the initial permission result path and direct scan callback now recognize selected-video access.
 - **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no tests, formatter, analyzer, build or Android 14 device verification was run.
 - Selected-media MediaStore visibility remains to be verified on an actual Android 14+ device.
+
+
+---
+
+## Section 100 — Add Hey Joy navigation to Local Videos (2026-12-03)
+
+### Source change
+- Connected the local video player from Section 93 to the existing foreground voice command allowlist.
+- Added “open local videos”, “my videos” and “লোকাল ভিডিও” commands in `lib/screens/voice_assistant_screen.dart`; they open `MmsVideoLibraryScreen`.
+- Updated the on-screen section command guide to include “Open local videos”.
+- Source commit: `f3c20a271a0b7df84f49b9d25f92d947d23bb175`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** the current foreground Hey Joy speech recognizer can route the explicit local-video commands into the MMS-native local video library.
+- **NOT IMPLEMENTED:** no offline always-on wake engine, microphone foreground service or locked-screen voice control was added.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, build, CI or device verification was run.

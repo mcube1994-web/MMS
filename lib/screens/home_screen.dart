@@ -77,6 +77,10 @@ class _HomeScreenState extends State<HomeScreen> {
         Navigator.push(context, MaterialPageRoute<void>(
           builder: (_) => const MovieBrowserScreen()));
         break;
+      case 'videos':
+        Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => const MmsVideoLibraryScreen()));
+        break;
       case 'anime':
         Navigator.push(context, MaterialPageRoute<void>(
           builder: (_) => const AnimeBrowserScreen()));

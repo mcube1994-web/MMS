@@ -3167,3 +3167,25 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only coding across all seven workstreams and preserve the explicit distinction between foreground command routing and the still-missing offline always-on wake-word capability.
+
+
+---
+
+## Section 91 — eBook catalogue opens an in-app detail sheet before explicit download (2026-12-03)
+
+### Source review and change
+- Continued the user's coding-only instruction with eBooks included. Inspected `lib/screens/mms_ebook_library_screen.dart`.
+- The catalogue row's tap handler previously called `_openBook` directly. For a not-yet-downloaded title, that method immediately started downloading, so the user had no in-app edition detail step and no explicit Download action, contrary to the required catalogue flow.
+- Added `_showBookDetails`: tapping a catalogue row now opens an in-app detail sheet showing title, author, source/language, available description and a truthful downloaded/offline or download-rights note.
+- The sheet exposes an explicit **Download & read** action for an undownloaded edition and **Read book** for an edition already saved. Only confirming that action calls the existing guarded `_openBook` download/read path. Search/download permission and repository validation remain unchanged.
+- Changed path: `lib/screens/mms_ebook_library_screen.dart`.
+- Source commit: `b838c8145ffb29779d29f1b0751fcd3605bf30d8`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** catalogue selection now presents in-app edition details and requires an explicit user action before starting a download.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build or CI was run.
+- This does not expand the underlying catalogue or independently prove territorial rights for every edition. Existing Gutenberg/Wikisource source filtering and download guards remain authoritative; further rights/edition metadata and reader/narration acceptance criteria remain open.
+- The active “code run korba na” restriction remains in force.
+
+### Next action
+- Continue source-only implementation across the remaining eBook and six other workstreams; retain honest rights and verification boundaries.

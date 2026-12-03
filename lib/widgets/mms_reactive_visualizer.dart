@@ -148,7 +148,8 @@ class _MmsVisualizerPainter extends CustomPainter {
       ..setFloat(9, .5)
       ..setFloat(10, 0)
       ..setFloat(11, 1)
-      ..setFloat(12, 0);
+      ..setFloat(12, 0)
+      ..setFloat(13, .35);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
     shader.dispose();
   }

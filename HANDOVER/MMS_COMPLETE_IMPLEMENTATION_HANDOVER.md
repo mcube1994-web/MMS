@@ -828,7 +828,7 @@ Build thirty genuinely distinct original scene engines/experiences. They must no
 - Renderer/audio-analysis failure falls back gracefully to global GIF wallpaper and does not stop audio.
 - Per-scene tests and real-device QA are recorded for all thirty.
 
-**Status: NOT STARTED / NOT VERIFIED — requirement and original scene catalogue documented; MMS implementation remains to be inspected and built.**
+**Status (2026-12-03): IN PROGRESS — source now exposes 30 selectable shader scene compositions and routes live five-band Android Visualizer FFT envelopes (bass, low-mid, mid, high-mid, treble) plus energy/beat into the fullscreen shader. This is implementation evidence only; shader compilation, automated tests, 30-scene visual distinction/quality, frame pacing and actual handset audio response remain UNVERIFIED until CI and device QA pass.**
 
 
 ## 25. Corrected unified player layout — visualizer background + one floating glass control dock; Equalizer is inline

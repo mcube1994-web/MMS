@@ -972,8 +972,7 @@ class _Featured extends StatelessWidget {
             const Positioned(
                 left: 20,
                 top: 48,
-                child: Text('Dreamy
-Escape',
+                child: Text('Dreamy\\nEscape',
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 27,

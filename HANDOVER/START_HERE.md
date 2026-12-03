@@ -106,3 +106,5 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - The initial Flutter/Dart and Kotlin scaffold, existing tests, shader and two WebP assets have been copied into MMS main; the original Cube repository remains unchanged. This is not a completed MMS implementation.
 - The Android Gradle project, manifest, native resources and required integration work remain incomplete. See [SOURCE_AUDIT_2026-12-03.md](SOURCE_AUDIT_2026-12-03.md) for evidence and the remaining non-eBook sequence.
 - No application code, scripts, tests, Gradle, builds or CI were run; no completion or APK status is claimed.
+
+- Source work committed on 2026-12-03: initial Flutter/Kotlin scaffold migration, initial Android Gradle/manifest/resource scaffolding, MMS package/app label adaptation, distinct midnight wallpaper period with test-source update, and a real PCM-fed notification waveform renderer plus Previous/Play-Pause/Next/Stop action slots. These changes remain UNTESTED; the waveform producer still depends on the Activity/EventChannel lifecycle.

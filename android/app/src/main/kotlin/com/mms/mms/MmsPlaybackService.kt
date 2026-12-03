@@ -13,6 +13,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -55,6 +57,14 @@ class MmsPlaybackService : MediaSessionService() {
     private var failedPreloadIndex = C.INDEX_UNSET
     private var tickerStarted = false
     private var pausedAtItemEnd = false
+    private val checkpointPreferences by lazy { getSharedPreferences("mms_playback_checkpoint", MODE_PRIVATE) }
+    private var checkpointStarted = false
+    private val checkpointTask = object : Runnable {
+        override fun run() {
+            persistPlaybackCheckpoint()
+            if (checkpointStarted) handler.postDelayed(this, 5_000L)
+        }
+    }
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -115,6 +125,9 @@ class MmsPlaybackService : MediaSessionService() {
         attachPlayerListeners(primary)
         attachPlayerListeners(secondary)
         mediaSession = MediaSession.Builder(this, primary).build()
+        restorePlaybackCheckpoint(primary)
+        checkpointStarted = true
+        handler.postDelayed(checkpointTask, 5_000L)
     }
 
     private fun createPlayer(handleAudioFocus: Boolean): ExoPlayer =
@@ -127,6 +140,7 @@ class MmsPlaybackService : MediaSessionService() {
         player.addListener(object : Player.Listener {
             override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
                 if (player === activePlayer) {
+                    persistPlaybackCheckpoint()
                     if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                         failedPreloadIndex = C.INDEX_UNSET
                         cancelCrossfadeInternal()
@@ -140,6 +154,7 @@ class MmsPlaybackService : MediaSessionService() {
                 newPosition: Player.PositionInfo,
                 reason: Int
             ) {
+                if (player === activePlayer) persistPlaybackCheckpoint()
                 if (player === activePlayer &&
                     reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
                     cancelCrossfadeInternal()
@@ -160,6 +175,7 @@ class MmsPlaybackService : MediaSessionService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (player !== activePlayer) return
+                persistPlaybackCheckpoint()
                 if (isPlaying && crossfadeDurationMs > 0L) {
                     pausedAtItemEnd = false
                     startTicker()
@@ -204,6 +220,7 @@ class MmsPlaybackService : MediaSessionService() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (player === activePlayer) {
+                    persistPlaybackCheckpoint()
                     failedPreloadIndex = C.INDEX_UNSET
                     if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) cancelCrossfadeInternal()
                     if (player.isPlaying && crossfadeDurationMs > 0L) startTicker()
@@ -406,6 +423,80 @@ class MmsPlaybackService : MediaSessionService() {
         if (!tickerStarted) return
         tickerStarted = false
         handler.removeCallbacks(ticker)
+    }
+
+    private fun persistPlaybackCheckpoint() {
+        val player = activePlayer ?: return
+        if (player.mediaItemCount <= 0 || player.currentMediaItemIndex !in 0 until player.mediaItemCount) {
+            checkpointPreferences.edit().remove("queue").apply()
+            return
+        }
+        try {
+            val queue = JSONArray()
+            for (index in 0 until player.mediaItemCount) {
+                val item = player.getMediaItemAt(index)
+                val uri = item.localConfiguration?.uri?.toString() ?: continue
+                val metadata = item.mediaMetadata
+                val row = JSONObject()
+                    .put("uri", uri)
+                    .put("title", metadata.title?.toString() ?: "")
+                    .put("artist", metadata.artist?.toString() ?: "")
+                    .put("album", metadata.albumTitle?.toString() ?: "")
+                    .put("resumeKey", metadata.extras?.getString("mmsResumeKey") ?: "")
+                metadata.artworkUri?.toString()?.let { row.put("artworkUri", it) }
+                queue.put(row)
+            }
+            val snapshot = JSONObject()
+                .put("queue", queue)
+                .put("index", player.currentMediaItemIndex)
+                .put("positionMs", player.currentPosition.coerceAtLeast(0L))
+                .put("playWhenReady", player.playWhenReady)
+                .put("speed", player.playbackParameters.speed.toDouble())
+                .put("resumeKey", player.currentMediaItem?.mediaMetadata?.extras?.getString("mmsResumeKey") ?: "")
+            checkpointPreferences.edit().putString("queue", snapshot.toString()).apply()
+        } catch (_: Exception) {
+            // A checkpoint must never interrupt active playback.
+        }
+    }
+
+    private fun restorePlaybackCheckpoint(player: ExoPlayer) {
+        val raw = checkpointPreferences.getString("queue", null) ?: return
+        try {
+            val snapshot = JSONObject(raw)
+            val rows = snapshot.optJSONArray("queue") ?: return
+            if (rows.length() == 0 || rows.length() > 500) return
+            val items = ArrayList<MediaItem>(rows.length())
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: return
+                val uri = row.optString("uri")
+                if (uri.isBlank()) return
+                val metadata = androidx.media3.common.MediaMetadata.Builder()
+                    .setTitle(row.optString("title"))
+                    .setArtist(row.optString("artist"))
+                    .setAlbumTitle(row.optString("album"))
+                val artwork = row.optString("artworkUri")
+                if (artwork.isNotBlank()) metadata.setArtworkUri(android.net.Uri.parse(artwork))
+                val resumeKey = row.optString("resumeKey")
+                if (resumeKey.isNotBlank()) {
+                    metadata.setExtras(android.os.Bundle().apply {
+                        putString("mmsResumeKey", resumeKey)
+                    })
+                }
+                items.add(MediaItem.Builder()
+                    .setUri(android.net.Uri.parse(uri))
+                    .setMediaMetadata(metadata.build())
+                    .build())
+            }
+            val index = snapshot.optInt("index", 0).coerceIn(0, items.lastIndex)
+            val positionMs = snapshot.optLong("positionMs", 0L).coerceAtLeast(0L)
+            player.setMediaItems(items, index, positionMs)
+            val speed = snapshot.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 2.0f)
+            player.setPlaybackSpeed(speed)
+            player.prepare()
+            if (snapshot.optBoolean("playWhenReady", false)) player.play() else player.pause()
+        } catch (_: Exception) {
+            checkpointPreferences.edit().remove("queue").apply()
+        }
     }
 
     private fun scheduleSleepTimerInternal(minutes: Int): Long? {

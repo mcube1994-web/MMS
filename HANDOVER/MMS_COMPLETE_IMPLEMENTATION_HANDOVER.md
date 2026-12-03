@@ -3312,3 +3312,26 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue eBook reader and the remaining six workstreams; preserve separate, honest status for text-scroll restore versus exact narration bookmark animation.
+
+
+---
+
+## Section 97 — Expose Local Videos through Quick Bubble shortcuts (2026-12-03)
+
+### Source change
+- Continued integration of the local video library from Section 93. The new player was reachable from the Home side menu, but it was not yet present in the in-app Quick Bubble shortcut list.
+- Added “Local Videos” to `lib/widgets/mms_in_app_quick_bubble.dart` and the shortcut guide in `lib/screens/quick_bubble_settings_screen.dart`.
+- Routed the new `videos` destination to `MmsVideoLibraryScreen` in both `lib/app.dart` and `lib/screens/home_screen.dart`.
+- Commits:
+  - `6c45b3c874f9d6b439ac850a5dcea484df5f5d4d` — Quick Bubble action.
+  - `ccc1226dfbe4b712072b199f91f931fb0c49e604` — shortcut settings listing.
+  - `0dd4f73488ddca972d248adf4f1ab599860708ca` — app-root shortcut routing.
+  - `c2b6dbb030fc5f79c336552cca7217761ea52fba` — Home shortcut routing.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** Local Videos can now be opened from the Home side menu and the in-app Quick Bubble.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build, CI or device run was performed.
+- This does not make the Quick Bubble system-wide; it remains intentionally inside MMS, consistent with the user's clarification. The local video feature itself remains unverified on device.
+
+### Next action
+- Continue source-only work across the remaining requirements and keep all navigation routes synchronized.

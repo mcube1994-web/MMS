@@ -23,21 +23,21 @@ class MmsVisualizerScene {
 }
 
 const mmsVisualizerEngines = <String>[
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
-  '$x',
+  'Mesh Grid',
+  'Equalizer Rings',
+  'Wavy Form',
+  'Textured Sphere',
+  'Dot Grid',
+  'Particle Dance',
+  'Audio Tunnel',
+  'Frequency Hallway',
+  'Polar Curves',
+  'Light Fall',
+  'Bug Eyed',
+  'MMS Cosmic Field',
+  'MMS Oceanic Forms',
+  'MMS Organic Garden',
+  'MMS Prismatic Architecture',
 ];
 
 const mmsVisualizerScenes = <MmsVisualizerScene>[

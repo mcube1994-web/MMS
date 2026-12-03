@@ -3774,3 +3774,11 @@ This is an additive source-code update to Section 114. All other MMS requirement
 - Changed `.github/workflows/mms-android.yml` from push-triggered builds to `workflow_dispatch` only, so subsequent source commits do not automatically start a build while the user retains final build and phone testing. Do not manually dispatch this workflow unless the user explicitly authorizes it.
 - Important execution disclosure: the workflow was configured to run on every push when the source commits in Section 115 were made. Those pushes may therefore have triggered automatic GitHub Actions runs before this manual-only safeguard was committed. No build/test was manually started from this conversation, and no run result is being claimed. Do not start, retry, cancel or inspect a build as a substitute for the user's own final testing unless explicitly asked.
 - The current source state remains NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.
+
+
+## Section 117 — Wikisource chapter pagination and Night Radio lock-screen resume sync (2026-12-03)
+
+- `lib/audio/mms_ebook_repository.dart`: Wikisource book chapter discovery now follows the MediaWiki continuation tokens instead of reading only the first links response. It accumulates subpages belonging to the selected book, de-duplicates chapter titles, and uses explicit safety caps (100 continuation responses / 4,000 discovered chapter pages) before fetching full-text extracts in batches. This reduces the risk of silently saving only the first page of a large multi-volume or long work. Source availability and edition structure still determine what can be assembled.
+- `lib/screens/mms_ebook_reader_screen.dart`: the reader now synchronizes the ambience player with MediaSession playback state in both directions. If playback is resumed from notification/lock-screen controls, the ambience bed is restarted at its saved volume; when MediaSession pauses or stops narration, the ambience pauses too. This is a source-level lifecycle correction; actual background/lock-screen audio coexistence still requires the user's phone test.
+- Commits: `f8d7305224caa1ba0686bf9dd65c05cd50a8522b` and `336f5c55d35ebed5c950527ec2bae1ac9fd935af`.
+- Not built, analyzed, formatted, tested or device-verified. Do not run tests/builds/CI; the user will perform final build and phone testing.

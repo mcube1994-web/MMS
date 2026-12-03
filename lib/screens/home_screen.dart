@@ -191,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle: 'Play videos on this phone',
               accent: const Color(0xFF9FE4D2),
               onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-                builder: (_) => const MovieBrowserScreen())),
+                builder: (_) => const MmsVideoLibraryScreen())),
             ),
           ],
         ),
@@ -344,7 +344,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _SheetRow(Icons.video_library_outlined, 'My Videos', () {
                   Navigator.pop(c);
                   Navigator.push(context, MaterialPageRoute<void>(
-                    builder: (_) => const MovieBrowserScreen()));
+                    builder: (_) => const MmsVideoLibraryScreen()));
                 }),
                 _SheetRow(Icons.play_circle_outline_rounded, 'Anime', () {
                   Navigator.pop(c);

@@ -81,7 +81,7 @@ class MmsPlaybackState {
 }
 
 class MmsTrack {
-  const MmsTrack({required this.uri, required this.title, this.artist = 'Unknown artist', this.album = 'Unknown album', this.duration = Duration.zero, this.artworkUri});
+  const MmsTrack({required this.uri, required this.title, this.artist = 'Unknown artist', this.album = 'Unknown album', this.duration = Duration.zero, this.artworkUri, this.resumeKey});
 
   final String uri;
   final String title;
@@ -89,6 +89,7 @@ class MmsTrack {
   final String album;
   final Duration duration;
   final String? artworkUri;
+  final String? resumeKey;
 
   Map<String, String> toMap() => <String, String>{
         'uri': uri,
@@ -96,6 +97,7 @@ class MmsTrack {
         'artist': artist,
         'album': album,
         if (artworkUri != null && artworkUri!.isNotEmpty) 'artworkUri': artworkUri!,
+        if (resumeKey != null && resumeKey!.isNotEmpty) 'resumeKey': resumeKey!,
       };
 }
 

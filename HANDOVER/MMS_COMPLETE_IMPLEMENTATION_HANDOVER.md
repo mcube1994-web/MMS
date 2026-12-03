@@ -3458,3 +3458,40 @@ Continue implementation without asking the user to repeat the scope. All seven w
 
 ### Next action
 - Continue source review and implementation. Inspect wallpaper manifest and lifecycle behavior; do not fabricate missing scenic GIF assets or claim the live wallpaper is complete while the asset catalogue is empty.
+
+
+---
+
+## Section 89 — Coding continuation: local video controls, EQ lifecycle, eBook storage management (2026-12-03)
+
+### User's instruction
+> “Complete remaining coading”
+The user has also explicitly said not to run code. All seven workstreams remain in scope, including eBooks. Continue source-only changes; do not run app code, scripts, formatter, analyzer, tests, Gradle/Flutter builds, APK/AAB or CI until execution is explicitly authorized.
+
+### Source changes committed
+1. **Local video player** — `lib/screens/mms_video_library_screen.dart`
+   - Added in-player playback speed selector: 0.5×, 0.75×, 1×, 1.25×, 1.5× and 2×.
+   - Speed selection calls the actual `VideoPlayerController.setPlaybackSpeed`; it is not a decorative control.
+   - Commit: `d5f64c99fe8f2e7c2f690be407c67ceb9663bc8e`.
+
+2. **Equalizer lifecycle** — `lib/screens/equalizer_screen.dart`
+   - On attaching to an audio session, now explicitly applies the current enabled/disabled state before sending band gains.
+   - Releases the native equalizer effect when the screen is disposed, avoiding an effect instance lingering after the EQ UI closes.
+   - Commit: `f61be9c9bc331993e7eca34665b6d2479f7ace8c`.
+
+3. **eBook download management** — `lib/audio/mms_ebook_repository.dart`, `lib/screens/mms_ebook_library_screen.dart`
+   - Added a user-confirmed Remove action in the Downloads tab.
+   - Repository validates the target path remains inside MMS's private `mms_ebooks` directory before deleting, then removes the book entry from persisted download metadata.
+   - Commit: repository `31c0705c8ba69d0180d6e300f20abb505b71ef9a`; library UI `2f5ec047a6f12876d805f4c20fabf434b685b4de`.
+
+### Prior eBook source corrections retained
+- Reader timer choices match 15–120 minutes and narration locale options match the edition source language (Section 88; commit `52f55c8deb98ef1c5a76745d03e34bf5f11eb3a4`).
+- Native/shared playback timer minimum is 15 minutes (Sections 87–88; bridge source should be rechecked before future edits).
+
+### Honest status
+- These are targeted source changes only. No execution, formatting, analyzer, tests, build, APK or CI run.
+- They do not complete all seven workstreams. Hey Joy offline wake-word/foreground service remains absent per Source Audit; scenic GIF manifest remains empty; video still needs immersive/fullscreen/orientation, subtitles/audio-track handling and authorized hub embed integration; true 10-band DSP/device behavior remains unverified; broader music provider/catalog and eBook narration/catalog quality remain subject to master acceptance criteria.
+- No claims of build success, working device playback, or overall completion.
+
+### Next coding priority
+- Continue with a specific source gap from the seven-workstream acceptance criteria; do not pad the journal with speculative "complete" claims.

@@ -38,6 +38,15 @@ const mmsVisualizerEngines = <String>[
   'MMS Oceanic Forms',
   'MMS Organic Garden',
   'MMS Prismatic Architecture',
+  'MMS Aurora Reactor',
+  'MMS Quantum Garden',
+  'MMS Tidal Nebula',
+  MmsVisualizerScene(index: 30, rendererIndex: 30, engine: 'MMS Aurora Reactor', name: 'Magnetic Veil', preset: 'Braided Plasma', referenceFamily: false, audioMapping: 'Bass → magnetic curtain amplitude · mids → field braiding · treble → plasma filaments'),
+  MmsVisualizerScene(index: 31, rendererIndex: 31, engine: 'MMS Aurora Reactor', name: 'Polar Crown', preset: 'Magnetosphere', referenceFamily: false, audioMapping: 'Bass → aurora arc radius · mids → polar field rotation · treble → crown rays'),
+  MmsVisualizerScene(index: 32, rendererIndex: 32, engine: 'MMS Quantum Garden', name: 'Probability Bloom', preset: 'Entangled Petals', referenceFamily: false, audioMapping: 'Bass → probability cloud density · mids → orbital phase · treble → pollen nodes'),
+  MmsVisualizerScene(index: 33, rendererIndex: 33, engine: 'MMS Quantum Garden', name: 'Quantum Lotus', preset: 'Entangled Lattice', referenceFamily: false, audioMapping: 'Bass → lotus expansion · mids → lattice interference · treble → quantum nodes'),
+  MmsVisualizerScene(index: 34, rendererIndex: 34, engine: 'MMS Tidal Nebula', name: 'Nebula Tide', preset: 'Fluid Interstellar', referenceFamily: false, audioMapping: 'Bass → tidal swell · mids → fluid current · treble → foam and dust'),
+  MmsVisualizerScene(index: 35, rendererIndex: 35, engine: 'MMS Tidal Nebula', name: 'Abyssal Vortex', preset: 'Deep Spiral', referenceFamily: false, audioMapping: 'Bass → vortex core · mids → spiral stream · treble → stellar particles'),
 ];
 
 const mmsVisualizerScenes = <MmsVisualizerScene>[

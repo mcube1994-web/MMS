@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'scenic_city_location.dart';
 import 'scenic_gif_manifest.dart';
+import 'scenic_scene_selector.dart';
 import 'scenic_weather_provider.dart';
 import '../widgets/video_live_background.dart';
 

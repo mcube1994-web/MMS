@@ -304,10 +304,10 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     final progressPrefix = 'mms.ebooks.progress.${widget.book.id}';
     final savedKey = preferences.getString('$progressPrefix.key');
     final savedIndex = savedKey == narrationKey
-        ? (preferences.getInt('$progressPrefix.index') ?? 0).clamp(0, tracks.length - 1)
+        ? (preferences.getInt('$progressPrefix.index') ?? 0).clamp(0, tracks.length - 1).toInt()
         : 0;
     final savedPositionMs = savedKey == narrationKey
-        ? (preferences.getInt('$progressPrefix.positionMs') ?? 0).clamp(0, 24 * 60 * 60 * 1000)
+        ? (preferences.getInt('$progressPrefix.positionMs') ?? 0).clamp(0, 24 * 60 * 60 * 1000).toInt()
         : 0;
     _narrationKey = narrationKey;
     await _playback.setQueue(
@@ -357,8 +357,8 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     try {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString('$prefix.key', _narrationKey);
-      await preferences.setInt('$prefix.index', state.currentIndex.clamp(0, state.queueSize - 1));
-      await preferences.setInt('$prefix.positionMs', state.position.inMilliseconds.clamp(0, 24 * 60 * 60 * 1000));
+      await preferences.setInt('$prefix.index', state.currentIndex.clamp(0, state.queueSize - 1).toInt());
+      await preferences.setInt('$prefix.positionMs', state.position.inMilliseconds.clamp(0, 24 * 60 * 60 * 1000).toInt());
       await preferences.setInt('$prefix.updatedAt', now.millisecondsSinceEpoch);
     } catch (_) {
       // Playback continues even if progress storage is temporarily unavailable.

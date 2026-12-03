@@ -192,7 +192,7 @@ void main(){
    c+=vec3(.25,.5,1.)*arch*(.2+lm);
  }else if(uWorld<24.5){ // Fractal Coral Reef
    float branch=abs(sin(a*6.+sin(r*22.-t)*2.));
-   float reef=exp(-abs(branch-r*.8)*22.)*smoothstep(.8,.12,r);
+   float reef=exp(-abs(branch-r*.8)*22.)*(1.0-smoothstep(.12,.8,r));
    c=vec3(.003,.025,.04)+vec3(.04,.8,.62)*reef*(.25+b);
    c+=vec3(.1,.5,1.)*pow(max(0.,sin(r*38.-t+hm)),12.)*(.2+hm);
  }else if(uWorld<25.5){ // Mirrored Liquid Twin Worlds
@@ -232,14 +232,19 @@ void main(){
  // a different arc. These are the bridge's real three band envelopes,
  // not invented per-bin FFT data.
  float ringAngle=fract((a+PI)/(2.0*PI));
- float bandLevel=ringAngle<.2?b:(ringAngle<.4?lm:(ringAngle<.6?m:(ringAngle<.8?hm:h)));
+ float bandLevel=h;
+ if(ringAngle<.2) bandLevel=b;
+ else if(ringAngle<.4) bandLevel=lm;
+ else if(ringAngle<.6) bandLevel=m;
+ else if(ringAngle<.8) bandLevel=hm;
  float segmentPhase=fract(ringAngle*72.0);
  float segmentMask=1.0-smoothstep(.70,.82,segmentPhase);
  float ringRadius=.42+bandLevel*.075;
  float ringWidth=.009+e*.004;
  float ring=1.0-smoothstep(ringWidth,ringWidth+.012,abs(r-ringRadius));
- vec3 ringColor=ringAngle<.333?vec3(.20,.78,1.0):
-   (ringAngle<.666?vec3(.58,.38,1.0):vec3(1.0,.28,.68));
+ vec3 ringColor=vec3(1.0,.28,.68);
+ if(ringAngle<.333) ringColor=vec3(.20,.78,1.0);
+ else if(ringAngle<.666) ringColor=vec3(.58,.38,1.0);
  float halo=ring*segmentMask;
  c+=ringColor*halo*(.22+.78*bandLevel);
  c+=ringColor*exp(-abs(r-ringRadius)*34.0)*segmentMask*(.025+bandLevel*.12);

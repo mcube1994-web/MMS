@@ -664,6 +664,47 @@ private class AudioFeatureAnalyzer {
     private val smoothed = DoubleArray(5)
 
     @Synchronized
+    fun analyze(samples: FloatArray, sampleRate: Int): Map<String, Double> {
+        if (samples.isEmpty() || sampleRate <= 0) return silence()
+        val bands = arrayOf(40.0 to 120.0, 120.0 to 250.0, 250.0 to 1000.0,
+            1000.0 to 4000.0, 4000.0 to minOf(12000.0, sampleRate / 2.0))
+        val values = DoubleArray(5)
+        for (band in bands.indices) {
+            val low = bands[band].first
+            val high = bands[band].second
+            if (high <= low) continue
+            var total = 0.0
+            for (step in 0 until 8) {
+                val frequency = low + (high - low) * step / 7.0
+                val coefficient = 2.0 * cos(2.0 * PI * frequency / sampleRate)
+                var q1 = 0.0
+                var q2 = 0.0
+                for (index in samples.indices) {
+                    val window = 0.5 - 0.5 * cos(2.0 * PI * index /
+                        (samples.size - 1).coerceAtLeast(1))
+                    val q0 = coefficient * q1 - q2 + samples[index] * window
+                    q2 = q1
+                    q1 = q0
+                }
+                val power = (q1 * q1 + q2 * q2 - coefficient * q1 * q2).coerceAtLeast(0.0)
+                total += kotlin.math.sqrt(power) / samples.size
+            }
+            val normalized = (kotlin.math.ln(1.0 + total * 2.4) / kotlin.math.ln(181.0))
+                .coerceIn(0.0, 1.0)
+            smoothed[band] = if (normalized > smoothed[band])
+                smoothed[band] * 0.28 + normalized * 0.72
+            else smoothed[band] * 0.82 + normalized * 0.18
+            values[band] = smoothed[band]
+        }
+        val energy = kotlin.math.sqrt(samples.sumOf { (it * it).toDouble() } / samples.size)
+            .coerceIn(0.0, 1.0)
+        val beat = ((energy - previousEnergy) * 5.5).coerceIn(0.0, 1.0)
+        previousEnergy = previousEnergy * 0.78 + energy * 0.22
+        return mapOf("bass" to values[0], "lowMid" to values[1], "mid" to values[2],
+            "highMid" to values[3], "treble" to values[4], "energy" to energy, "beat" to beat)
+    }
+
+    @Synchronized
     fun analyzeFft(fft: ByteArray, samplingRateMilliHz: Int): Map<String, Double> {
         if (fft.size < 8 || samplingRateMilliHz <= 0) return silence()
         val bins = fft.size / 2

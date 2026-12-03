@@ -317,3 +317,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Corrected `MainActivity.kt` to validate 15–120 minutes (commit `1b79631c1a6c3013f7914894f26a1f38c36e0977`) and `MmsPlaybackService.kt` to enforce the same range independently (commit `61cee4bac10ae521bef23fb717be06a2698c1ed6`).
 - Combined with the Dart bridge and reader changes, source-level timer bounds now agree. Deep-sleep/process-death behavior is still unverified.
 - Full record: master Section 92. No app execution, tests, build, APK, CI or device verification; no-code-execution restriction remains active.
+
+
+## Latest video player source implementation (2026-12-03)
+- Added permission-gated Android MediaStore video discovery (`READ_MEDIA_VIDEO`, no all-files access), a typed Dart bridge, a first-launch Video library permission step, and a new in-app local video list/player using the existing `video_player` dependency.
+- Added “Local Videos” to the Home side menu. The Movie gateway remains the All Site Hub WebView; this new feature handles videos already stored on the device and does not extract protected web streams.
+- Commits: `427cc89299b614466c6d9cd6847a9edeb320a1dd`, `e427889c9a2a4601725f205a7841777f49c1c705`, `d5c0bad57b45b3b2490436a7a5ea2c047d09be44`, `4541bf12ee0cfee8d46c0deb9ea1ea19361109e0`, `6559244f27780e0133722e18e34846406043a6f1`, `650370936c07b19faa4e96fcf46338a9de603f3e`, `7dacfc9b9bf10625ccbef0cd73bb150c511d637c`.
+- Full implementation details and limitations: master Section 93. Source-only; no formatter/analyzer/tests/build/CI/device verification. Android 14 partial media access and player API/codec behavior remain to verify.

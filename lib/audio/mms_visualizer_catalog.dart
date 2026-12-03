@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 /// Fifteen distinct MMS visualizer scene definitions.
+final ValueNotifier<int> mmsSelectedVisualizerWorld = ValueNotifier<int>(0);
 /// Each rendererIndex maps to its own branch in shaders/mms_visualizer.frag.
 class MmsVisualizerScene {
   const MmsVisualizerScene({

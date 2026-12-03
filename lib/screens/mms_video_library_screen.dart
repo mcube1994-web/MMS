@@ -129,6 +129,26 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
   bool _immersive = true;
   bool _controls = true;
   bool _crop = false;
+  bool _enhance = false;
+  double _brightness = 0.08;
+  double _contrast = 1.12;
+  double _saturation = 1.10;
+
+  ColorFilter _enhancementFilter() {
+    if (!_enhance) return const ColorFilter.mode(Colors.transparent, BlendMode.dst);
+    final c = _contrast, sat = _saturation;
+    final b = 255 * (0.5 - 0.5 * c + _brightness);
+    const r = 0.2126, g = 0.7152, bl = 0.0722;
+    final sr = (1 - sat) * r, sg = (1 - sat) * g, sb = (1 - sat) * bl;
+    return ColorFilter.matrix(<double>[
+      (sr + sat) * c, sg * c, sb * c, 0, b,
+      sr * c, (sg + sat) * c, sb * c, 0, b,
+      sr * c, sg * c, (sb + sat) * c, 0, b,
+      0, 0, 0, 1, 0,
+    ]);
+  }
+
+  void _toggleEnhance() => setState(() => _enhance = !_enhance);
 
   String _clock(Duration d) {
     final h=d.inHours;
@@ -181,7 +201,7 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
   Widget _surface() {
     final size=_controller.value.size;
     final ratio=_controller.value.aspectRatio>0 ? _controller.value.aspectRatio : 16/9;
-    if (!_crop) return Center(child:AspectRatio(aspectRatio:ratio,child:VideoPlayer(_controller)));
+    if (!_crop) return Center(child:AspectRatio(aspectRatio:ratio,child:ColorFiltered(colorFilter:_enhancementFilter(),child:VideoPlayer(_controller))));
     return ClipRect(child:SizedBox.expand(child:FittedBox(
       fit:BoxFit.cover,
       child:SizedBox(width:size.width,height:size.height,child:VideoPlayer(_controller)),
@@ -244,6 +264,10 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
                             child:Text(_speed.toString()+'×',style:const TextStyle(color:Colors.white))),
                         ),
                         IconButton(
+                          tooltip:_enhance?'Turn enhancement off':'Enhance picture',
+                          onPressed:_toggleEnhance,
+                          icon:Icon(Icons.auto_awesome_rounded,color:_enhance?const Color(0xFF9FEAFF):Colors.white)),
+                        IconButton(
                           tooltip:_crop?'Fit original frame':'Fill screen (crop edges)',
                           onPressed:()=>setState(()=>_crop=!_crop),
                           icon:Icon(_crop?Icons.fit_screen_rounded:Icons.crop_16_9_rounded,color:Colors.white)),
@@ -282,6 +306,7 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
                           Row(children:[
                             Expanded(child:Text(widget.video.title,maxLines:1,overflow:TextOverflow.ellipsis,
                               style:const TextStyle(color:Colors.white70,fontSize:12,fontWeight:FontWeight.w600))),
+                            if (_enhance) const Padding(padding:EdgeInsets.only(right:10),child:Text('ENHANCED',style:TextStyle(color:Color(0xFF9FEAFF),fontSize:9,letterSpacing:1.2,fontWeight:FontWeight.w800))),
                             const Text('CINEMA MODE',style:TextStyle(color:Color(0xFF9FEAFF),
                               fontSize:9,letterSpacing:1.5,fontWeight:FontWeight.w800)),
                           ]),

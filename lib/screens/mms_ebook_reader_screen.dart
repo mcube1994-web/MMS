@@ -32,6 +32,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   String _language = 'en-US', _sound = 'rain';
   String _selectedVoiceId = '';
   bool _speaking = false, _ready = false, _ambienceOn = true, _generating = false;
+  bool _cancelNarrationRequested = false;
   String _generationStatus = '';
   int _sleepMinutes = 0;
   double _fontSize = 18, _volume = .10, _narrationVolume = .92, _narrationSpeed = .86;
@@ -208,6 +209,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         onStatus: (status) {
           if (mounted) setState(() => _generationStatus = status);
         },
+        isCancelled: () => _cancelNarrationRequested,
       );
       if (!mounted || files.isEmpty) return;
       await _voicePreview.stop();
@@ -293,6 +295,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     if (!approved || !mounted) return;
 
     setState(() {
+      _cancelNarrationRequested = false;
       _generating = true;
       _speaking = false;
       _generationStatus = 'Preparing Fish Audio narration…';
@@ -316,6 +319,12 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         _generationStatus = 'Fish Audio narration ready · saved on this device';
       });
       await _playNarration(rendered);
+    } on NarrationCancelledException {
+      if (mounted) setState(() {
+        _generating = false;
+        _speaking = false;
+        _generationStatus = 'Narration generation cancelled. Completed parts remain cached.';
+      });
     } catch (e) {
       if (mounted) setState(() {
         _generating = false;
@@ -325,6 +334,16 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       _toast('Fish Audio narration could not be generated: $e');
     }
   }
+
+  void _cancelNarrationGeneration() {
+    if (!_generating) return;
+    setState(() {
+      _cancelNarrationRequested = true;
+      _generating = false;
+      _generationStatus = 'Cancelling after the current audio request…';
+    });
+  }
+
   Future<void> _playNarration(List<File> files) async {
     if (files.isEmpty) {
       throw StateError('No narration audio parts are ready to play.');
@@ -526,6 +545,14 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
             Expanded(child: FilledButton.icon(onPressed: _generating ? null : (_speaking ? _pause : _speak),
               icon: Icon(_generating ? Icons.hourglass_top : (_speaking ? Icons.pause : Icons.play_arrow)),
               label: Text(_generating ? 'Creating voice…' : (_speaking ? 'Pause story' : 'Read aloud')))),
+            if (_generating) ...[
+              const SizedBox(width: 6),
+              IconButton(
+                tooltip: 'Cancel narration generation',
+                onPressed: _cancelNarrationGeneration,
+                icon: const Icon(Icons.close, color: Colors.white),
+              ),
+            ],
             const SizedBox(width: 8),
             OutlinedButton.icon(onPressed: _chooseTimer, icon: const Icon(Icons.bedtime),
               label: Text(_sleepMinutes > 0 ? '$_sleepMinutes min' : 'Sleep timer')),

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'equalizer_screen.dart';
-import 'sound_environment_screen.dart';
 import 'anime_browser_screen.dart';
 import 'online_music_screen.dart';
 import 'now_playing_screen.dart';
@@ -18,7 +17,7 @@ import '../background/mms_global_wallpaper.dart';
 import 'visualizer_prototype_screen.dart';
 import 'mms_ebook_library_screen.dart';
 import 'quick_bubble_settings_screen.dart';
-import 'voice_assistant_screen.dart';
+import 'mms_settings_screen.dart';
 import 'permission_setup_screen.dart';
 import 'playlist_detail_screen.dart';
 import 'mms_video_library_screen.dart';
@@ -288,12 +287,6 @@ class HomeScreenState extends State<HomeScreen> {
                 builder: (_) => MmsPermissionSetupScreen(
                   onComplete: () => Navigator.pop(context))))),
           _ExploreLink(
-              icon: Icons.mic_rounded,
-              title: 'Hey Joy · Voice Assistant',
-              subtitle: 'Use spoken commands to control MMS',
-              onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-                builder: (_) => const MmsVoiceAssistantScreen()))),
-          _ExploreLink(
               icon: Icons.cloud_download_rounded,
               title: 'Online Music',
               subtitle: 'Search available music providers without login',
@@ -346,11 +339,6 @@ class HomeScreenState extends State<HomeScreen> {
                   Navigator.pop(c);
                   setState(() => tab = 1);
                 }),
-                _SheetRow(Icons.mic_rounded, 'Hey Joy · Voice Assistant', () {
-                  Navigator.pop(c);
-                  Navigator.push(context, MaterialPageRoute<void>(
-                    builder: (_) => const MmsVoiceAssistantScreen()));
-                }),
                 _SheetRow(Icons.auto_stories_rounded, 'Mind Space · Night Radio', () {
                   Navigator.pop(c);
                   Navigator.push(context, MaterialPageRoute<void>(
@@ -365,10 +353,10 @@ class HomeScreenState extends State<HomeScreen> {
                   Navigator.push(context, MaterialPageRoute<void>(
                     builder: (_) => const MmsEqualizerScreen()));
                 }),
-                _SheetRow(Icons.surround_sound_rounded, 'Sound Environment', () {
+                _SheetRow(Icons.settings_rounded, 'Settings · Listening Timer', () {
                   Navigator.pop(c);
                   Navigator.push(context, MaterialPageRoute<void>(
-                    builder: (_) => const MmsSoundEnvironmentScreen()));
+                    builder: (_) => const MmsSettingsScreen()));
                 }),
                 _SheetRow(Icons.video_library_outlined, 'My Videos', () {
                   Navigator.pop(c);

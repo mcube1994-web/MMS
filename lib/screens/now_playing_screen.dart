@@ -27,86 +27,14 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   final MmsLibraryBridge _library = MmsLibraryBridge();
   final Map<String, Future<Uint8List?>> _localArtworkCache = {};
   late final Stream<MmsPlaybackState> _playbackState = _player.playbackState;
-  Timer? _sleepCountdown;
-  Duration? _sleepRemaining;
   int _crossfadeSeconds = 5;
 
   @override
   void initState() {
     super.initState();
-    _player.getSleepTimerRemaining().then((remaining) {
-      if (mounted && remaining != null) _watchSleepTimer(remaining);
-    }).catchError((_) {});
     _player.getCrossfadeDuration().then((duration) {
       if (mounted) setState(() => _crossfadeSeconds = (duration.inMilliseconds / 1000).round());
     }).catchError((_) {});
-  }
-
-  void _watchSleepTimer(Duration duration) {
-    _sleepCountdown?.cancel();
-    final deadline = DateTime.now().add(duration);
-    setState(() => _sleepRemaining = duration);
-    _sleepCountdown = Timer.periodic(const Duration(seconds: 1), (timer) {
-      final remaining = deadline.difference(DateTime.now());
-      if (remaining <= Duration.zero) {
-        timer.cancel();
-        if (mounted) {
-          setState(() => _sleepRemaining = null);
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Sleep timer finished. Playback paused and your queue was kept.')));
-        }
-      } else if (mounted) {
-        setState(() => _sleepRemaining = remaining);
-      }
-    });
-  }
-
-  Future<void> _setSleepTimer(Duration duration) async {
-    try {
-      final actual = await _player.setSleepTimer(duration);
-      if (mounted) _watchSleepTimer(actual);
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not set sleep timer: $error')));
-    }
-  }
-
-  Future<void> _cancelSleepTimer() async {
-    _sleepCountdown?.cancel();
-    try { await _player.cancelSleepTimer(); } catch (_) {}
-    if (mounted) setState(() => _sleepRemaining = null);
-  }
-
-  Future<void> _showSleepTimerDialog() async {
-    var minutes = 30;
-    final selected = await showDialog<int>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Listening timer'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('$minutes minutes', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
-            Slider(
-              value: minutes.toDouble(), min: 15, max: 120, divisions: 21,
-              onChanged: (value) => setDialogState(() => minutes = value.round()),
-            ),
-            const Text('MMS will pause playback and keep your current position and queue. It will not close the app or turn off your phone.',
-              style: TextStyle(fontSize: 11, height: 1.45)),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, minutes), child: const Text('Start timer')),
-          ],
-        ),
-      ),
-    );
-    if (selected != null) await _setSleepTimer(Duration(minutes: selected));
-  }
-
-  @override
-  void dispose() {
-    _sleepCountdown?.cancel();
-    super.dispose();
   }
 
   Widget _fallbackArtwork() => const Center(child: Icon(
@@ -333,25 +261,43 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           ]),
                       const SizedBox(height: 14),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(.12),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: Colors.white.withOpacity(.22)),
+                          color: Colors.white.withOpacity(.18),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: Colors.white.withOpacity(.27)),
                         ),
                         child: Row(children: [
-                          const Icon(Icons.bedtime_rounded, color: _npInk, size: 19),
-                          const SizedBox(width: 9),
-                          Expanded(child: Text(
-                            _sleepRemaining == null
-                              ? 'Listening timer'
-                              : 'Pauses in ${_sleepRemaining!.inHours.toString().padLeft(2, '0')}:${(_sleepRemaining!.inMinutes % 60).toString().padLeft(2, '0')}:${(_sleepRemaining!.inSeconds % 60).toString().padLeft(2, '0')}',
-                            style: const TextStyle(color: _npInk, fontSize: 11, fontWeight: FontWeight.w700),
+                          Expanded(child: _NowPlayingShortcut(
+                            icon: Icons.graphic_eq_rounded,
+                            label: 'VISUALIZER',
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => const VisualizerPrototypeScreen(),
+                              ),
+                            ),
                           )),
-                          if (_sleepRemaining != null)
-                            TextButton(onPressed: _cancelSleepTimer, child: const Text('Cancel'))
-                          else
-                            TextButton(onPressed: _showSleepTimerDialog, child: const Text('Set')),
+                          const SizedBox(width: 10),
+                          Expanded(child: _NowPlayingShortcut(
+                            icon: Icons.tune_rounded,
+                            label: 'EQUALIZER',
+                            onTap: () => showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: const Color(0xFF10152E),
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                              ),
+                              builder: (sheetContext) => SizedBox(
+                                height: MediaQuery.of(sheetContext).size.height * .88,
+                                child: const ClipRRect(
+                                  borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                                  child: MmsEqualizerScreen(),
+                                ),
+                              ),
+                            ),
+                          )),
                         ]),
                       ),
                       const SizedBox(height: 8),
@@ -361,49 +307,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         label: const Text('Stop playback'),
                         style: TextButton.styleFrom(foregroundColor: _npInk),
                       ),
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(.18),
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                                color: Colors.white.withOpacity(.27))),
-                        child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              const Icon(Icons.devices_rounded, color: _npInk),
-                              IconButton(
-                                  onPressed: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute<void>(
-                                          builder: (_) =>
-                                              const VisualizerPrototypeScreen())),
-                                  icon: const Icon(Icons.graphic_eq_rounded),
-                                  color: _npInk),
-                              IconButton(
-                                tooltip: 'Open equalizer',
-                                onPressed: () => showModalBottomSheet<void>(
-                                  context: context,
-                                  isScrollControlled: true,
-                                  backgroundColor: const Color(0xFF10152E),
-                                  shape: const RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-                                  ),
-                                  builder: (sheetContext) => SizedBox(
-                                    height: MediaQuery.of(sheetContext).size.height * .88,
-                                    child: const ClipRRect(
-                                      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-                                      child: MmsEqualizerScreen(),
-                                    ),
-                                  ),
-                                ),
-                                icon: const Icon(Icons.tune_rounded),
-                                color: _npInk,
-                              ),
-                            ]),
-                      ),
+
                     ]),
                   ),
                 ),
@@ -419,6 +323,44 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       '${d.inMinutes}:${d.inSeconds.remainder(60).toString().padLeft(2, '0')}';
 }
 
+
+class _NowPlayingShortcut extends StatelessWidget {
+  const _NowPlayingShortcut({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(15),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: _npInk, size: 22),
+            const SizedBox(width: 9),
+            Flexible(child: Text(label,
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: _npInk, fontSize: 10, fontWeight: FontWeight.w900,
+                letterSpacing: .9,
+              ),
+            )),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
 class _PlayButton extends StatelessWidget {
   const _PlayButton(

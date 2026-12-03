@@ -4025,3 +4025,25 @@ The GIF manifest is still empty, so the current global background is the animate
 
 ### Status
 **SOURCE COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** Swipe direction, profile changes and audible effect must be verified on the target phone. Actual spatial/Atmos processing remains limited to audio effects the device exposes.
+
+
+---
+
+## Section 130 — Now Playing shortcuts and Settings-owned listening timer (2026-12-03)
+
+### User direction
+- Remove the Listening timer control from Now Playing.
+- Put two shortcuts in the timer card's former position: Visualizer on the left and Equalizer on the right.
+- Listening timer configuration belongs in Settings, not the player surface.
+- Hey Joy is background functionality, not a separate navigation destination.
+
+### Source changes
+- Replaced the Now Playing Listening timer card with side-by-side VISUALIZER and EQUALIZER shortcuts.
+- Removed the old duplicate bottom strip (including its inert device/cast icon and duplicate visualizer/equalizer shortcuts).
+- Created `MmsSettingsScreen` with a 15–120 minute playback listening timer, active remaining-time display, reset and cancel controls. The underlying native service timer is retained; at zero it pauses playback and preserves the queue/position rather than closing MMS.
+- Added Settings to both the Home side menu and in-app navigation bubble.
+- Removed Hey Joy screen links from the Home Explore list, side menu and navigation bubble; the screen is not treated as the wake-word architecture.
+- Removed the remaining standalone Sound Environment menu entry; its profiles are intended to live inside Equalizer.
+
+### Status
+**SOURCE COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** Settings navigation, timer persistence while navigating, 5-minute slider increments and the two Now Playing shortcuts require a fresh APK/device test.

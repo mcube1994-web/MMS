@@ -25,7 +25,7 @@ class _MmsInternalNavigationBubbleState
     ('player', Icons.play_circle_fill_rounded, 'Now Playing'),
     ('equalizer', Icons.tune_rounded, 'Equalizer'),
     ('visualizer', Icons.graphic_eq_rounded, 'Visualizer'),
-    ('voice', Icons.mic_rounded, 'Hey Joy'),
+    ('settings', Icons.settings_rounded, 'Settings'),
   ];
 
   @override

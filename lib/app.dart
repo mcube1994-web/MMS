@@ -12,8 +12,8 @@ import 'screens/mms_video_library_screen.dart';
 import 'screens/anime_browser_screen.dart';
 import 'screens/equalizer_screen.dart';
 import 'screens/visualizer_prototype_screen.dart';
+import 'screens/mms_settings_screen.dart';
 import 'screens/mms_ebook_library_screen.dart';
-import 'screens/voice_assistant_screen.dart';
 import 'widgets/mms_internal_navigation_bubble.dart';
 
 final GlobalKey<NavigatorState> mmsNavigatorKey = GlobalKey<NavigatorState>();
@@ -88,8 +88,8 @@ class _MmsAppState extends State<MmsApp> {
       case 'visualizer':
         open(const VisualizerPrototypeScreen());
         break;
-      case 'voice':
-        open(const MmsVoiceAssistantScreen());
+      case 'settings':
+        open(const MmsSettingsScreen());
         break;
       default:
         break;

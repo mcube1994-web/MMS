@@ -16,7 +16,7 @@ void main() {
       ),
     );
 
-    expect(find.byType(CustomPaint), findsOneWidget);
+    expect(find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter.runtimeType.toString() == '_DaypartPainter'), findsOneWidget);
     expect(find.byType(Image), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -98,7 +98,7 @@ void main() {
     );
 
     await tester.pump();
-    expect(find.byType(CustomPaint), findsOneWidget);
+    expect(find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter.runtimeType.toString() == '_DaypartPainter'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('retries with the replacement loader after an older request finishes',

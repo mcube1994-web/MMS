@@ -348,3 +348,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Added “Local Videos” to the in-app Quick Bubble and its settings shortcut list; wired the `videos` destination in both app-root and Home navigation.
 - Commits: `6c45b3c874f9d6b439ac850a5dcea484df5f5d4d`, `ccc1226dfbe4b712072b199f91f931fb0c49e604`, `0dd4f73488ddca972d248adf4f1ab599860708ca`, `c2b6dbb030fc5f79c336552cca7217761ea52fba`.
 - Full detail: master Section 97. Quick Bubble remains MMS-only; no app execution/tests/build/device verification.
+
+
+## Latest Android 14 video permission hardening (2026-12-03)
+- Added `READ_MEDIA_VISUAL_USER_SELECTED` support: Android 14+ requests both full and selected-video permissions and accepts either grant; Android 13 and older retain their version-appropriate permission paths.
+- Commits: `1351a6eeea7328ddb951f8aac525fd1522fecf38`, `ccd080f0b93cf3c4a0c34ac56cd0e56f41b10703`. Full details: master Section 98.
+- Source-only; Android 14 behavior remains untested and not device verified. No build/tests/CI.

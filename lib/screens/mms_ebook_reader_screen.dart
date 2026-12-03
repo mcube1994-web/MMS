@@ -346,6 +346,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         onStatus: (status) {
           if (mounted) setState(() => _generationStatus = status);
         },
+        isCancelled: () => _cancelNarrationRequested,
       );
       if (mounted) setState(() {
         _generating = false;
@@ -372,7 +373,8 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     if (!_generating) return;
     setState(() {
       _cancelNarrationRequested = true;
-      _generating = false;
+      // Keep the reader locked until the in-flight provider request returns
+      // and generateBook observes the cancellation flag between parts.
       _generationStatus = 'Cancelling after the current audio request…';
     });
   }

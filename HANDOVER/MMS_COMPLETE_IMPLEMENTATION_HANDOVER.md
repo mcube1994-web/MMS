@@ -3145,3 +3145,25 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only work across all seven workstreams, including eBooks; inspect actual branch code before relying on earlier status notes and keep the master and START_HERE synchronized.
+
+
+---
+
+## Section 90 — Connect Hey Joy's explicit book commands to Night Radio resume (2026-12-03)
+
+### Source review and change
+- Continued source-only coding after the eBook timer corrections. Inspected `lib/screens/voice_assistant_screen.dart` and `lib/screens/mms_ebook_library_screen.dart`.
+- The assistant already handled music playback and section navigation, but did not implement the specified “play my book”, “resume my book” or “start Night Radio” commands. The eBook library already exposes a `resumeCurrentBook` route that looks up the last saved/downloaded book and opens it.
+- Added an import for `MmsEbookLibraryScreen` and allowlisted exact English phrases (“play my book”, “play book”, “start night radio”, “resume my book”) plus Bengali phrases (“আমার বই চালাও”, “নাইট রেডিও চালাও”). These commands open the eBook library with `resumeCurrentBook: true`; if no saved book exists, the library's existing honest empty-resume message is used.
+- Added the supported book commands to the assistant's on-screen command guide.
+- Changed path: `lib/screens/voice_assistant_screen.dart`.
+- Source commit: `303ff05f0864391e5141aab3307f49c0f42ecf8a`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** when Hey Joy's current foreground speech recognizer returns one of the allowlisted book commands, it routes to the existing saved-book/Night Radio resume flow.
+- **NOT IMPLEMENTED:** this does not add the genuine offline wake-word model or an always-on microphone foreground service. The current assistant still uses opt-in, foreground push-to-talk speech recognition. It does not prove screen-off/locked-screen command operation.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build or CI was run.
+- Full Hey Joy and eBook acceptance criteria remain open; this is a narrow command-routing integration.
+
+### Next action
+- Continue source-only coding across all seven workstreams and preserve the explicit distinction between foreground command routing and the still-missing offline always-on wake-word capability.

@@ -34,6 +34,12 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
   int _sleepMinutes = 0;
   double _fontSize = 18, _volume = .10, _narrationVolume = .92, _narrationSpeed = .86;
 
+  List<String> get _availableNarrationLocales => switch (widget.book.language) {
+    'bn' => const ['bn-BD', 'bn-IN'],
+    'hi' => const ['hi-IN'],
+    _ => const ['en-US'],
+  };
+
   @override
   void initState() {
     super.initState();
@@ -418,7 +424,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       backgroundColor: const Color(0xFF252947),
       builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Padding(padding: EdgeInsets.all(16), child: Text('Sleep timer · MMS stays open', style: TextStyle(color: Colors.white))),
-        for (final n in [5, 10, 15, 30, 45, 60, 90, 120])
+        for (final n in [15, 20, 30, 45, 60, 90, 120])
           ListTile(title: Text('$n minutes', style: const TextStyle(color: Colors.white)), onTap: () => Navigator.pop(ctx, n)),
         ListTile(title: const Text('Cancel timer', style: TextStyle(color: Colors.white70)), onTap: () => Navigator.pop(ctx, 0)),
       ])));
@@ -458,11 +464,15 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
             const Spacer(),
             DropdownButton<String>(value: _language, dropdownColor: const Color(0xFF252947),
               underline: const SizedBox.shrink(), style: const TextStyle(color: Colors.white, fontSize: 12),
-              items: const [
-                DropdownMenuItem(value: 'bn-BD', child: Text('বাংলা · Dhaka')),
-                DropdownMenuItem(value: 'bn-IN', child: Text('বাংলা · Kolkata')),
-                DropdownMenuItem(value: 'en-US', child: Text('English')),
-                DropdownMenuItem(value: 'hi-IN', child: Text('हिन्दी')),
+              items: [
+                if (_availableNarrationLocales.contains('bn-BD'))
+                  const DropdownMenuItem(value: 'bn-BD', child: Text('বাংলা · Dhaka')),
+                if (_availableNarrationLocales.contains('bn-IN'))
+                  const DropdownMenuItem(value: 'bn-IN', child: Text('বাংলা · Kolkata')),
+                if (_availableNarrationLocales.contains('en-US'))
+                  const DropdownMenuItem(value: 'en-US', child: Text('English')),
+                if (_availableNarrationLocales.contains('hi-IN'))
+                  const DropdownMenuItem(value: 'hi-IN', child: Text('हिन्दी')),
               ],
               onChanged: (v) async {
                 if (v == null) return;

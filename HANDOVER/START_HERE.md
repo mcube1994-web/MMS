@@ -100,3 +100,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 ### Notification playback controls clarification (2026-12-02)
 - The notification-shade wave must sit alongside real **Previous, Play/Pause and Next** controls, with Stop where the platform/action layout permits. Previous/Next operate on the actual queue; Play/Pause controls the real media session. These are required functional controls, not decorative buttons.
 - Full detail is in Section 53 of the canonical master. SPECIFIED only; not yet implemented or tested.
+
+
+## Source audit update (2026-12-03)
+- The current MMS repository still has no Android source tree. The separate `The-Cube-Android` repository is only an initial Flutter scaffold and is not yet migrated to MMS.
+- See [SOURCE_AUDIT_2026-12-03.md](SOURCE_AUDIT_2026-12-03.md) for verified source-level gaps, the missing Android project skeleton, execution restrictions and the non-eBook completion sequence.
+- No application code, scripts, tests, Gradle, builds or CI were run; no completion or APK status is claimed.

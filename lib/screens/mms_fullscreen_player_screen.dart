@@ -133,6 +133,9 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
       backgroundColor: const Color(0xFF050713),
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (!_controlsVisible) setState(() => _controlsVisible = true);
+        },
         onDoubleTap: () => setState(() => _controlsVisible = !_controlsVisible),
         onHorizontalDragEnd: (details) {
           final velocity = details.primaryVelocity ?? 0;
@@ -388,18 +391,6 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                       ),
                     ),
                   ],
-                ),
-              ),
-            if (!_controlsVisible)
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 10,
-                right: 12,
-                child: GestureDetector(
-                  onTap: () => setState(() => _controlsVisible = true),
-                  child: const Opacity(
-                    opacity: .02,
-                    child: Icon(Icons.touch_app, color: Colors.white, size: 36),
-                  ),
                 ),
               ),
           ],

@@ -346,6 +346,7 @@ class MainActivity : FlutterActivity() {
                 override fun onWaveFormDataCapture(v: Visualizer, waveform: ByteArray, samplingRate: Int) {
                     val samples = FloatArray(waveform.size) { i -> ((waveform[i].toInt() and 0xFF) - 128) / 128f }
                     liveAudioFeatures = analyzer.analyze(samples, (samplingRate / 1000).coerceAtLeast(1))
+                    CubeNotificationWaveContract.updateWaveform(waveform, liveAudioFeatures)
                     playbackEvents?.success(latestPlaybackState + liveAudioFeatures)
                 }
                 override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) = Unit
@@ -361,6 +362,7 @@ class MainActivity : FlutterActivity() {
         outputVisualizer = null
         analyzer.reset()
         liveAudioFeatures = mapOf("bass" to 0.0, "mid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
+        CubeNotificationWaveContract.reset()
     }
 
     override fun onDestroy() {

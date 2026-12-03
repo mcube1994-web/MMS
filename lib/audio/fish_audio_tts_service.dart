@@ -5,6 +5,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+class NarrationCancelledException implements Exception {
+  const NarrationCancelledException();
+  @override
+  String toString() => 'Narration generation was cancelled.';
+}
+
 /// Fish Audio's explicitly free developer TTS model.
 /// The model header is pinned to s2.1-pro-free: never silently fall back
 /// to a paid Fish Audio model.
@@ -221,10 +227,12 @@ class FishAudioTtsService {
     required String locale,
     void Function(int part, int total)? onPartProgress,
     void Function(String status)? onStatus,
+    bool Function()? isCancelled,
   }) async {
     final chunks = splitBookText(text);
     final files = <File>[];
     for (var i = 0; i < chunks.length; i++) {
+      if (isCancelled?.call() == true) throw const NarrationCancelledException();
       final partTitle = '$title · Part ${i + 1}';
       final part = chunks[i];
       onPartProgress?.call(i + 1, chunks.length);
@@ -245,6 +253,7 @@ class FishAudioTtsService {
         referenceId: referenceId,
         locale: locale,
       ));
+      if (isCancelled?.call() == true) throw const NarrationCancelledException();
     }
     return files;
   }

@@ -3860,3 +3860,16 @@ Change in `MainActivity.kt`:
 - Existing Activity-destruction cleanup remains as a second safety net.
 
 No formatter, analyzer, test, Gradle build, APK, CI or device test was run, in accordance with the user's standing restriction. This is a source-level lifecycle cleanup only.
+
+
+## 123. Assistive Touch shortcut panel dismissal
+**Status: SOURCE IMPLEMENTED; NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED.**
+
+Static review found the shortcut panel could cover the floating bubble, while the panel itself had no close control and the overlay is intentionally non-focusable. This made the panel difficult to dismiss without launching an app or disabling the service elsewhere.
+
+Change in `MmsAssistiveTouchService.kt`:
+- Added a visible `×` close control in the panel header.
+- The close control calls the existing `removePanel()` path; it does not stop the overlay service or remove the floating bubble.
+- Added an accessibility content description for the close action.
+
+No formatter, analyzer, test, Gradle build, APK, CI or device test was run. Source-level only.

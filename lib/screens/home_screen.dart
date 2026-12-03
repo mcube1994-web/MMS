@@ -94,7 +94,7 @@ class HomeScreenState extends State<HomeScreen> {
     switch (destination) {
       case 'voice':
         Navigator.push(context, MaterialPageRoute<void>(
-          builder: (_) => const MmsVoiceAssistantScreen()));
+          builder: (_) => MmsVoiceAssistantScreen()));
         break;
       case 'music':
         Navigator.push(context, MaterialPageRoute<void>(
@@ -121,7 +121,7 @@ class HomeScreenState extends State<HomeScreen> {
         break;
       case 'sound':
         Navigator.push(context, MaterialPageRoute<void>(
-          builder: (_) => const MmsSoundEnvironmentScreen()));
+          builder: (_) => MmsSoundEnvironmentScreen()));
         break;
       case 'mind':
         Navigator.push(context, MaterialPageRoute<void>(

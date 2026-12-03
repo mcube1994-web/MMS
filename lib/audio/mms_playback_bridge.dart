@@ -29,6 +29,7 @@ class MmsPlaybackState {
     required this.title,
     required this.artist,
     this.artworkUri,
+    this.resumeKey = '',
     required this.position,
     required this.duration,
     required this.currentIndex,
@@ -47,6 +48,7 @@ class MmsPlaybackState {
   final String title;
   final String artist;
   final String? artworkUri;
+  final String resumeKey;
   final Duration position;
   final Duration duration;
   final int currentIndex;
@@ -65,6 +67,7 @@ class MmsPlaybackState {
       title: map['title'] as String? ?? '',
       artist: map['artist'] as String? ?? '',
       artworkUri: map['artworkUri'] as String?,
+      resumeKey: map['resumeKey'] as String? ?? '',
       position: Duration(milliseconds: number('positionMs')),
       duration: Duration(milliseconds: number('durationMs')),
       currentIndex: number('currentIndex'),

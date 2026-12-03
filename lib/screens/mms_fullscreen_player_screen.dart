@@ -19,10 +19,17 @@ class MmsFullscreenPlayerScreen extends StatefulWidget {
 class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static const _worlds = <String>[
-    'Galaxy Universe', 'Cosmic Collision', 'Space Journey', 'Ocean World',
-    'Storm & Fire', 'Swargaloka', 'Nature World', 'Neon Dimension',
-    'Liquid Dreams', 'NeuroFocus', 'Aurora Cathedral', 'Fractal Garden',
-    'Solar Pulse', 'Crystal Cavern', 'Particle Orchestra', 'Morning Wood',
+    'Cosmic Dust Galaxy', 'Cosmic Collision', 'Stellar Warp Flight',
+    'Bioluminescent Deep Ocean', 'Volcanic Magma Grid', 'Swargaloka',
+    'Enchanted Forest Canopy', 'Kaleidoscope Prism Chamber',
+    'Dreamscape Fluid Garden', 'NeuroFocus', 'Aurora Mesh Horizon',
+    'Fractal Supernova Bloom', 'Solar Flare Corona', 'Crystal Cavern Resonance',
+    'Nebula Particle Cathedral', 'Morning Wood', 'Prismatic Equalizer Rings',
+    'Quantum Audio Tunnel', 'Liquid Mercury Sphere', 'Electric Plasma Veil',
+    'Wavelength Silk Ribbons', 'Frequency Lightfall', 'Polar Rose Observatory',
+    'Digital Rain Cathedral', 'Fractal Coral Reef', 'Mirrored Liquid Twin Worlds',
+    'Butterfly Nebula Garden', 'Firefly Meadow at Night',
+    'Geometric Sound Sculpture', 'Holographic Wave Ocean',
   ];
 
   final _player = CubePlaybackBridge();
@@ -507,7 +514,7 @@ class _MmsPlayerShaderPainter extends CustomPainter {
       ..setFloat(5, treble)
       ..setFloat(6, energy)
       ..setFloat(7, world.toDouble())
-      ..setFloat(8, preset.toDouble());
+      ..setFloat(8, preset.toDouble())\n      ..setFloat(9, lowMid)\n      ..setFloat(10, highMid)\n      ..setFloat(11, beat);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
     shader.dispose();
   }
@@ -515,5 +522,5 @@ class _MmsPlayerShaderPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MmsPlayerShaderPainter old) =>
       old.time != time || old.bass != bass || old.mid != mid ||
-      old.treble != treble || old.energy != energy || old.world != world || old.preset != preset;
+      old.lowMid != lowMid || old.highMid != highMid ||\n      old.treble != treble || old.energy != energy || old.beat != beat || old.world != world || old.preset != preset;
 }

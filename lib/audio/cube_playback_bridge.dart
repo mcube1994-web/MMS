@@ -40,7 +40,7 @@ class CubePlaybackState {
   final Duration duration;
   final int currentIndex;
   final int queueSize;
-  final double bass, mid, treble, energy;
+  final double bass, lowMid, mid, highMid, treble, energy, beat;
   final int audioSessionId;
 
   factory CubePlaybackState.fromMap(Map<Object?, Object?> map) {

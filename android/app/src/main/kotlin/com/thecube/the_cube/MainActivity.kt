@@ -40,7 +40,7 @@ class MainActivity : FlutterActivity() {
     private var environmentBass: BassBoost? = null
     private var environmentVirtualizer: Virtualizer? = null
     private var environmentLoudness: LoudnessEnhancer? = null
-    @Volatile private var liveAudioFeatures = mapOf("bass" to 0.0, "mid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
+    @Volatile private var liveAudioFeatures = mapOf("bass" to 0.0, "lowMid" to 0.0, "mid" to 0.0, "highMid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
     @Volatile private var latestPlaybackState: Map<String, Any> = emptyMap()
     private var playbackEvents: EventChannel.EventSink? = null
     private var playbackListener: Player.Listener? = null
@@ -435,19 +435,32 @@ class MainActivity : FlutterActivity() {
         val sessionId = CubePlaybackService.currentAudioSessionId
         if (sessionId <= 0) return
         try {
-            val v = Visualizer(sessionId)
-            v.captureSize = Visualizer.getCaptureSizeRange()[1]
-            v.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
-                override fun onWaveFormDataCapture(v: Visualizer, waveform: ByteArray, samplingRate: Int) {
-                    val samples = FloatArray(waveform.size) { i -> ((waveform[i].toInt() and 0xFF) - 128) / 128f }
-                    liveAudioFeatures = analyzer.analyze(samples, (samplingRate / 1000).coerceAtLeast(1))
-                    playbackEvents?.success(latestPlaybackState + liveAudioFeatures)
+            val visualizer = Visualizer(sessionId)
+            visualizer.captureSize = Visualizer.getCaptureSizeRange()[1]
+            visualizer.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
+                override fun onWaveFormDataCapture(
+                    effect: Visualizer,
+                    waveform: ByteArray,
+                    samplingRate: Int
+                ) = Unit
+
+                override fun onFftDataCapture(
+                    effect: Visualizer,
+                    fft: ByteArray,
+                    samplingRate: Int
+                ) {
+                    val features = analyzer.analyzeFft(fft, samplingRate)
+                    liveAudioFeatures = features
+                    latestPlaybackState = latestPlaybackState + features
+                    playbackEvents?.success(latestPlaybackState)
                 }
-                override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) = Unit
-            }, Visualizer.getMaxCaptureRate() / 2, true, false)
-            v.enabled = true
-            outputVisualizer = v
-        } catch (_: Exception) { outputVisualizer = null }
+            }, (Visualizer.getMaxCaptureRate() / 2).coerceAtLeast(1), false, true)
+            visualizer.enabled = true
+            outputVisualizer = visualizer
+        } catch (_: Exception) {
+            outputVisualizer = null
+            liveAudioFeatures = AudioFeatureAnalyzer.silence()
+        }
     }
 
     private fun stopOutputVisualizer() {
@@ -455,7 +468,7 @@ class MainActivity : FlutterActivity() {
         try { outputVisualizer?.release() } catch (_: Exception) {}
         outputVisualizer = null
         analyzer.reset()
-        liveAudioFeatures = mapOf("bass" to 0.0, "mid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
+        liveAudioFeatures = AudioFeatureAnalyzer.silence()
     }
 
     override fun onDestroy() {
@@ -648,57 +661,69 @@ class MainActivity : FlutterActivity() {
 
 private class AudioFeatureAnalyzer {
     private var previousEnergy = 0.0
-    private var smoothedBass = 0.0
-    private var smoothedMid = 0.0
-    private var smoothedTreble = 0.0
+    private val smoothed = DoubleArray(5)
 
     @Synchronized
-    fun analyze(samples: FloatArray, sampleRate: Int): Map<String, Double> {
-        if (samples.isEmpty() || sampleRate <= 0) {
-            return mapOf("bass" to 0.0, "mid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
-        }
-        val bass = bandEnergy(samples, sampleRate, 40.0, 250.0)
-        val mid = bandEnergy(samples, sampleRate, 250.0, 4000.0)
-        val treble = bandEnergy(samples, sampleRate, 4000.0, 12000.0)
-        val energy = sqrt(samples.sumOf { (it * it).toDouble() } / samples.size).coerceIn(0.0, 1.0)
-        val beat = ((energy - previousEnergy) * 5.0).coerceIn(0.0, 1.0)
-        previousEnergy = energy * 0.82 + previousEnergy * 0.18
-        smoothedBass = smooth(smoothedBass, bass)
-        smoothedMid = smooth(smoothedMid, mid)
-        smoothedTreble = smooth(smoothedTreble, treble)
-        return mapOf("bass" to smoothedBass, "mid" to smoothedMid, "treble" to smoothedTreble, "energy" to energy, "beat" to beat)
-    }
-
-    private fun bandEnergy(samples: FloatArray, sampleRate: Int, low: Double, high: Double): Double {
-        val count = 6
-        var total = 0.0
-        for (index in 0 until count) {
-            val frequency = low + (high - low) * index / (count - 1)
-            val omega = 2.0 * PI * frequency / sampleRate
-            val coeff = 2.0 * cos(omega)
-            var q0: Double
-            var q1 = 0.0
-            var q2 = 0.0
-            for (i in samples.indices) {
-                val window = 0.5 - 0.5 * cos(2.0 * PI * i / (samples.size - 1).coerceAtLeast(1))
-                q0 = coeff * q1 - q2 + samples[i] * window
-                q2 = q1
-                q1 = q0
+    fun analyzeFft(fft: ByteArray, samplingRateMilliHz: Int): Map<String, Double> {
+        if (fft.size < 8 || samplingRateMilliHz <= 0) return silence()
+        val bins = fft.size / 2
+        val nyquist = samplingRateMilliHz / 2000.0
+        val ranges = arrayOf(
+            40.0 to 120.0,
+            120.0 to 250.0,
+            250.0 to 1000.0,
+            1000.0 to 4000.0,
+            4000.0 to minOf(12000.0, nyquist)
+        )
+        val values = DoubleArray(5)
+        for (band in ranges.indices) {
+            val (lowHz, highHz) = ranges[band]
+            if (highHz <= lowHz) continue
+            val first = (lowHz / nyquist * bins).toInt().coerceIn(1, bins - 1)
+            val last = (highHz / nyquist * bins).toInt().coerceIn(first + 1, bins)
+            var power = 0.0
+            var count = 0
+            for (bin in first until last) {
+                val real = fft[2 * bin].toInt()
+                val imaginary = fft[2 * bin + 1].toInt()
+                power += real * real + imaginary * imaginary
+                count++
             }
-            val power = q1 * q1 + q2 * q2 - coeff * q1 * q2
-            total += sqrt(abs(power)).coerceAtLeast(0.0) / samples.size
+            val rms = kotlin.math.sqrt(power / count.coerceAtLeast(1))
+            val normalized = (kotlin.math.ln(1.0 + rms) / kotlin.math.ln(181.0))
+                .coerceIn(0.0, 1.0)
+            smoothed[band] = if (normalized > smoothed[band]) {
+                smoothed[band] * 0.28 + normalized * 0.72
+            } else {
+                smoothed[band] * 0.82 + normalized * 0.18
+            }
+            values[band] = smoothed[band]
         }
-        return (total * 2.4).coerceIn(0.0, 1.0)
+        val energy = (values.sum() / values.size).coerceIn(0.0, 1.0)
+        val beat = ((energy - previousEnergy) * 5.5).coerceIn(0.0, 1.0)
+        previousEnergy = previousEnergy * 0.78 + energy * 0.22
+        return mapOf(
+            "bass" to values[0],
+            "lowMid" to values[1],
+            "mid" to values[2],
+            "highMid" to values[3],
+            "treble" to values[4],
+            "energy" to energy,
+            "beat" to beat
+        )
     }
-
-    private fun smooth(previous: Double, next: Double): Double =
-        (previous * 0.68 + next * 0.32).coerceIn(0.0, 1.0)
 
     @Synchronized
     fun reset() {
         previousEnergy = 0.0
-        smoothedBass = 0.0
-        smoothedMid = 0.0
-        smoothedTreble = 0.0
+        for (index in smoothed.indices) smoothed[index] = 0.0
+    }
+
+    companion object {
+        fun silence() = mapOf(
+            "bass" to 0.0, "lowMid" to 0.0, "mid" to 0.0,
+            "highMid" to 0.0, "treble" to 0.0,
+            "energy" to 0.0, "beat" to 0.0
+        )
     }
 }

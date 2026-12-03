@@ -6,7 +6,7 @@ uniform float uMid;
 uniform float uTreble;
 uniform float uEnergy;
 uniform float uWorld;
-uniform float uPreset;
+uniform float uPreset;\nuniform float uLowMid;\nuniform float uHighMid;\nuniform float uBeat;
 out vec4 fragColor;
 #define PI 3.14159265359
 
@@ -36,7 +36,7 @@ void main(){
  float b=clamp(uBass,0.,1.);
  float m=clamp(uMid,0.,1.);
  float h=clamp(uTreble,0.,1.);
- float e=clamp(uEnergy,0.,1.);
+ float e=clamp(uEnergy,0.,1.);\n float lm=clamp(uLowMid,0.,1.);\n float hm=clamp(uHighMid,0.,1.);\n float beat=clamp(uBeat,0.,1.);
  float preset=mod(floor(uPreset),5.);
  float t=uTime*(.22+e*.18)*(1.0+preset*.13);
  float r=length(p)*(1.0+preset*.055);
@@ -139,6 +139,86 @@ void main(){
    }
    float stars=pow(hash(floor(uv*vec2(180.,320.))),28.);
    c+=vec3(.35,.9,.45)*stars*(.25+h);
+ }else if(uWorld<16.5){ // Prismatic Equalizer Rings
+   float rings=abs(sin(r*34.-t*1.2+b*2.));
+   float facets=pow(max(0.,cos(a*18.+t*.4+ m)),18.);
+   c=vec3(.008,.012,.035)+vec3(.12,.55,1.)*exp(-abs(rings-.5)*12.)*(.3+b);
+   c+=vec3(.85,.28,1.)*facets*(.25+hm)+vec3(.2,.9,.8)*exp(-abs(r-(.28+lm*.12))*70.)*.35;
+ }else if(uWorld<17.5){ // Quantum Audio Tunnel
+   float tunnel=abs(sin(a*9.+t*.7+lm*2.));
+   float depth=fract(r*5.-t*.8-beat*.3);
+   float walls=pow(max(0.,1.-abs(tunnel-.5)*8.),5.);
+   c=vec3(.005,.012,.04)+vec3(.12,.7,1.)*walls*pow(1.-depth,2.)*(.3+m);
+   c+=vec3(1.,.18,.65)*exp(-abs(depth-.08)*35.)*(.2+b);
+ }else if(uWorld<18.5){ // Liquid Mercury Sphere
+   float sphere=length(p*vec2(1.,1.15));
+   float ripple=sin(a*7.+r*24.-t-lm*3.);
+   float edge=exp(-abs(sphere-(.30+ripple*.025*b))*55.);
+   c=vec3(.015,.025,.05)+vec3(.25,.65,.82)*edge;
+   c+=vec3(.75,.9,1.)*pow(max(0.,ripple),8.)*(.2+hm);
+ }else if(uWorld<19.5){ // Electric Plasma Veil
+   float filament=sin(p.x*15.+sin(p.y*8.+t)*2.+lm*4.);
+   float veil=exp(-abs(p.y-filament*.09)*18.);
+   c=vec3(.015,.004,.04)+vec3(.5,.12,1.)*veil*(.3+hm);
+   c+=vec3(.05,.8,1.)*exp(-abs(p.y+sin(p.x*9.-t)*.18)*32.)*(.2+b);
+ }else if(uWorld<20.5){ // Wavelength Silk Ribbons
+   float ribbon=sin(p.x*5.+t+ b*2.)*.22+sin(p.x*11.-t*.7+lm)*.08;
+   float line=exp(-abs(p.y-ribbon)*85.);
+   float fine=exp(-abs(p.y-(ribbon+sin(p.x*17.+t)*.035))*150.);
+   c=vec3(.008,.012,.04)+vec3(.15,.65,1.)*line*(.3+b);
+   c+=vec3(1.,.25,.75)*fine*(.2+hm);
+ }else if(uWorld<21.5){ // Frequency Lightfall
+   vec2 cell=fract(vec2(p.x*18.,p.y*13.+t*(.7+hm)))-.5;
+   float columns=pow(max(0.,1.-abs(cell.x)*2.),8.)*step(.0,cell.y);
+   c=vec3(.006,.012,.04)+vec3(.18,.55,1.)*columns*(.25+lm);
+   c+=vec3(.8,.25,1.)*pow(max(0.,sin(p.x*25.+t)),16.)*(.2+hm);
+ }else if(uWorld<22.5){ // Polar Rose Observatory
+   float petals=abs(sin(a*(7.+floor(m*5.))+t*.35));
+   float rose=exp(-abs(r-(.16+.22*petals))*85.);
+   c=vec3(.012,.006,.035)+vec3(.95,.25,.72)*rose*(.25+b);
+   c+=vec3(.2,.75,1.)*exp(-abs(r-(.34+sin(a*3.+t)*.05*lm))*45.)*(.2+hm);
+ }else if(uWorld<23.5){ // Digital Rain Cathedral
+   float stream=pow(max(0.,sin(p.x*31.+noise(vec2(floor(p.x*31.),t)) * 3.)),12.);
+   float fall=fract(p.y*8.-t*(.8+hm));
+   float glyph=stream*step(.35,fall);
+   float arch=pow(max(0.,cos(a*4.)),18.)*smoothstep(.8,.1,r);
+   c=vec3(.003,.018,.025)+vec3(.1,.9,.55)*glyph*(.25+hm);
+   c+=vec3(.25,.5,1.)*arch*(.2+lm);
+ }else if(uWorld<24.5){ // Fractal Coral Reef
+   float branch=abs(sin(a*6.+sin(r*22.-t)*2.));
+   float reef=exp(-abs(branch-r*.8)*22.)*smoothstep(.8,.12,r);
+   c=vec3(.003,.025,.04)+vec3(.04,.8,.62)*reef*(.25+b);
+   c+=vec3(.1,.5,1.)*pow(max(0.,sin(r*38.-t+hm)),12.)*(.2+hm);
+ }else if(uWorld<25.5){ // Mirrored Liquid Twin Worlds
+   float left=sin(p.x*9.+sin(p.y*7.+t)*2.+lm);
+   float right=sin(-p.x*9.+sin(p.y*7.-t)*2.+hm);
+   float seam=exp(-abs(left-right)*5.);
+   c=vec3(.006,.014,.04)+vec3(.1,.65,.9)*seam*(.25+e);
+   c+=vec3(.7,.22,1.)*exp(-abs(left+right)*8.)*(.2+b);
+ }else if(uWorld<26.5){ // Butterfly Nebula Garden
+   float wing=abs(sin(a*2.+t*.8+lm));
+   float butterfly=exp(-abs(r-(.18+.12*wing))*42.)*pow(max(0.,cos(a*2.)),3.);
+   c=vec3(.012,.008,.035)+vec3(.8,.28,.7)*butterfly*(.25+hm);
+   c+=vec3(.18,.8,.5)*pow(max(0.,sin(a*17.+t*2.)),18.)*exp(-r*2.)*(.2+beat);
+ }else if(uWorld<27.5){ // Firefly Meadow at Night
+   float horizon=smoothstep(-.25,.15,p.y+sin(p.x*5.+t*.2)*.05);
+   float fireflies=pow(max(0.,hash(floor((uv+vec2(t*.025,0.))*vec2(45.,80.)))-.78),3.)*5.;
+   c=mix(vec3(.003,.012,.02),vec3(.015,.12,.08),horizon);
+   c+=vec3(.7,1.,.28)*fireflies*(.25+hm);
+   c+=vec3(.08,.5,.2)*exp(-abs(p.y+.28+sin(p.x*8.-t)*.025)*75.)*(.2+b);
+ }else if(uWorld<28.5){ // Geometric Sound Sculpture
+   float poly=abs(sin(a*6.+t*.3))*r;
+   float facet=pow(max(0.,cos(poly*48.-t*1.4+lm)),12.);
+   float shell=exp(-abs(r-(.18+.05*sin(a*5.+t+hm)))*60.);
+   c=vec3(.008,.012,.04)+vec3(.2,.5,1.)*shell*(.25+b);
+   c+=vec3(1.,.3,.62)*facet*(.2+hm);
+ }else if(uWorld<29.5){ // Holographic Wave Ocean
+   float wave1=sin(p.x*7.+t+lm*2.)*.12;
+   float wave2=sin(p.x*13.-t*1.3+hm*2.)*.055;
+   float surface=exp(-abs(p.y-wave1-wave2)*38.);
+   float caustic=pow(max(0.,sin(p.x*21.+p.y*18.-t*2.)),12.);
+   c=vec3(.003,.02,.06)+vec3(.02,.55,.82)*surface*(.3+b);
+   c+=vec3(.2,.85,1.)*caustic*(.2+hm);
  }else{
    c=vec3(.008,.012,.035);
  }
@@ -146,7 +226,7 @@ void main(){
  // a different arc. These are the bridge's real three band envelopes,
  // not invented per-bin FFT data.
  float ringAngle=fract((a+PI)/(2.0*PI));
- float bandLevel=ringAngle<.333?b:(ringAngle<.666?m:h);
+ float bandLevel=ringAngle<.2?b:(ringAngle<.4?lm:(ringAngle<.6?m:(ringAngle<.8?hm:h)));
  float segmentPhase=fract(ringAngle*72.0);
  float segmentMask=1.0-smoothstep(.70,.82,segmentPhase);
  float ringRadius=.42+bandLevel*.075;
@@ -158,7 +238,7 @@ void main(){
  c+=ringColor*halo*(.22+.78*bandLevel);
  c+=ringColor*exp(-abs(r-ringRadius)*34.0)*segmentMask*(.025+bandLevel*.12);
  float centerPulse=exp(-abs(length(p)-(.12+b*.035))*42.0);
- c+=vec3(.32,.48,1.0)*centerPulse*(.08+e*.14);
+ c+=vec3(.32,.48,1.0)*centerPulse*(.08+e*.14+beat*.18);
  // Soft cinematic edge falloff preserves legibility of the central scene.
  float vignette=1.0-smoothstep(.48,1.18,length(p));
  c*=mix(.68,1.0,vignette);

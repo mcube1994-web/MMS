@@ -199,6 +199,25 @@ private class CubeNotificationWaveRenderer {
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
+    private val leftGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = RadialGradient(
+            115f, 125f, 190f,
+            intArrayOf(0x665A7DFF, 0x005A7DFF.toInt()),
+            null,
+            Shader.TileMode.CLAMP
+        )
+    }
+    private val rightGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = RadialGradient(
+            405f, 120f, 180f,
+            intArrayOf(0x5554D6D0, 0x0054D6D0.toInt()),
+            null,
+            Shader.TileMode.CLAMP
+        )
+    }
+    private val spectrumPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
 
     fun render(bands: FloatArray): Bitmap {
         backgroundPaint.shader = LinearGradient(
@@ -209,24 +228,8 @@ private class CubeNotificationWaveRenderer {
         )
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), backgroundPaint)
 
-        val leftGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                115f, 125f, 190f,
-                intArrayOf(0x665A7DFF, 0x005A7DFF.toInt()),
-                null,
-                Shader.TileMode.CLAMP
-            )
-        }
-        val rightGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                405f, 120f, 180f,
-                intArrayOf(0x5554D6D0, 0x0054D6D0.toInt()),
-                null,
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), leftGlow)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), rightGlow)
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), leftGlowPaint)
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), rightGlowPaint)
 
         val count = bands.size.coerceAtMost(CubeNotificationWaveContract.BAND_COUNT)
         val baseline = height / 2f
@@ -252,10 +255,7 @@ private class CubeNotificationWaveRenderer {
         glowPaint.alpha = (105 + energy * 90).toInt().coerceIn(105, 195)
         canvas.drawPath(path, glowPaint)
         canvas.drawPath(path, wavePaint)
-        val spectrumPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            shader = wavePaint.shader
-        }
+        spectrumPaint.shader = wavePaint.shader
         val slot = (width - 36f) / count.coerceAtLeast(1)
         for (index in 0 until count) {
             val value = bands.getOrElse(index) { 0f }.coerceIn(0f, 1f)

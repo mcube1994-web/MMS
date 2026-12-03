@@ -117,15 +117,13 @@ void main(){
  }else if(uWorld<11.5){ // 11 tidal nebula
   float twist=a+2.4/(r+.18)-t*.65-m*.3,cloud=fbm(vec2(twist*2.,r*7.-t*.28)),curl=pow(max(0.,sin(twist*3.+cloud*3.)),5.);
   c=vec3(.008,.006,.035)+vec3(.22,.08,.5)*cloud+vec3(.12,.42,.9)*curl*(.25+b)+vec3(.65,.18,.72)*starLayer(p,180.)*h;
- }else if(uWorld<12.5){ // 12 stickman party on planet; cigarette and beer mug
+ }else if(uWorld<12.5){ // 12 planetary rhythm party; five dancing silhouettes
   vec2 q=p*1.1;float planetR=.58+.025*sin(t*.7)+b*.055,planet=1.-smoothstep(.0,.018,abs(length(q-vec2(0.,-.18))-planetR));
   float land=fbm(vec2(q.x*4.+t*.08,q.y*4.));c=vec3(.002,.005,.018)+vec3(.02,.12,.28)*step(length(q-vec2(0.,-.18)),planetR)+vec3(.07,.36,.55)*planet*(.2+land*.8)+vec3(.22,.5,.9)*starLayer(uv,300.)*(.2+h);
   float stageY=-.18+planetR*.58;c+=vec3(.1,.42,.9)*exp(-abs(q.y-stageY)*70.)*(.15+b);
-  for(int i=0;i<5;i++){float fi=float(i),x=-.62+fi*.31,bounce=abs(sin(t*(3.+fi*.13)+fi*1.4))*(.045+b*.05),sway=sin(t*2.5+fi*1.8)*(.035+m*.04);vec2 base=vec2(x,stageY+bounce);
-   float head=discMask(q,base+vec2(0.,.12),.025),torso=segmentMask(q,base+vec2(0.,.09),base+vec2(sway*.2,.035),.009),arms=segmentMask(q,base+vec2(0.,.075),base+vec2(-.055+sway,.13+abs(sway)),.007)+segmentMask(q,base+vec2(0.,.075),base+vec2(.055-sway,.12+sin(t*4.+fi)*.02),.007),legs=segmentMask(q,base+vec2(sway*.2,.035),base+vec2(-.04+sin(t*3.+fi)*.025,-.035),.008)+segmentMask(q,base+vec2(sway*.2,.035),base+vec2(.04+cos(t*3.+fi)*.025,-.035),.008),figure=max(head,max(torso,max(arms,legs)));
+  for(int i=0;i<5;i++){float fi=float(i),x=-.62+fi*.31,bounce=abs(sin(t*(3.+fi*.13)+fi*1.4))*(.045+b*.05),sway=sin(t*2.5+fi*1.8)*(.035+m*.04),armBeat=sin(t*4.0+fi*1.7+b*2.)*.06;vec2 base=vec2(x,stageY+bounce);
+   float head=discMask(q,base+vec2(0.,.12),.025),torso=segmentMask(q,base+vec2(0.,.09),base+vec2(sway*.2,.035),.009),arms=segmentMask(q,base+vec2(0.,.075),base+vec2(-.055+sway,.13+armBeat),.007)+segmentMask(q,base+vec2(0.,.075),base+vec2(.055-sway,.12-armBeat),.007),legs=segmentMask(q,base+vec2(sway*.2,.035),base+vec2(-.04+sin(t*3.+fi)*.025,-.035),.008)+segmentMask(q,base+vec2(sway*.2,.035),base+vec2(.04+cos(t*3.+fi)*.025,-.035),.008),figure=max(head,max(torso,max(arms,legs)));
    vec3 hue=fi<2.?vec3(.2,.9,1.):(fi<4.?vec3(1.,.38,.75):vec3(.7,.95,.35));c=mix(c,hue,figure);
-   if(i==1){float cig=segmentMask(q,base+vec2(-.03,.135),base+vec2(-.095,.14),.004),ember=discMask(q,base+vec2(-.098,.14),.006),smoke=exp(-abs(q.x-(-.11+sin(t*1.8+q.y*25.)*.012))*120.)*smoothstep(base.y+.14,base.y+.34,q.y);c=mix(c,vec3(.86,.9,1.),max(cig,smoke*.38));c+=vec3(1.,.2,.025)*ember;}
-   if(i==3){vec2 mug=base+vec2(.075,.115);float cup=segmentMask(q,mug,mug+vec2(0.,.04),.009)+segmentMask(q,mug,mug+vec2(.04,.04),.009)+segmentMask(q,mug+vec2(.04,.04),mug+vec2(.04,0.),.009),handle=segmentMask(q,mug+vec2(.04,.03),mug+vec2(.065,.03),.006)+segmentMask(q,mug+vec2(.065,.03),mug+vec2(.065,.01),.006);c=mix(c,vec3(1.,.58,.1),cup);c=mix(c,vec3(1.,.82,.28),handle);}
   }c+=vec3(.35,.18,.8)*exp(-abs(length(q)-.75)*20.)*(.25+h);
  }else if(uWorld<13.5){ // 13 spectral lightfall
   float beams=0.;

@@ -194,7 +194,7 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
     final dur=v.duration;
     final pos=v.position>dur ? dur : v.position;
     final fraction=dur.inMilliseconds<=0 ? 0.0 :
-      (pos.inMilliseconds/dur.inMilliseconds).clamp(0.0,1.0);
+      (pos.inMilliseconds/dur.inMilliseconds).clamp(0.0,1.0).toDouble();
     return PopScope(
       onPopInvokedWithResult:(didPop,result) {
         if(didPop) {

@@ -3655,3 +3655,20 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 - **SOURCE IMPLEMENTED / COMMITTED; NOT TESTED OR BUILT.** No formatter, analyzer, tests, Flutter/Gradle build, APK/AAB, CI or device test was run.
 - Visual appearance, shader compilation, performance and touch response must be validated on target Android devices before calling this complete.
 - The current zoom remains finite (up to 32x); the planetary detail is procedural and should not be described as a true infinite-zoom 3D universe.
+
+
+## Section 111 — Add three original visualizer engines and APK build pipeline (2026-12-03)
+
+### Source changes
+- Expanded the catalog from 15 to 18 engine families and from 30 to 36 scenes, adding three original MMS families with two distinct scenes each: **Aurora Reactor** (Magnetic Veil, Polar Crown), **Quantum Garden** (Probability Bloom, Quantum Lotus), and **Tidal Nebula** (Nebula Tide, Abyssal Vortex).
+- Added dedicated procedural fragment-shader compositions for all six scenes, with bass/mid/treble-driven geometry, flow, filaments and particles.
+- Added a second spiral galaxy layer in Galaxy Universe; vertical gesture changes its blend, while the lower Galaxy Layers control adjusts the overlap amount. Added top view controls for zoom out, reset and zoom in.
+- Updated the shared reactive visualizer scene list and aligned the additional shader uniform.
+- Simplified the Android workflow to resolve dependencies, build a debug APK, verify the artifact and upload it; it does not run analyzer or test suites.
+- Changed paths: `shaders/mms_visualizer.frag`, `lib/audio/mms_visualizer_catalog.dart`, `lib/screens/visualizer_prototype_screen.dart`, `lib/widgets/mms_reactive_visualizer.dart`, `.github/workflows/mms-android.yml`.
+- Commits: `48f7b229e327aa79a6f6237fd4994fb9f71a5672`, `78b427ba3f085de10400ff9fcbb10d7ba168ba68`, `c8b6fc5386435218b64adf7d8928ebee68a7afa5`, `bad90008f8f346bb6d93b2ac0f0b507d5fc70b7b`, `822d38ab087e10b83ed5bccef22bb82e86c5ac0c`, `77e163a3b69a227c8b34290caeeecf0d8bee3b80`, `4923928c762f19f4d41b437c68d61ec9799276fc`, `88e78af156c8183b2039cdc455069d7dfa972b68`.
+
+### Status / qualification
+- Source changes are committed. A GitHub Actions Android debug-APK build was triggered by the workflow change and was observed running during handover; final status and artifact availability are not yet confirmed.
+- No analyzer, test suite or device verification was run. The new shader scenes and gestures remain unverified on physical Android hardware.
+- These are original MMS procedural shader compositions, not copied Vizz.fm source or proprietary engine code. They are not a full 3D renderer.

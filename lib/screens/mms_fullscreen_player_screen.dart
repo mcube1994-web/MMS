@@ -22,7 +22,7 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
     'Galaxy Universe', 'Cosmic Collision', 'Space Journey', 'Ocean World',
     'Storm & Fire', 'Swargaloka', 'Nature World', 'Neon Dimension',
     'Liquid Dreams', 'NeuroFocus', 'Aurora Cathedral', 'Fractal Garden',
-    'Solar Pulse', 'Crystal Cavern', 'Particle Orchestra',
+    'Solar Pulse', 'Crystal Cavern', 'Particle Orchestra', 'Morning Wood',
   ];
 
   final _player = CubePlaybackBridge();

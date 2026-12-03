@@ -7,7 +7,6 @@ import 'screens/online_music_screen.dart';
 import 'screens/sound_environment_screen.dart';
 import 'screens/voice_assistant_screen.dart';
 import 'screens/visualizer_prototype_screen.dart';
-import 'widgets/mms_in_app_quick_bubble.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'background/mms_global_wallpaper.dart';
@@ -86,7 +85,6 @@ class _MmsAppState extends State<MmsApp> {
       children: [
         const MmsGlobalWallpaper(),
         if (child != null) child,
-        if (_setupComplete) MmsInAppQuickBubble(onOpen: _openMmsShortcut),
       ],
     ),
     home: _loading

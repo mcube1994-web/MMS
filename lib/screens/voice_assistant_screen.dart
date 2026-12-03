@@ -155,7 +155,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
       _feedback('Playback paused.');
       return;
     }
-    if (command == 'resume' || command == 'continue music' || command == 'play music' || command == 'open music' || command == 'গান চালাও') {
+    if (command == 'resume' || command == 'continue music' || command == 'play music' || command == 'open music' || command == 'play my last song' || command == 'play my last track' || command.contains('শেষ গান চালাও') || command == 'গান চালাও') {
       if (command == 'play music' || command == 'open music') {
         _open(const MmsOnlineMusicScreen());
       } else {
@@ -292,7 +292,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
         ...const [
           ('Wake Joy', '“Hey Joy” → Joy replies exactly “Yes bro.”'),
           ('Play a song', '“Play [song name]” or “Hey Joy, play [song name]”'),
-          ('Playback', '“Pause”, “Resume”, “Next song”, “Previous song”'),
+          ('Playback', '“Pause”, “Resume”, “Play my last song”, “Next song”, “Previous song”'),
           ('Books', '“Play my book”, “Resume my book”, “Start Night Radio”'),
           ('Open a section', '“Open movies”, “Open anime”, “Open visualizer”'),
           ('Audio tools', '“Open equalizer”, “Open sound environment”'),

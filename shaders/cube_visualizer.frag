@@ -15,10 +15,16 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(
 void main(){
  vec2 uv=FlutterFragCoord().xy/uSize;
  vec2 p=(uv-.5)*vec2(uSize.x/uSize.y,1.0);
- float t=uTime*(.22+uEnergy*.18), b=clamp(uBass,0.,1.), m=clamp(uMid,0.,1.), h=clamp(uTreble,0.,1.);\n float preset=mod(floor(uPreset),5.);\n t*=1.0+preset*.13;\n a+=preset*.19;\n r*=1.0+preset*.055;\n n=noise(p*(7.0+preset*1.7)+t*.2);
- float r=length(p), a=atan(p.y,p.x);
+ float b=clamp(uBass,0.,1.);
+ float m=clamp(uMid,0.,1.);
+ float h=clamp(uTreble,0.,1.);
+ float e=clamp(uEnergy,0.,1.);
+ float preset=mod(floor(uPreset),5.);
+ float t=uTime*(.22+e*.18)*(1.0+preset*.13);
+ float r=length(p)*(1.0+preset*.055);
+ float a=atan(p.y,p.x)+preset*.19;
  vec3 c=vec3(.008,.012,.035);
- float n=noise(p*8.+t*.2);
+ float n=noise(p*(7.0+preset*1.7)+t*.2);
  if(uWorld<.5){ // Galaxy Universe
    float arms=5.+floor(m*4.); float s=sin(a*arms+log(r+.025)*(5.+b*4.)-t);
    float stars=pow(hash(floor(uv*vec2(420,760))),22.);

@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -163,21 +164,18 @@ private class CubeNotificationWaveRenderer {
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(107, 151, 255)
-        alpha = 170
+        alpha = 165
+        style = Paint.Style.STROKE
+        strokeWidth = 18f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
         maskFilter = BlurMaskFilter(17f, BlurMaskFilter.Blur.NORMAL)
     }
-    private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = LinearGradient(
-            0f, 72f, 0f, 214f,
-            intArrayOf(Color.rgb(111, 208, 255), Color.rgb(170, 133, 255), Color.rgb(245, 151, 221)),
-            null,
-            Shader.TileMode.CLAMP
-        )
-    }
-    private val baselinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        alpha = 55
-        strokeWidth = 1.5f
+    private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 5f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
 
     fun render(bands: FloatArray): Bitmap {
@@ -208,23 +206,30 @@ private class CubeNotificationWaveRenderer {
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), leftGlow)
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), rightGlow)
 
-        val count = CubeNotificationWaveContract.BAND_COUNT
-        val slot = width.toFloat() / (count + 8)
-        val barWidth = slot * 0.58f
-        val baseline = 190f
-        canvas.drawLine(40f, baseline + 9f, width - 40f, baseline + 9f, baselinePaint)
-
+        val count = bands.size.coerceAtMost(CubeNotificationWaveContract.BAND_COUNT)
+        val baseline = height / 2f
+        val amplitude = 76f
+        val path = Path()
         for (index in 0 until count) {
-            val value = bands.getOrElse(index) { 0f }.coerceIn(0f, 1f)
-            val eased = value * (0.78f + value * 0.22f)
-            val barHeight = 7f + eased * 105f
-            val x = (width - count * slot) / 2f + index * slot
-            val top = baseline - barHeight
-            val rect = RectF(x, top, x + barWidth, baseline)
-
-            canvas.drawRoundRect(rect, barWidth / 2f, barWidth / 2f, glowPaint)
-            canvas.drawRoundRect(rect, barWidth / 2f, barWidth / 2f, barPaint)
+            val x = 18f + (width - 36f) * index / (count - 1).coerceAtLeast(1)
+            val sample = bands.getOrElse(index) { 0f }.coerceIn(-1f, 1f)
+            val y = baseline - sample * amplitude
+            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
+
+        val bass = CubeNotificationWaveContract.currentBass()
+        val energy = CubeNotificationWaveContract.currentEnergy()
+        val blue = Color.rgb(75, (160 + energy * 55).toInt().coerceIn(0, 215), 255)
+        val violet = Color.rgb(130, 105, (220 + bass * 35).toInt().coerceIn(0, 255))
+        val gold = Color.rgb(225, (165 + bass * 45).toInt().coerceIn(0, 220), 115)
+        wavePaint.shader = LinearGradient(
+            0f, baseline, width.toFloat(), baseline,
+            intArrayOf(blue, violet, gold), null, Shader.TileMode.CLAMP
+        )
+        glowPaint.color = violet
+        glowPaint.alpha = (105 + energy * 90).toInt().coerceIn(105, 195)
+        canvas.drawPath(path, glowPaint)
+        canvas.drawPath(path, wavePaint)
         return bitmap
     }
 }

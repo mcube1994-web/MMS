@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:the_cube/background/scenic_gif_manifest.dart';
-import 'package:the_cube/background/scenic_scene_selector.dart';
+import 'package:mms/background/scenic_gif_manifest.dart';
+import 'package:mms/background/scenic_scene_selector.dart';
 
 void main() {
   test('every production manifest asset exists in the repository', () {

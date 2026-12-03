@@ -410,7 +410,8 @@ class MmsPlaybackService : MediaSessionService() {
 
     private fun scheduleSleepTimerInternal(minutes: Int): Long? {
         val active = activePlayer
-        if (minutes !in 15..120 || active?.isPlaying != true) return null
+        if (minutes !in 15..120 || active == null || active.mediaItemCount == 0 ||
+            active.playbackState == Player.STATE_IDLE || active.playbackState == Player.STATE_ENDED) return null
         cancelSleepTimerInternal()
         val durationMs = minutes * 60_000L
         sleepTimerDeadlineMs = SystemClock.elapsedRealtime() + durationMs

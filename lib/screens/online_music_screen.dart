@@ -148,7 +148,7 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       setState(() {
         _results = result;
         _loading = false;
-        _error = result.any((section) => section.tracks.isNotEmpty)
+        _error = result.any((section) => section.tracks.any((track) => track.isPlayable && _meetsMinimumDuration(track)))
             ? null
             : 'Discover music is temporarily unavailable. Search for a song or artist instead.';
       });
@@ -176,13 +176,13 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
       final result = await _repository.search(q, flacOnly: _flacOnly);
       // A slower older request must never replace the newest query's results.
       if (!mounted || generation != _searchGeneration) return;
-      final hasTracks = result.any((provider) => provider.tracks.isNotEmpty);
+      final hasTracks = result.any((provider) => provider.tracks.any((track) => track.isPlayable && _meetsMinimumDuration(track)));
       setState(() {
         _results = result;
         _loading = false;
         _error = hasTracks
             ? null
-            : 'No results found from the available providers. Try another search.';
+            : 'No playable full-length matches are available right now. Try another title or artist.';
       });
       if (widget.autoPlayFirst && mounted) {
         AggregatedTrack? firstPlayable;
@@ -504,17 +504,68 @@ class _ProviderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (provider.tracks.isEmpty && provider.error == null) return const SizedBox.shrink();
+    final playableTracks = provider.tracks.where((track) => track.isPlayable &&
+        track.duration != null && track.duration!.inMilliseconds >= 120000).toList();
+    if (playableTracks.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(
-            provider.provider == 'Audius' ? 'Independent Artists' : 'Open Audio Library',
+            provider.sectionTitle ?? (provider.provider == 'Audius' ? 'Independent Artists' : 'Open Audio Library'),
             style: const TextStyle(color: _musicInk, fontWeight: FontWeight.w800, fontSize: 14))),
-          if (provider.error != null) const Text('Temporarily unavailable', style: TextStyle(color: _musicMuted, fontSize: 10)),
+  
         ]),
 
+        SizedBox(
+          height: 174,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: playableTracks.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final track = playableTracks[index];
+              return SizedBox(
+                width: 132,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => onPlay(track),
+                  child: Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(.07),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox.expand(child: track.artworkUrl != null
+                          ? Image.network(track.artworkUrl!, fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => _trackArtworkFallback())
+                          : _trackArtworkFallback()),
+                      )),
+                      const SizedBox(height: 7),
+                      Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: _musicInk, fontSize: 11, fontWeight: FontWeight.w700)),
+                      Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: _musicMuted, fontSize: 9)),
+                      const SizedBox(height: 3),
+                      const Row(children: [Icon(Icons.play_circle_fill_rounded, size: 15, color: Color(0xFF49B4FF)),
+                        SizedBox(width: 4), Text('Play', style: TextStyle(color: _musicMuted, fontSize: 9))]),
+                    ]),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/* LEGACY_PROVIDER_TRACK_LIST_REMOVED
         ...provider.tracks.map((track) => Container(
           margin: const EdgeInsets.only(top: 7),
           decoration: BoxDecoration(
@@ -571,7 +622,4 @@ class _ProviderSection extends StatelessWidget {
                 : const Icon(Icons.info_outline_rounded, color: _musicMuted),
           ),
         )),
-      ]),
-    );
-  }
-}
+*/

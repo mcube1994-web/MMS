@@ -52,7 +52,11 @@ jobs:
       - name: Static analysis
         run: flutter analyze --no-pub
 
-      - name: Automated tests
+      - name: Android audio signal unit tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Flutter automated tests
         run: flutter test --reporter expanded
 
       - name: Build debug APK

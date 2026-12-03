@@ -4153,3 +4153,29 @@ The GIF manifest is still empty, so the current global background is the animate
 
 ### Status
 **NAME / EXISTING SCREEN PHRASE UPDATED IN SOURCE; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** Background wake-word service and lock-screen voice control remain NOT IMPLEMENTED. No app code, tests, build or CI was run.
+
+
+## Section 136 — Juno always-available wake phrase and artist-based online playback (2026-12-03)
+
+### Latest explicit user correction (supersedes the tap-to-talk-only preference in Section 135)
+The user now explicitly wants a hands-free assistant that can respond while the MMS Activity is not open and the phone display is locked/off:
+1. User says **“Hey Juno”**; Juno replies **“Yes bro.”**
+2. User says **“Play the song”**; Juno starts an unambiguous current/last queue or the best available playable song according to the user's saved/default music preference. If no sensible selection exists, ask a short clarification rather than play a random result.
+3. User says **“Play Akon”**; MMS searches permitted online catalogues for Akon and plays only a verified, full-length playable result inside the MMS Media3 player.
+4. User says **“Play Michael Jackson”**; same artist-search and playback flow. Local files are not required if a permitted online playable result is available.
+5. If the device has no internet, online search/streaming cannot work. Juno may play matching tracks from the local/offline library or explain that the network is unavailable. Never imply online discovery works offline.
+
+### Lifecycle and Android limits
+- Implement a user-opt-in, on-device wake-word detector for “Hey Juno”; ambient audio should not be continuously uploaded to a cloud speech service.
+- Use a compliant Android microphone foreground service with a persistent, clear listening notification/indicator, runtime microphone permission, explicit enable/disable, battery-aware behavior and safe service lifecycle. The service must be started while the app is in a permitted foreground state, then remain active under OS rules while the display is locked.
+- “App closed” means the Flutter Activity is not visible / user navigated away. It does **not** mean Android force-stop, user force-stop from Settings, device powered off, microphone permission revoked, or the OS killing/restricting the service. Those states cannot be promised to wake Juno; explain and provide recovery when the user reopens MMS.
+- Android versions/OEMs may restrict microphone foreground services, background starts, battery optimization and lock-screen interaction. Test on the actual target handset; do not claim universal always-on reliability.
+- Voice commands must route through the existing Media3 MediaSession/queue, not create a second player. Start playback only from a clear selection; artist queries should search first and queue playable results in provider order. Do not queue metadata-only, short, unauthorized, DRM-protected or inaccessible results. Respect source licensing, territory, attribution and network requirements.
+- Keep conversational/advanced AI deferred. First implement deterministic wake-word + speech command + artist search + playback.
+
+### Relationship to Section 135
+- Section 135's tap-to-talk-only plan is superseded by this latest user correction. The user now wants hands-free “Hey Juno” activation while MMS is backgrounded and the display is locked/off.
+- The rename commit `c4b1a88706ceb6d9ad205a7cc7c5bb4da9833b99` only changes the existing voice screen phrase; it is not an always-on wake implementation.
+
+### Status
+**SPECIFIED; NOT IMPLEMENTED / NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** Existing source uses tap-activated Android speech recognition and has no on-device always-on wake engine or microphone foreground service. No code execution, tests, build or CI performed.

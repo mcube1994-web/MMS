@@ -1,0 +1,76 @@
+name: MMS Android APK
+
+on:
+  push:
+    branches:
+      - migration/mms-native-app-port
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mms-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Analyze, test and build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Restore missing Gradle wrapper JAR safely
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -s android/gradle/wrapper/gradle-wrapper.jar ]; then
+            mkdir -p /tmp/mms-wrapper-bootstrap
+            flutter create --platforms=android --org com.mms --project-name mms /tmp/mms-wrapper-bootstrap
+            mkdir -p android/gradle/wrapper
+            cp /tmp/mms-wrapper-bootstrap/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/
+          fi
+          chmod +x android/gradlew
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze --no-pub
+
+      - name: Automated tests
+        run: flutter test --reporter expanded
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-debug.apk
+          test -s "$APK"
+          sha256sum "$APK"
+          ls -lh "$APK"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MMS-debug-APK
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

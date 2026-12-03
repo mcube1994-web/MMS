@@ -3270,3 +3270,23 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only implementation across all seven workstreams and keep the always-on wake-word blocker explicit.
+
+
+---
+
+## Section 95 — Distinguish Hey Joy Stop from Pause (2026-12-03)
+
+### Source review and change
+- Re-inspected the foreground voice command dispatcher in `lib/screens/voice_assistant_screen.dart`.
+- Found that “stop music” was grouped with pause phrases and called `MmsPlaybackBridge.pause()`, leaving the queue intact. The existing command contract distinguishes Pause from Stop.
+- Added a separate allowlisted Stop branch for “stop”, “stop music”, “বন্ধ করো” and “সম্পূর্ণ বন্ধ”; it calls `MmsPlaybackBridge.stop()` and reports that playback stopped and the current queue was cleared.
+- Kept “pause”, “pause music”, “থামাও” and the short Bengali “বন্ধ কর” mapped to pause. Updated the on-screen command guide.
+- Source commit: `5d47a119d5752146b716f308c977b4509db896e8`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** foreground voice commands now distinguish pause-only from stop-and-clear-queue actions.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build or CI was run.
+- This remains foreground push-to-talk command handling; always-on offline wake-word and locked-screen operation are still blocked/unimplemented.
+
+### Next action
+- Continue source-only work across all seven workstreams; retain exact allowlists and distinguish destructive playback actions from pause/resume.

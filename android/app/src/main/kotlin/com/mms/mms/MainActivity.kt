@@ -25,6 +25,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
+import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
@@ -388,6 +389,78 @@ class MainActivity : FlutterActivity() {
                             executePlaybackCommand(controller, call, result)
                         }
                     }
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/assistive_touch")
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "hasOverlayPermission" -> {
+                            result.success(Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this))
+                        }
+                        "requestOverlayPermission" -> {
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)) {
+                                result.success(true)
+                            } else {
+                                val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:$packageName"))
+                                startActivity(intent)
+                                result.success(false)
+                            }
+                        }
+                        "startOverlay" -> {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                                result.error("OVERLAY_PERMISSION_REQUIRED", "Allow display over other apps first", null)
+                            } else {
+                                startService(Intent(this, MmsAssistiveTouchService::class.java)
+                                    .setAction(MmsAssistiveTouchService.ACTION_START))
+                                result.success(true)
+                            }
+                        }
+                        "stopOverlay" -> {
+                            startService(Intent(this, MmsAssistiveTouchService::class.java)
+                                .setAction(MmsAssistiveTouchService.ACTION_STOP))
+                            result.success(true)
+                        }
+                        "getLaunchableApps" -> {
+                            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                            val apps = packageManager.queryIntentActivities(launcherIntent, 0)
+                                .mapNotNull { info ->
+                                    val appPackage = info.activityInfo?.packageName ?: return@mapNotNull null
+                                    if (appPackage == packageName) return@mapNotNull null
+                                    mapOf(
+                                        "packageName" to appPackage,
+                                        "label" to info.loadLabel(packageManager).toString()
+                                    )
+                                }
+                                .distinctBy { it["packageName"] }
+                                .sortedBy { it["label"]?.lowercase() }
+                            result.success(apps)
+                        }
+                        "getSelectedApps" -> {
+                            val selected = getSharedPreferences("mms_assistive_touch", MODE_PRIVATE)
+                                .getStringSet("selected_packages", emptySet()).orEmpty().toList()
+                            result.success(selected)
+                        }
+                        "setSelectedApps" -> {
+                            val requested = call.argument<List<String>>("packages")?.toSet().orEmpty()
+                            if (requested.size > 30) {
+                                result.error("TOO_MANY_APPS", "Select up to 30 app shortcuts", null)
+                            } else {
+                                val launchable = packageManager.queryIntentActivities(
+                                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+                                ).mapNotNull { it.activityInfo?.packageName }.toSet()
+                                val safeSelection = requested.filter { it in launchable && it != packageName }.toSet()
+                                getSharedPreferences("mms_assistive_touch", MODE_PRIVATE).edit()
+                                    .putStringSet("selected_packages", safeSelection).apply()
+                                result.success(safeSelection.toList())
+                            }
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (error: Exception) {
+                    result.error("ASSISTIVE_TOUCH", error.message ?: "Assistive Touch action failed", null)
                 }
             }
     }

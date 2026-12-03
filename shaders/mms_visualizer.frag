@@ -10,6 +10,7 @@ uniform vec2 uTouch;
 uniform float uTouchStrength;
 uniform float uZoom;
 uniform float uRotation;
+uniform float uGalaxyBlend;
 out vec4 fragColor;
 #define PI 3.14159265359
 
@@ -59,6 +60,11 @@ void main(){
    c+=vec3(1.0,.48,.2)*core*(.45+b*.8);
    c+=vec3(.25,.62,1.0)*(stars+fineStars*.65)*(.55+h);
    c+=vec3(.8,.55,1.0)*exp(-abs(r-.31-sin(a*5.0+t*.12)*.018)*55.0)*.12;
+   float twinSpiral=a*3.0+log(r+.045)*4.4+t*.17;
+   float twinArms=pow(max(0.0,.5+.5*sin(twinSpiral+fbm(p*4.0-t*.025)*2.2)),7.0);
+   float twinCore=exp(-length(p-vec2(.34,-.16))*13.0);
+   c+=mix(vec3(.02,.34,.5),vec3(.48,.16,.82),nebula)*twinArms*uGalaxyBlend*.62;
+   c+=vec3(.4,.72,1.0)*twinCore*uGalaxyBlend*.38;
 
    // A moving miniature planetary system becomes visible as the viewer dives
    // through successive galaxy layers. The surface uses a lit sphere mask,
@@ -356,7 +362,67 @@ void main(){
    float rain=pow(max(0.0,sin(p.x*95.0+p.y*31.0-t*8.0)),28.0);
    c+=vec3(.22,.52,.9)*rain*.18;
    c+=vec3(.95,.18,.48)*fbm(p*15.0+vec2(t*.08))*road*.24;
- }else{ // Fractal Bloom
+ }else if(uWorld<29.5){ // Fractal Bloom
+   float petals=abs(sin(a*9.+sin(a*3.+t*.12))*cos(r*25.-t*.3));
+   float fractal=pow(max(0.,1.-abs(petals-.45)*5.),7.);
+   float core=exp(-r*8.);
+   c=mix(vec3(.008,.01,.035),vec3(.38,.12,.72),fractal*(.5+m));
+   c+=vec3(.2,.8,1.)*core*(.4+h);
+   float bloomRing=pow(max(0.0,cos(a*18.0+sin(a*5.0+t*.1)*.4)),16.0)*exp(-r*1.4);
+   c+=vec3(.92,.34,.78)*bloomRing*(.25+m*.45);
+   c+=vec3(.18,.75,1.0)*fbm(p*12.0+vec2(t*.025))*fractal*.3;
+ }else if(uWorld<30.5){ // MMS Aurora Reactor — braided magnetic plasma curtains
+   float field=fbm(vec2(p.x*3.0+t*.08,p.y*5.0-t*.12));
+   float curtain=sin(p.x*5.0+field*5.0+t*.22+sin(p.x*2.0-t*.12));
+   float sheet=exp(-abs(p.y-curtain*.19)*7.0)*(0.45+0.55*sin(p.x*2.0-t*.18));
+   float filament=pow(max(0.0,sin(p.x*31.0+field*9.0-t*1.8)),16.0);
+   c=vec3(.003,.008,.03)+vec3(.02,.35,.5)*sheet*(.55+b);
+   c+=vec3(.16,.95,.66)*sheet*sheet*(.3+m);
+   c+=vec3(.52,.24,1.0)*exp(-abs(p.y+.18+curtain*.12)*13.0)*(.25+h);
+   c+=vec3(.48,.9,1.0)*filament*(.2+h*.65);
+ }else if(uWorld<31.5){ // MMS Aurora Reactor — polar magnetic crown
+   float magnetic=pow(max(0.0,cos(a*8.0+t*.18+fbm(p*5.0)*2.0)),12.0);
+   float arc=exp(-abs(r-(.2+.06*sin(a*4.0-t*.15)))*36.0);
+   float rays=pow(max(0.0,cos(a*24.0-t*.3)),18.0)*exp(-r*1.1);
+   c=vec3(.004,.009,.035)+vec3(.04,.72,.5)*magnetic*exp(-r*1.3);
+   c+=vec3(.18,.95,.78)*arc*(.35+b);
+   c+=vec3(.55,.28,1.0)*rays*(.18+h*.5);
+ }else if(uWorld<32.5){ // MMS Quantum Garden — living probability petals
+   float waveA=sin(a*7.0+t*.16+r*9.0), waveB=cos(a*11.0-t*.11-r*13.0);
+   float probability=pow(max(0.0,1.0-abs(waveA*waveB)),5.0)*exp(-r*.8);
+   float orbit=exp(-abs(r-(.12+.09*sin(a*5.0+t*.1)))*42.0);
+   float pollen=pow(max(0.0,sin(a*19.0+r*45.0-t*.7)),18.0);
+   c=vec3(.012,.006,.04)+vec3(.22,.18,.75)*probability;
+   c+=vec3(.2,.9,.75)*orbit*(.3+b);
+   c+=vec3(.95,.42,.78)*pollen*(.2+h*.6);
+   c+=vec3(.25,.55,1.0)*fbm(p*13.0+vec2(t*.04,-t*.03))*.22;
+ }else if(uWorld<33.5){ // MMS Quantum Garden — entangled lotus lattice
+   float petals=pow(max(0.0,cos(a*12.0+sin(r*8.0+t*.12)*1.4)),16.0);
+   float lattice=pow(max(0.0,cos(r*34.0-t*.35+a*3.0)),12.0);
+   float nodes=pow(max(0.0,sin(a*24.0+r*22.0-t*.5)),22.0)*exp(-r*1.5);
+   c=vec3(.014,.008,.045)+vec3(.5,.16,.78)*petals*exp(-r*.8);
+   c+=vec3(.18,.8,1.0)*lattice*(.18+m*.55);
+   c+=vec3(1.0,.55,.82)*nodes*(.25+h*.65);
+ }else if(uWorld<34.5){ // MMS Tidal Nebula — interstellar fluid dynamics
+   float current=fbm(vec2(p.x*4.0+sin(p.y*3.0+t*.12),p.y*5.0-t*.18));
+   float tide=sin(p.x*7.0+p.y*3.0+current*5.0-t*.28);
+   float foam=pow(max(0.0,1.0-abs(tide)),9.0);
+   float plume=pow(max(0.0,current-.48),2.0);
+   c=mix(vec3(.002,.012,.05),vec3(.02,.24,.42),smoothstep(.18,.82,current));
+   c+=vec3(.08,.72,.9)*foam*(.3+b);
+   c+=vec3(.46,.18,.78)*plume*(.3+m);
+   c+=vec3(.28,.62,1.0)*fbm(p*16.0+vec2(-t*.05,t*.04))*.2;
+ }else{ // MMS Tidal Nebula — abyssal vortex
+   float vortex=a*6.0+log(r+.035)*8.0-t*.48;
+   float stream=pow(max(0.0,.5+.5*sin(vortex+fbm(p*6.0)*3.0)),7.0);
+   float core=exp(-r*7.0);
+   float eddy=exp(-abs(r-(.16+.04*sin(a*5.0+t*.2)))*45.0);
+   c=vec3(.002,.006,.035)+mix(vec3(.02,.3,.52),vec3(.42,.12,.72),fbm(p*3.0))*stream;
+   c+=vec3(.12,.8,1.0)*eddy*(.25+b);
+   c+=vec3(.62,.28,1.0)*core*(.2+h*.5);
+   c+=vec3(.35,.78,1.0)*starLayer(uv+vec2(t*.0005,0.0),390.0)*(.25+h*.5);
+ }
+ // Finger-following liquid ripple
    float petals=abs(sin(a*9.+sin(a*3.+t*.12))*cos(r*25.-t*.3));
    float fractal=pow(max(0.,1.-abs(petals-.45)*5.),7.);
    float core=exp(-r*8.);

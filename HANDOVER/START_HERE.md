@@ -275,3 +275,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - User requests a 20-minute completion target. This is an aspiration, not a promise; do not claim completion without actual source evidence and disclose any remaining dependencies honestly.
 - “Code run korba na” remains active: source edits/docs only; no app execution, scripts, formatter, analyzer, tests, builds, APK or CI until explicit authorization.
 - Full exact user wording and scope decision are recorded in Section 86 of the canonical master.
+
+
+## Latest coding progress (2026-12-03)
+- User confirms all seven workstreams include eBooks and requests urgent coding-only completion; 20 minutes is a requested target, not a verified guarantee.
+- eBook reader timer handoff corrected in commit `3eee23e92ade06a813f2d0db3d6dfb5c499bd5a0`: both native restore and timer install now respect the 15-minute minimum already enforced by the bridge and Android service. Full details in master Section 87.
+- This is a single source-level integration fix, not completion of eBook or all seven workstreams. No execution, formatting, analysis, tests, build, APK or CI run performed; “code run korba na” remains active.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 import '../audio/mms_video_library_bridge.dart';
@@ -126,6 +127,18 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
   late final VideoPlayerController _controller;
   String? _error;
   double _playbackSpeed = 1.0;
+  bool _immersive = false;
+
+  Future<void> _toggleImmersive() async {
+    final next = !_immersive;
+    setState(() => _immersive = next);
+    await SystemChrome.setEnabledSystemUIMode(
+      next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+    );
+    await SystemChrome.setPreferredOrientations(next
+      ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+      : const [DeviceOrientation.portraitUp]);
+  }
 
   @override
   void initState() {
@@ -149,17 +162,22 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
   void dispose() {
     _controller.removeListener(_syncPlayerState);
     _controller.dispose();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.black,
-    appBar: AppBar(
+    appBar: _immersive ? null : AppBar(
       backgroundColor: Colors.black,
       foregroundColor: Colors.white,
       title: Text(widget.video.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       actions: [
+        IconButton(tooltip: _immersive ? 'Exit fullscreen' : 'Fullscreen',
+          onPressed: _toggleImmersive,
+          icon: Icon(_immersive ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded)),
         PopupMenuButton<double>(
           tooltip: 'Playback speed',
           initialValue: _playbackSpeed,
@@ -205,6 +223,10 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
                   backgroundColor: Colors.white12,
                 )),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                IconButton(tooltip: _immersive ? 'Exit fullscreen' : 'Fullscreen',
+                  onPressed: _toggleImmersive,
+                  icon: Icon(_immersive ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+                    color: Colors.white70)),
                 IconButton(
                   onPressed: () {
                     final target = _controller.value.position - const Duration(seconds: 10);

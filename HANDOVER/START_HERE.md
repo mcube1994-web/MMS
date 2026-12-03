@@ -281,3 +281,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - User confirms all seven workstreams include eBooks and requests urgent coding-only completion; 20 minutes is a requested target, not a verified guarantee.
 - eBook reader timer handoff corrected in commit `3eee23e92ade06a813f2d0db3d6dfb5c499bd5a0`: both native restore and timer install now respect the 15-minute minimum already enforced by the bridge and Android service. Full details in master Section 87.
 - This is a single source-level integration fix, not completion of eBook or all seven workstreams. No execution, formatting, analysis, tests, build, APK or CI run performed; “code run korba na” remains active.
+
+
+## Latest coding progress — eBook timer and narration locale (2026-12-03)
+- User said: “Next don't stop until coading complete for exactly 20 minutes”. Continue coding across all seven workstreams, including eBooks; 20 minutes is the requested work window, not a guarantee that the full scope is complete.
+- In `lib/screens/mms_ebook_reader_screen.dart`, removed obsolete 5- and 10-minute timer choices so the reader offers 15, 20, 30, 45, 60, 90 and 120 minutes, consistent with the bridge/native contract.
+- The narration locale dropdown now offers only locales matching the selected book's source language; it no longer implies automatic translation between Bengali, Hindi and English.
+- Source commit: `52f55c8deb98ef1c5a76745d03e34bf5f11eb3a4`. Full detail: master Section 88.
+- Source-only; no app code, scripts, formatter, analyzer, tests, build, APK or CI run. No build/device verification claimed. The “code run korba na” restriction remains active.

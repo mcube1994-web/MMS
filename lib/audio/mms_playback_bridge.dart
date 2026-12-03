@@ -127,11 +127,20 @@ class MmsPlaybackBridge {
         if (artworkUri != null && artworkUri.isNotEmpty) 'artworkUri': artworkUri,
       });
 
-  Future<void> setQueue(List<MmsTrack> tracks, {int startIndex = 0}) =>
-      _channel.invokeMethod<void>('queue', <String, Object>{
-        'tracks': tracks.map((track) => track.toMap()).toList(),
-        'startIndex': startIndex,
-      });
+  Future<void> setQueue(
+    List<MmsTrack> tracks, {
+    int startIndex = 0,
+    Duration startPosition = Duration.zero,
+  }) {
+    if (startPosition.isNegative) {
+      throw ArgumentError.value(startPosition, 'startPosition', 'Queue start position cannot be negative.');
+    }
+    return _channel.invokeMethod<void>('queue', <String, Object>{
+      'tracks': tracks.map((track) => track.toMap()).toList(),
+      'startIndex': startIndex,
+      'startPositionMs': startPosition.inMilliseconds,
+    });
+  }
 
   Future<void> pause() => _channel.invokeMethod<void>('pause');
   Future<void> resume() => _channel.invokeMethod<void>('resume');

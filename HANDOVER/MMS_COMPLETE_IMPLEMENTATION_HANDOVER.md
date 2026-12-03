@@ -3765,3 +3765,12 @@ This is an additive source-code update to Section 114. All other MMS requirement
 - The current library remains limited to the configured Gutenberg/Wikisource catalogues and available full-text editions. This update does not establish a comprehensive Bengali/Hindi/English scripture catalogue or verified full editions of every requested epic/Purana/Vedic work.
 - Narration still requires a Fish Audio API key and explicit consent for uncached text. Provider language quality, quota and availability remain unverified on device.
 - Lock-screen/background coexistence of narration plus ambience is not established by these edits and remains a device-verification item.
+
+
+## Section 116 — Expanded eBook discovery and manual-only build workflow (2026-12-03)
+
+- Expanded the in-app language-aware category filters to include Detective, Literature, Epics, Puranas, Vedic Texts and Religious Texts in addition to Mystery, Adventure, Classics, Mythology and Poetry. Search terms are localized for Bengali, Hindi and English catalogue endpoints. Catalogue coverage still depends on actual records and readable editions returned by Gutenberg/Wikisource; these filters do not imply that every requested scripture is available.
+- Set the first-run Night Radio ambience default to the balanced Normal wave profile.
+- Changed `.github/workflows/mms-android.yml` from push-triggered builds to `workflow_dispatch` only, so subsequent source commits do not automatically start a build while the user retains final build and phone testing. Do not manually dispatch this workflow unless the user explicitly authorizes it.
+- Important execution disclosure: the workflow was configured to run on every push when the source commits in Section 115 were made. Those pushes may therefore have triggered automatic GitHub Actions runs before this manual-only safeguard was committed. No build/test was manually started from this conversation, and no run result is being claimed. Do not start, retry, cancel or inspect a build as a substitute for the user's own final testing unless explicitly asked.
+- The current source state remains NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.

@@ -126,6 +126,7 @@ class MmsPlaybackService : MediaSessionService() {
         attachPlayerListeners(secondary)
         mediaSession = MediaSession.Builder(this, primary).build()
         restorePlaybackCheckpoint(primary)
+        restoreSleepTimerInternal()
         checkpointStarted = true
         handler.postDelayed(checkpointTask, 5_000L)
     }
@@ -499,12 +500,7 @@ class MmsPlaybackService : MediaSessionService() {
         }
     }
 
-    private fun scheduleSleepTimerInternal(minutes: Int): Long? {
-        val active = activePlayer
-        if (minutes !in 15..120 || active == null || active.mediaItemCount == 0 ||
-            active.playbackState == Player.STATE_IDLE || active.playbackState == Player.STATE_ENDED) return null
-        cancelSleepTimerInternal()
-        val durationMs = minutes * 60_000L
+    private fun installSleepTimerTask(durationMs: Long) {
         sleepTimerDeadlineMs = SystemClock.elapsedRealtime() + durationMs
         val task = Runnable {
             cancelCrossfadeInternal()
@@ -512,9 +508,41 @@ class MmsPlaybackService : MediaSessionService() {
             standbyPlayer?.pause()
             sleepTimerTask = null
             sleepTimerDeadlineMs = 0L
+            checkpointPreferences.edit().remove("sleep_timer_deadline_epoch_ms").apply()
         }
         sleepTimerTask = task
         handler.postDelayed(task, durationMs)
+    }
+
+    private fun restoreSleepTimerInternal() {
+        val deadlineEpochMs = checkpointPreferences.getLong("sleep_timer_deadline_epoch_ms", 0L)
+        if (deadlineEpochMs <= 0L) return
+        val remainingMs = deadlineEpochMs - System.currentTimeMillis()
+        val active = activePlayer
+        if (active == null || active.mediaItemCount == 0) {
+            checkpointPreferences.edit().remove("sleep_timer_deadline_epoch_ms").apply()
+            return
+        }
+        if (remainingMs <= 0L) {
+            cancelCrossfadeInternal()
+            active.pause()
+            standbyPlayer?.pause()
+            checkpointPreferences.edit().remove("sleep_timer_deadline_epoch_ms").apply()
+            return
+        }
+        installSleepTimerTask(remainingMs)
+    }
+
+    private fun scheduleSleepTimerInternal(minutes: Int): Long? {
+        val active = activePlayer
+        if (minutes !in 15..120 || active == null || active.mediaItemCount == 0 ||
+            active.playbackState == Player.STATE_IDLE || active.playbackState == Player.STATE_ENDED) return null
+        cancelSleepTimerInternal()
+        val durationMs = minutes * 60_000L
+        checkpointPreferences.edit()
+            .putLong("sleep_timer_deadline_epoch_ms", System.currentTimeMillis() + durationMs)
+            .apply()
+        installSleepTimerTask(durationMs)
         return durationMs
     }
 
@@ -522,6 +550,7 @@ class MmsPlaybackService : MediaSessionService() {
         sleepTimerTask?.let { handler.removeCallbacks(it) }
         sleepTimerTask = null
         sleepTimerDeadlineMs = 0L
+        checkpointPreferences.edit().remove("sleep_timer_deadline_epoch_ms").apply()
     }
 
     private fun sleepTimerRemainingMsInternal(): Long =
@@ -541,7 +570,11 @@ class MmsPlaybackService : MediaSessionService() {
         standbyPlayer = null
         runCatching { active?.release() }
         if (standby !== active) runCatching { standby?.release() }
-        cancelSleepTimerInternal()
+        // Keep the wall-clock deadline in private storage so a recreated
+        // MediaSessionService can restore the remaining listening timer.
+        sleepTimerTask?.let { handler.removeCallbacks(it) }
+        sleepTimerTask = null
+        sleepTimerDeadlineMs = 0L
         currentAudioSessionId = 0
         notificationProvider = null
         serviceInstance = null

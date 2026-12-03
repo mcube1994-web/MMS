@@ -477,7 +477,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           Row(children: [
             Expanded(child: FilledButton.icon(onPressed: _generating ? null : (_speaking ? _pause : _speak),
               icon: Icon(_generating ? Icons.hourglass_top : (_speaking ? Icons.pause : Icons.play_arrow)),
-              label: Text(_generating ? 'Creating voice…' : (_speaking ? 'Pause story' : 'Read aloud'))),
+              label: Text(_generating ? 'Creating voice…' : (_speaking ? 'Pause story' : 'Read aloud')))),
             const SizedBox(width: 8),
             OutlinedButton.icon(onPressed: _chooseTimer, icon: const Icon(Icons.bedtime),
               label: Text(_sleepMinutes > 0 ? '$_sleepMinutes min' : 'Sleep timer')),

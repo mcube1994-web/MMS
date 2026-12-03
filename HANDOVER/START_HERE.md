@@ -243,3 +243,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Source commits: `1e78f31bca9d12deaeb1d6dd92d6b8426664747e`, `19e313d9ac9beb4bdebac006d897532b4f77463b`.
 - Source-only; no formatter/analyzer/tests/build/CI/device verification. Exact position persistence across process destruction and end-to-end lock-screen behavior remain to verify.
 - Full record: master Section 82. Implementation is still incomplete; final run/build remains gated until coding is complete.
+
+
+## Latest continuation — Night Radio timer startup race (2026-12-03)
+- User said: “Next”.
+- Fixed a native scheduling race in `android/app/src/main/kotlin/com/mms/mms/MmsPlaybackService.kt`: timer installation no longer fails just because Media3 is still preparing/buffering after the reader queues narration. It now requires a non-empty queue and rejects IDLE/ENDED states.
+- Source commit: `71668eef67b1836bf1b72e3fb5a6c8f82f0477ec`.
+- Source-only; no code execution, formatting, analysis, tests, build, CI or device verification. Deep-sleep/process-death behavior and exact position persistence remain open.
+- Full record: master Section 83. Final implementation and Debug APK remain pending.

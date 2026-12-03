@@ -353,5 +353,6 @@ class _DaypartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DaypartPainter old) => old.period != period;
+  bool shouldRepaint(covariant _DaypartPainter old) =>
+      old.period != period || old.phase != phase;
 }

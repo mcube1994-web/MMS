@@ -626,7 +626,7 @@ class MainActivity : FlutterActivity() {
         if (requestCode == 7403) {
             val callback = pendingVideoLibraryResult
             pendingVideoLibraryResult = null
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
                 callback?.let { completeVideoScan(it) }
             } else callback?.error("PERMISSION_DENIED", "Allow video access to scan videos stored on this device", null)
         }

@@ -3818,3 +3818,21 @@ This is an additive source-code update to Section 114. All other MMS requirement
 - App visibility is limited to launcher activities exposed by Android package-visibility rules. The selected-app list is capped at 30. MMS's own activity is excluded from the external-app shortcut list.
 - This implements the requested overlay interaction at source level; do not claim device-level persistence or final completion until verified.
 
+
+
+## Section 120 — Keep EQ and Sound Environment effects with background playback (2026-12-03)
+
+### Source change
+- Found that Android MainActivity.onDestroy() released the Equalizer, BassBoost, Virtualizer and LoudnessEnhancer objects even though MmsPlaybackService / MediaSession can continue audio playback independently.
+- Moved ownership of those Android audio-effect instances into MmsPlaybackService, alongside the ExoPlayer audio session. Flutter method channels still expose the same public method names, but now delegate initialize, profile, band, enable and release operations to the playback service.
+- The service releases the effects when the playback service itself is destroyed, rather than whenever the Flutter Activity is destroyed or recreated.
+- Kept the ten UI EQ controls mapped to the device actual hardware band-centre frequencies. Sound Environment still reports which Android effects have control; unavailable device effects are not represented as active.
+- Changed paths:
+  - android/app/src/main/kotlin/com/mms/mms/MainActivity.kt
+  - android/app/src/main/kotlin/com/mms/mms/MmsPlaybackService.kt
+- Commit: 93810baab33895a840e3c84dbacb34f2a69761f8.
+
+### Status / qualification
+- SOURCE IMPLEMENTED / COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.
+- This change addresses Activity-versus-Service ownership at source level. Persistence through actual Android process recreation, device DSP support, audible effect continuity, audio-session changes during crossfade and OEM-specific audio-effect control still require the user authorized final phone verification.
+- No Flutter/Dart analysis, formatter, tests, Kotlin compile, Gradle build, APK/AAB build or CI was run. The manual-only build workflow and user reserved verification policy remain in force.

@@ -83,7 +83,15 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
           _persistNarrationProgress(state);
         }
         if (_speaking != state.isPlaying) setState(() => _speaking = state.isPlaying);
-        if (!state.isPlaying && _ambience.playing) _ambience.pause();
+        // Keep the ambience synchronized with MediaSession controls too:
+        // notification/lock-screen resume must restore both voice and bed.
+        if (state.isPlaying && _ambienceOn) {
+          if (!_ambience.playing) {
+            unawaited(_ambience.setVolume(_volume).then((_) => _ambience.play()));
+          }
+        } else if (_ambience.playing) {
+          unawaited(_ambience.pause());
+        }
       });
       await _restoreSleepTimer();
       final savedVoice = await _fishAudio.savedReferenceId();

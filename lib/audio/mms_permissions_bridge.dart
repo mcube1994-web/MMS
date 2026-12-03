@@ -18,6 +18,7 @@ class MmsPermissionsBridge {
   }
 
   Future<MmsPermissionResult> requestMediaAccess() => _request('requestMedia');
+  Future<MmsPermissionResult> requestVideoAccess() => _request('requestVideo');
   Future<MmsPermissionResult> requestMicrophone() => _request('requestMicrophone');
   Future<MmsPermissionResult> requestNotifications() => _request('requestNotifications');
 }

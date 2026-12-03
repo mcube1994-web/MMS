@@ -7,6 +7,8 @@ void main() {
       expect(mmsVisualizerEngines, hasLength(15));
       expect(mmsVisualizerScenes, hasLength(30));
       expect(mmsVisualizerScenes.map((scene) => scene.index).toSet(), hasLength(30));
+      expect(mmsVisualizerScenes.map((scene) => scene.rendererIndex).toSet(), hasLength(30));
+      expect(mmsVisualizerScenes.map((scene) => scene.rendererIndex).toSet(), containsAll(List<int>.generate(30, (i) => i)));
       expect(mmsVisualizerScenes.map((scene) => scene.name).toSet(), hasLength(30));
     });
 

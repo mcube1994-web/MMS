@@ -192,18 +192,27 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
         return;
       }
     }
-    if (command.contains('open movie') || command.contains('movies') || command.contains('মুভি খোলো')) {
+    if (command.contains('open book') || command.contains('open ebook') ||
+        command.contains('book library') || command.contains('বই খোলো') ||
+        command.contains('বই খুলে দাও') || command.contains('ইবুক')) {
+      _open(const MmsEbookLibraryScreen());
+      _feedback('Opening your eBook library.');
+      return;
+    }
+    if (command.contains('open movie') || command.contains('movies') ||
+        command.contains('মুভি খোলো') || command.contains('সিনেমা খোলো')) {
       _open(const MovieBrowserScreen()); return;
     }
     if (command.contains('open local videos') ||
         command.contains('my videos') ||
-        command.contains('লোকাল ভিডিও')) {
+        command.contains('লোকাল ভিডিও') || command.contains('ভিডিও খোলো')) {
       _open(const MmsVideoLibraryScreen()); return;
     }
     if (command.contains('anime') || command.contains('অ্যানিমে')) { _open(const AnimeBrowserScreen()); return; }
     if (command.contains('visualizer') || command.contains('ভিজুয়ালাইজার')) { _open(const VisualizerPrototypeScreen()); return; }
-    if (command.contains('equalizer')) { _open(const MmsEqualizerScreen()); return; }
-    if (command.contains('sound environment') || command.contains('surround')) {
+    if (command.contains('equalizer') || command.contains('ইকুয়ালাইজার')) { _open(const MmsEqualizerScreen()); return; }
+    if (command.contains('sound environment') || command.contains('surround') ||
+        command.contains('সাউন্ড এনভায়রনমেন্ট')) {
       _open(const MmsSoundEnvironmentScreen()); return;
     }
     _feedback('I did not recognise that command. Try “play [song name]”, “pause”, “next song”, “open movies” or “open visualizer”.');

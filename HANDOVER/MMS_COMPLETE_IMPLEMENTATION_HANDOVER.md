@@ -749,72 +749,36 @@ Do not claim completion without repository and test evidence.
 **Status: NOT VERIFIED — screenshots show no dedicated listening-mode selector; current implementation and device capabilities must be inspected.**
 
 
-## 24. Thirty Vizz.fm gallery-reference visualizer recreations
+## 24. Fifteen visualizer engines × two presets = thirty experiences
 
-**Latest user correction (2026-12-03):** The user explicitly wants all thirty selected visual looks to come from the public-facing Vizz.fm gallery as the visual reference. It is not acceptable to take only three to five Vizz.fm looks and fill the remaining slots with unrelated generic MMS scenes. The thirty entries must each be recognizably based on a different gallery preview/look. Do not claim to copy Vizz.fm source code or proprietary assets.
+**Latest user clarification (2026-12-03):** The requested structure is exactly **15 engines × 2 presets = 30 visualizer experiences**:
+- **11 Vizz.fm reference engine families**: Mesh Grid, Equalizer Rings, Wavy Form, Textured Sphere, Dot Grid, Particle Dance, Audio Tunnel, Frequency Hallway, Polar Curves, Light Fall and Bug Eyed.
+- **4 original MMS engine families**: MMS Cosmic Field, MMS Oceanic Forms, MMS Organic Garden and MMS Prismatic Architecture.
+- Every engine has two materially distinct presets. The two presets must differ in composition, geometry/motion or material behavior—not merely palette/speed.
+- Do not copy Vizz.fm source, compiled bundles, proprietary shaders, exact artwork, hidden assets or branding. Recreate public-facing visual behavior with original MMS code and assets.
 
-### Accurate reference interpretation
-- Vizz.fm's public gallery currently describes **11 scene engines and 70+ presets**. Its gallery also displays more than thirty distinct preview looks/visual compositions. The MMS requirement is thirty distinct gallery-look recreations, not a false claim that Vizz.fm itself has thirty separate engine families.
-- Use the public gallery preview descriptions/images as visual references. The reference set includes icy/frosted terrain spirals, pink-blue plasma ribbons, dotted perspective corridors, white-gold starbursts, moss-green vortices, magenta butterfly-like arcs, electric-blue flame vortices, mirrored golden mountain ridges, blue-purple twin ripple landscapes, firefly hills, ruby particle spirals, gold-green wireframe canyons, orange linked particle swarms, marbled pink-cyan orbs, green-yellow kaleidoscope tunnels, silk-like light threads, molten ring blooms, green-cyan warp streaks, teal waveform-eye rings, pastel fluid folds, edge-on particle discs, stacked rocky wireframe ribbons, particle cathedrals, multicolor cyclones, rainbow bokeh bursts, jade bead basins, electric rosettes, mirrored spiral cyclones, spiky reflective orbs, green-violet horizon streaks, fractal blooms, frosted silver-blue ridges, cyan-gold dandelion particles and marbled teal moons.
-- Reference URLs: https://vizz.fm/visualizers/ and https://vizz.fm/app/
-- Vizz.fm's named engine families include Mesh Grid, Equalizer Rings, Wavy Form, Textured Sphere, Dot Grid, Particle Dance, Audio Tunnel, Frequency Hallway, Polar Curves, Light Fall and Bug Eyed. These are reference families, not a requirement to clone their exact code.
-- Recreate the visible looks with original MMS shaders/geometry/materials and original code. Do not scrape, download, copy or redistribute proprietary compiled bundles, shaders, source, exact artwork, brand marks or hidden assets. Do not use Vizz.fm branding in MMS UI or imply affiliation.
+### Catalogue contract
+- Exactly 15 engine families and 30 unique scene IDs.
+- Exactly two distinct presets per engine.
+- The 11 reference engine families must be represented; do not take only 3–5 and fill the rest with unrelated looks.
+- The four MMS engine families are original additions, clearly labelled as MMS.
+- Vizz.fm public reference: https://vizz.fm/visualizers/ and https://vizz.fm/app/. Its public gallery describes 11 engine families and 70+ presets; the MMS deliverable is 11 reference families + 4 original MMS families, each with two selected presets.
 
-### MMS's selected 30-look target set
-The final 30 entries must be selected from the gallery's distinct preview looks, with each item having its own composition and motion. Use these thirty target looks as the implementation checklist:
+### Audio-reactivity contract
+- Analyze MMS-controlled playback audio, not microphone input, where the playback pipeline permits. Do not claim audio reactivity when there is no actual signal.
+- Real bass, mid and treble feature values must drive separate parameters. For example, bass controls geometry depth/expansion, mids control phase/rotation/wave bending, and treble controls particles/high-frequency detail.
+- Keep analysis smoothed and normalized; silence and paused playback must settle to a non-playing state.
+- Keep the unified player running while switching engines/presets. The selected scene fills the player background behind the glass dock.
+- Expose truthful signal state for diagnosis (playing/paused plus bass, mid and treble readings), without requiring the user to infer that a decorative animation is reacting.
 
-1. Frosted Terrain Spiral — icy blue-white ridged terrain curling into a fingerprint-like spiral.
-2. Plasma Ribbon Twist — intertwined pink and electric-blue plasma ribbons.
-3. Dotted Perspective Corridor — cyan/blue dot-grid corridor receding into depth.
-4. White-Gold Supernova Burst — radial starburst with a bright spiked core.
-5. Moss Bead Vortex — moss-green dotted terrain spiralling inward.
-6. Butterfly Arc Wings — magenta dotted arcs forming mirrored wing-like sweeps.
-7. Electric Flame Vortex — liquid electric-blue flame filaments twisting around a vortex.
-8. Golden Mirrored Mountain — blazing yellow-gold mountain ridge reflected across a dark horizon.
-9. Twin Ripple Landscape — blue-purple mirrored terrain with two ripple vortices meeting at the horizon.
-10. Firefly Night Hills — rolling dark hills dotted with green firefly lights.
-11. Ruby Particle Spiral — red glowing orbs and trails winding toward a core.
-12. Gold-Green Wireframe Canyon — wireframe terrain canyon rotating like a giant fingerprint.
-13. Amber Connected Particle Swarm — orange/yellow particles joined by delicate web lines.
-14. Pink-Cyan Marbled Orb — glossy marbled orb against a deep indigo field.
-15. Green Lotus Kaleidoscope — green-yellow kaleidoscope tunnel opening like a flower.
-16. Multicolor Silk Threads — fine colored light strands sweeping diagonally.
-17. Molten Ember Rings — orange wireframe concentric bloom seen from above.
-18. Green-Cyan Warp Flight — luminous streaks bursting outward at speed.
-19. Teal Waveform Eye — layered teal waveform rings curling into an eye shape.
-20. Pastel Fluid Fold — pink, mint and cyan soft folded fluid landscape.
-21. Edge-On Particle Galaxy — thin teal-violet particle disc floating in darkness.
-22. Triple Rocky Wireframe Ribbons — three stacked grey terrain ribbons in dark space.
-23. Teal Particle Cathedral — symmetric cathedral arches converging on a luminous centre.
-24. Chromatic Cyclone Trails — multicolor light trails spiralling into the centre.
-25. Rainbow Bokeh Burst — white and rainbow bokeh sparks scattering outward.
-26. Jade Bead Basin — green glowing beads spiralling down into a basin.
-27. Electric Green Rosette — green-cyan wireframe rosette rippling against stars.
-28. Mirrored Twin Cyclones — two dark teal spiral cyclones mirrored above/below a horizon.
-29. Spiked Reflective Orb — yellow-green spiky orb above its reflection.
-30. Green-Violet Horizon Streaks — luminous streaks racing toward a distant horizon.
+### Audio test and verification requirements
+- Unit-test the 15-engine/30-preset registry for exact counts, unique IDs, two presets per engine, and 11+4 provenance split.
+- Test the audio feature analyzer with synthetic bass-heavy, mid-heavy, treble-heavy and silence inputs; each input must produce the expected relative band response, values must stay bounded, smoothing must be stable, and reset/silence must settle.
+- Run Flutter analyze and tests, Android shader compilation/build, and inspect the actual APK.
+- On a real Android handset, play bass-heavy, mid-heavy and treble-heavy music through MMS and verify all three signal readings change; pause/stop and verify the visuals settle. Check audio session attachment, permission behavior, frame pacing, memory and thermal load.
+- CI/synthetic signal tests are not a substitute for physical-device audio testing. Record exactly which tests ran and which remain unverified.
 
-The gallery contains additional preview images; use them for visual cross-checking and substitute only if a selected target cannot be implemented distinctly. Do not silently fill missing entries with unrelated old MMS themes.
-
-### Per-look implementation contract
-- Create a registry of exactly thirty selected gallery-look recreations. Each entry must include a stable ID, visible name, reference description, its own renderer/composition, independent bass/mid/treble mapping, performance tier and original MMS preset.
-- All thirty must be genuinely distinct in geometry, silhouette, spatial composition and motion. Merely changing palette, speed, zoom or rotation does not create a distinct look.
-- Use real-time analysis of MMS-controlled playback. Bass, mids and treble must affect different visual properties; silence/paused playback must not masquerade as active audio.
-- Maintain crisp device-appropriate native-resolution rendering, GPU acceleration, safe frame pacing and graceful lower-device quality adaptation. Never upscale a tiny thumbnail/preview as the full-screen renderer.
-- Allow scene changes without interrupting playback. The selected scene fills the unified Now Playing background behind the glass controls.
-- The gallery picker must show all thirty distinct entries and a meaningful visual preview for each. Do not display a preview that is just a duplicate placeholder.
-- Do not require microphone permission for ordinary MMS playback visualization. Use the app's own playback analysis path where available.
-- If analysis or rendering is unavailable, keep playback working and show a truthful fallback; never claim reactivity without live signal input.
-
-### Acceptance and evidence
-- Compare each MMS scene side-by-side with its corresponding Vizz.fm public gallery reference at normal phone viewing size.
-- Check all thirty individually for recognizable composition, distinct silhouette, motion and independent frequency response.
-- Verify the thirty registry IDs are unique and map one-to-one to thirty actual renderer implementations; no duplicate renderer disguised by a new title.
-- Verify real audio response with bass-heavy, mid-heavy, treble-heavy and silent/paused test material.
-- Verify native-resolution sharpness, frame pacing, memory, thermal behavior, lifecycle and playback continuity on target Android devices.
-- Do not mark any scene complete based only on a name in a list or a shader branch existing. Track each of the thirty as SPECIFIED, IMPLEMENTED, TESTED or DEVICE VERIFIED with evidence.
-
-**Status: USER'S EXACT 30-LOOK VIZZ.FM REFERENCE SCOPE CONFIRMED / source implementation and per-scene verification remain outstanding.**
+**Status: 15×2 structure now defined; registry and initial UI/audio-analyzer corrections are source-implemented. Shader-to-engine/preset fidelity, synthetic signal tests, build, and physical-device audio reaction tests remain to be completed.**
  
 ## 25. Corrected unified player layout — visualizer background + one floating glass control dock; Equalizer is inline
 

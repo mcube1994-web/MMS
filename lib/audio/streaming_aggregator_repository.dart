@@ -269,8 +269,8 @@ class StreamingAggregatorRepository {
   /// quotes before embedding the user's term in its Lucene expression.
   static String _archiveSearchExpression(String rawQuery) {
     final term = rawQuery.trim()
-        .replaceAll(RegExp(r'[+\\-!(){}\\[\\]^"~*?:\\\\/]'), ' ')
-        .replaceAll(RegExp(r'\\s+'), ' ');
+        .replaceAll(RegExp(r'[+\-!(){}\[\]^"~*?:\\/]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ');
     if (term.isEmpty) return 'mediatype:audio';
     final phrase = '"$term"';
     return 'mediatype:audio AND (title:($phrase) OR creator:($phrase))';

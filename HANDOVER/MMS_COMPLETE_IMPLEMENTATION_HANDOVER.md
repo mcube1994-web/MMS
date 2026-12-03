@@ -3609,3 +3609,13 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 ### Status / qualification
 - **SOURCE IMPLEMENTED / COMMITTED; NOT TESTED OR BUILT.** No speech-recognition session or device test was run.
 - This improves command routing only. It does not create an always-on or offline wake-word detector. Hey Joy still uses the device speech-recognition service while the user actively listens in the assistant screen.
+
+
+---
+
+## Section 108 — Align music duration policy documentation (2026-12-03)
+
+- Corrected a stale source comment in `lib/audio/streaming_aggregator_repository.dart`: the enforced minimum is **60 seconds**, not 120 seconds.
+- The actual millisecond threshold remains `>= 60000`; tracks shorter than one minute and tracks with unknown duration remain excluded.
+- Commit: `0e110d1fd81a28a707b4e9220b5a38bf5d1fc246`.
+- Documentation-only correction; no runtime behavior changed. No tests, formatter, analyzer, build or device verification was run.

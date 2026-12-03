@@ -70,7 +70,7 @@ class ProviderSearchResult {
 /// StreamingAggregatorRepository federates discovery across independent
 /// catalogs. Audius and Internet Archive items are playable only when the
 /// response provides a valid stream/file and the item's rights metadata permits it.
-/// Tracks shorter than two minutes, and tracks without a known duration, are excluded.
+/// Tracks shorter than 90 seconds, and tracks without a known duration, are excluded.
 class StreamingAggregatorRepository {
   StreamingAggregatorRepository({
     http.Client? client,
@@ -153,10 +153,11 @@ class StreamingAggregatorRepository {
     if (flacOnly) {
       return [await _searchArchive(term, safeLimit, flacOnly: true)];
     }
-    return await Future.wait([
+    final providers = await Future.wait([
       _searchAudius(term, safeLimit),
       _searchArchive(term, safeLimit),
     ]);
+    return _deduplicateResults(providers);
   }
 
   Future<ProviderSearchResult> _searchAudius(String query, int limit) async {
@@ -300,8 +301,35 @@ class StreamingAggregatorRepository {
     return null;
   }
 
+
+  static List<ProviderSearchResult> _deduplicateResults(List<ProviderSearchResult> providers) {
+    final seen = <String, List<AggregatedTrack>>{};
+    return providers.map((provider) {
+      final unique = <AggregatedTrack>[];
+      for (final track in provider.tracks) {
+        final title = _identityText(track.title);
+        final artist = _identityText(track.artist);
+        if (title.isEmpty || artist.isEmpty) continue;
+        final key = '$artist|$title';
+        final prior = seen.putIfAbsent(key, () => <AggregatedTrack>[]);
+        final duration = track.duration?.inMilliseconds;
+        final duplicate = prior.any((item) {
+          final other = item.duration?.inMilliseconds;
+          return duration != null && other != null && (duration - other).abs() <= 8000;
+        });
+        if (!duplicate) { prior.add(track); unique.add(track); }
+      }
+      return ProviderSearchResult(provider: provider.provider, tracks: unique,
+          error: provider.error, sectionTitle: provider.sectionTitle);
+    }).toList();
+  }
+
+  static String _identityText(String value) => value.toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim()
+      .replaceAll(RegExp(r'\s+'), ' ');
+
   static bool _meetsMinimumDuration(Duration? duration) =>
-      duration != null && duration.inMilliseconds >= 120000;
+      duration != null && duration.inMilliseconds >= 90000;
 
   static Duration? _duration(dynamic value) {
     final seconds = num.tryParse(value?.toString() ?? '');

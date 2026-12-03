@@ -150,6 +150,56 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
 
   void _toggleEnhance() => setState(() => _enhance = !_enhance);
 
+  Future<void> _showPictureControls() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF101722),
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, updateSheet) => Padding(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 30),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('PICTURE ENHANCEMENT',
+              style: TextStyle(color: Color(0xFF9FEAFF), letterSpacing: 1.5, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 14),
+            for (final item in <(String, double, double, double)>[
+              ('Brightness', _brightness, -0.15, 0.35),
+              ('Contrast', _contrast, 0.75, 1.5),
+              ('Saturation', _saturation, 0.0, 1.6),
+            ])
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text(item.$1, style: const TextStyle(color: Colors.white))),
+                  Text(item.$2.toStringAsFixed(2), style: const TextStyle(color: Colors.white70)),
+                ]),
+                Slider(
+                  value: item.$2.clamp(item.$3, item.$4),
+                  min: item.$3, max: item.$4,
+                  activeColor: const Color(0xFF9FEAFF),
+                  onChanged: (value) {
+                    setState(() {
+                      if (item.$1 == 'Brightness') _brightness = value;
+                      if (item.$1 == 'Contrast') _contrast = value;
+                      if (item.$1 == 'Saturation') _saturation = value;
+                      _enhance = true;
+                    });
+                    updateSheet(() {});
+                  },
+                ),
+              ]),
+            Align(alignment: Alignment.centerRight, child: TextButton(
+              onPressed: () {
+                setState(() { _brightness = 0; _contrast = 1; _saturation = 1; _enhance = false; });
+                updateSheet(() {});
+              },
+              child: const Text('RESET TO ORIGINAL'),
+            )),
+          ]),
+        ),
+      ),
+    );
+  }
+
   String _clock(Duration d) {
     final h=d.inHours;
     final m=d.inMinutes.remainder(60).toString().padLeft(2,'0');
@@ -263,6 +313,10 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
                           child:Padding(padding:const EdgeInsets.all(12),
                             child:Text(_speed.toString()+'×',style:const TextStyle(color:Colors.white))),
                         ),
+                        IconButton(
+                          tooltip:'Picture controls',
+                          onPressed:_showPictureControls,
+                          icon:const Icon(Icons.tune_rounded,color:Colors.white)),
                         IconButton(
                           tooltip:_enhance?'Turn enhancement off':'Enhance picture',
                           onPressed:_toggleEnhance,

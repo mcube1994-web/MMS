@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 import '../audio/streaming_aggregator_repository.dart';
 import '../audio/mms_playback_bridge.dart';
 import '../audio/mms_downloads_bridge.dart';
@@ -9,97 +8,6 @@ import 'now_playing_screen.dart';
 
 const _musicInk = Color(0xFFF9F8FF);
 const _musicMuted = Color(0xFFDCE0FF);
-
-class _MusicDestination {
-  const _MusicDestination({required this.title, required this.subtitle, required this.url, required this.icon, required this.tag});
-  final String title, subtitle, url, tag;
-  final IconData icon;
-}
-const _musicDestinations = <_MusicDestination>[
-  _MusicDestination(title: 'TuneFree', subtitle: 'Music discovery, albums, artists and playlists', url: 'https://tunefree.in/', icon: Icons.library_music_rounded, tag: 'MUSIC'),
-  _MusicDestination(title: 'Freefy', subtitle: 'Listen through official embedded music players', url: 'https://freefy.app/', icon: Icons.headphones_rounded, tag: 'MUSIC'),
-  _MusicDestination(title: 'Tune My Music', subtitle: 'Transfer or back up playlists between services', url: 'https://www.tunemymusic.com/', icon: Icons.playlist_add_rounded, tag: 'PLAYLIST TOOLS'),
-  _MusicDestination(title: 'WatchnParty', subtitle: 'Create a synced YouTube listening room with friends', url: 'https://watchnparty.com/', icon: Icons.groups_rounded, tag: 'LISTEN TOGETHER'),
-  _MusicDestination(title: 'Hirami', subtitle: 'Take a break with puzzle games', url: 'https://hirami.games/', icon: Icons.extension_rounded, tag: 'GAMES'),
-  _MusicDestination(title: 'FLAC Downloader', subtitle: 'Open the third-party FLAC/MP3 download website', url: 'https://flacdownloader.com/', icon: Icons.download_for_offline_rounded, tag: 'EXTERNAL DOWNLOAD SITE'),
-];
-
-class _MmsWebDestinationScreen extends StatefulWidget {
-  const _MmsWebDestinationScreen({required this.destination});
-  final _MusicDestination destination;
-  @override
-  State<_MmsWebDestinationScreen> createState() => _MmsWebDestinationScreenState();
-}
-class _MmsWebDestinationScreenState extends State<_MmsWebDestinationScreen> {
-  late final WebViewController _controller;
-  int _progress = 0;
-  bool _failed = false;
-  @override
-  void initState() {
-    super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(NavigationDelegate(
-        onProgress: (value) { if (mounted) setState(() => _progress = value); },
-        onWebResourceError: (error) {
-          if (error.isForMainFrame == true && mounted) setState(() => _failed = true);
-        },
-      ))
-      ..loadRequest(Uri.parse(widget.destination.url));
-  }
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF101326),
-    appBar: AppBar(backgroundColor: const Color(0xFF171B38), foregroundColor: _musicInk,
-      title: Text(widget.destination.title),
-      actions: [IconButton(tooltip: 'Reload', onPressed: () {
-        setState(() { _failed = false; _progress = 0; }); _controller.reload();
-      }, icon: const Icon(Icons.refresh_rounded))]),
-    body: Column(children: [
-      if (_progress < 100 && !_failed) LinearProgressIndicator(value: _progress / 100,
-        backgroundColor: Colors.white12, color: const Color(0xFF49B4FF)),
-      Expanded(child: _failed
-        ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
-            mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.wifi_off_rounded, color: _musicMuted, size: 36),
-              const SizedBox(height: 12),
-              const Text('This service could not be loaded. Check your connection and retry.',
-                textAlign: TextAlign.center, style: TextStyle(color: _musicInk)),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: () { setState(() => _failed = false); _controller.reload(); },
-                child: const Text('Retry')),
-            ])))
-        : WebViewWidget(controller: _controller)),
-    ]),
-  );
-}
-Widget _musicDestinationCard(BuildContext context, _MusicDestination destination) => InkWell(
-  borderRadius: BorderRadius.circular(16),
-  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) => _MmsWebDestinationScreen(destination: destination))),
-  child: Container(width: 250, padding: const EdgeInsets.all(13),
-    decoration: BoxDecoration(color: Colors.white.withOpacity(.07),
-      borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white12)),
-    child: Row(children: [
-      Container(width: 42, height: 42,
-        decoration: BoxDecoration(color: const Color(0xFF5963A8).withOpacity(.35),
-          borderRadius: BorderRadius.circular(12)), child: Icon(destination.icon, color: _musicInk)),
-      const SizedBox(width: 11),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(destination.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: _musicInk, fontSize: 12, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 3),
-        Text(destination.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: _musicMuted, fontSize: 9, height: 1.3)),
-        const SizedBox(height: 5),
-        Text(destination.tag, style: const TextStyle(color: Color(0xFF8FCBFF),
-          fontSize: 8, letterSpacing: .8, fontWeight: FontWeight.w800)),
-      ])),
-      const Icon(Icons.open_in_new_rounded, color: _musicMuted, size: 16),
-    ]),
-  ),
-);
-
 
 class MmsOnlineMusicScreen extends StatefulWidget {
   const MmsOnlineMusicScreen({super.key, this.initialQuery, this.autoPlayFirst = false});
@@ -512,33 +420,29 @@ class _MmsOnlineMusicScreenState extends State<MmsOnlineMusicScreen> {
               style: const TextStyle(color: _musicMuted, fontSize: 12))),
         ],
         if (_libraryMode == 'browse') ...[
-        const SizedBox(height: 8),
-        const Text('MORE WAYS TO LISTEN', style: TextStyle(
-          color: _musicInk, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: .8)),
-        const SizedBox(height: 9),
-        SizedBox(height: 88, child: ListView.separated(
-          scrollDirection: Axis.horizontal, itemCount: 2,
-          separatorBuilder: (_, __) => const SizedBox(width: 9),
-          itemBuilder: (context, index) => _musicDestinationCard(context, _musicDestinations[index]),
-        )),
-        const SizedBox(height: 8),
-        const Text('PLAYLIST & SOCIAL TOOLS', style: TextStyle(
-          color: _musicInk, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
-        const SizedBox(height: 9),
-        SizedBox(height: 88, child: ListView.separated(
-          scrollDirection: Axis.horizontal, itemCount: 3,
-          separatorBuilder: (_, __) => const SizedBox(width: 9),
-          itemBuilder: (context, index) => _musicDestinationCard(context, _musicDestinations[index + 2]),
-        )),
-        const SizedBox(height: 14),
-        const Text('DOWNLOAD TOOLS', style: TextStyle(
-          color: _musicInk, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
-        const SizedBox(height: 9),
-        SizedBox(height: 88, child: ListView.separated(
-          scrollDirection: Axis.horizontal, itemCount: 1,
-          separatorBuilder: (_, __) => const SizedBox(width: 9),
-          itemBuilder: (context, index) => _musicDestinationCard(context, _musicDestinations[5]),
-        )),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(.06),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.phone_android_rounded, color: Color(0xFF8FCBFF), size: 20),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'MMS-only playback. Songs play in the built-in MMS player; this screen will not send you to another music app or embedded third-party player. Only authorized playable streams are shown.',
+                  style: TextStyle(color: _musicMuted, fontSize: 11, height: 1.45),
+                ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 14),
         if (_loading) const Center(child: Padding(
           padding: EdgeInsets.all(24),

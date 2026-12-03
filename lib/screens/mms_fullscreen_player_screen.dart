@@ -17,7 +17,7 @@ class MmsFullscreenPlayerScreen extends StatefulWidget {
 }
 
 class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static const _worlds = <String>[
     'Galaxy Universe', 'Cosmic Collision', 'Space Journey', 'Ocean World',
     'Storm & Fire', 'Swargaloka', 'Nature World', 'Neon Dimension',
@@ -40,6 +40,7 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _clock = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 24),
@@ -61,7 +62,17 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _clock.repeat();
+    } else {
+      _clock.stop();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _subscription?.cancel();
     _clock.dispose();
     super.dispose();

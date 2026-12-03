@@ -26,10 +26,11 @@ class VideoLiveBackground extends StatefulWidget {
 }
 
 class _VideoLiveBackgroundState extends State<VideoLiveBackground>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final _selector = const ScenicSceneSelector();
   Timer? _clock;
   Timer? _weatherClock;
+  late final AnimationController _ambientClock;
   ScenicDayPeriod _period = ScenicDayPeriod.morning;
   ScenicWeather _weather = ScenicWeather.unknown;
   bool _weatherLoading = false;
@@ -45,6 +46,7 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _ambientClock = AnimationController(vsync: this, duration: const Duration(seconds: 34))..repeat();
     _refreshPeriod();
     _refreshDailyVariant();
     WidgetsBinding.instance.addPostFrameCallback((_) => _precacheCurrentGif());
@@ -212,6 +214,7 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
     if (_foreground == active) return;
     _foreground = active;
     if (active) {
+      _ambientClock.repeat();
       _refreshPeriod();
       _refreshWeather();
       _refreshDailyVariant();
@@ -224,6 +227,7 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
         );
       }
     } else {
+      _ambientClock.stop();
       _gifPrecacheGeneration++;
       _clock?.cancel();
       _clock = null;
@@ -236,6 +240,7 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _gifPrecacheGeneration++;
+    _ambientClock.dispose();
     _clock?.cancel();
     _weatherClock?.cancel();
     super.dispose();
@@ -249,7 +254,12 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
     );
     return RepaintBoundary(
       child: Stack(fit: StackFit.expand, children: [
-        CustomPaint(painter: _DaypartPainter(_period)),
+        AnimatedBuilder(
+          animation: _ambientClock,
+          builder: (_, __) => CustomPaint(
+            painter: _DaypartPainter(_period, _ambientClock.value),
+          ),
+        ),
         if (gifPath != null && gifPath == _precachedGifPath)
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 900),
@@ -269,8 +279,9 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
 }
 
 class _DaypartPainter extends CustomPainter {
-  const _DaypartPainter(this.period);
+  const _DaypartPainter(this.period, this.phase);
   final ScenicDayPeriod period;
+  final double phase;
 
   int get _index => ScenicDayPeriod.values.indexOf(period);
 
@@ -320,10 +331,10 @@ class _DaypartPainter extends CustomPainter {
     final wavePaint = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2
       ..color = Colors.white.withOpacity(period == ScenicDayPeriod.night ? .12 : .24);
     for (var row = 0; row < 18; row++) {
-      final y = seaTop + row * size.height * .023;
+      final y = seaTop + row * size.height * .023 + math.sin(phase * math.pi * 2 + row * .38) * (1.5 + row * .08);
       final path = Path()..moveTo(0, y);
       for (var x = 0.0; x <= size.width; x += 12) {
-        path.lineTo(x, y + math.sin(x / 38 + row * .7) * (2 + row * .12));
+        path.lineTo(x, y + math.sin(x / 38 + row * .7 + phase * math.pi * 2) * (2 + row * .12));
       }
       canvas.drawPath(path, wavePaint);
     }

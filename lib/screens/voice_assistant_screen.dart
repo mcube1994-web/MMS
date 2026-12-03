@@ -150,7 +150,14 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
       _feedback('Opening your saved book in Night Radio.');
       return;
     }
-    if (command == 'pause' || command.contains('pause music') || command.contains('stop music') || command.contains('থামাও') || command.contains('বন্ধ কর')) {
+    if (command == 'stop' || command.contains('stop music') ||
+        command.contains('বন্ধ করো') || command.contains('সম্পূর্ণ বন্ধ')) {
+      await _player.stop();
+      _feedback('Playback stopped and the current queue was cleared.');
+      return;
+    }
+    if (command == 'pause' || command.contains('pause music') ||
+        command.contains('থামাও') || command == 'বন্ধ কর') {
       await _player.pause();
       _feedback('Playback paused.');
       return;
@@ -292,7 +299,7 @@ class _MmsVoiceAssistantScreenState extends State<MmsVoiceAssistantScreen> {
         ...const [
           ('Wake Joy', '“Hey Joy” → Joy replies exactly “Yes bro.”'),
           ('Play a song', '“Play [song name]” or “Hey Joy, play [song name]”'),
-          ('Playback', '“Pause”, “Resume”, “Play my last song”, “Next song”, “Previous song”'),
+          ('Playback', '“Pause”, “Stop music”, “Resume”, “Play my last song”, “Next song”, “Previous song”'),
           ('Books', '“Play my book”, “Resume my book”, “Start Night Radio”'),
           ('Open a section', '“Open movies”, “Open anime”, “Open visualizer”'),
           ('Audio tools', '“Open equalizer”, “Open sound environment”'),

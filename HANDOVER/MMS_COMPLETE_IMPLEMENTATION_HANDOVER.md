@@ -3573,3 +3573,23 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 - The EQ mapping now uses device-reported centre frequencies, but the phone's DSP implementation, audible effect and actual band response remain unverified.
 - The visualizer still requires real playback/device validation; graceful shader-load error handling is not proof of shader compatibility.
 - Remaining scope includes genuine offline Hey Joy wake-word engine/service, licensed GIF asset acquisition, authorized broader music providers, natural multilingual narration quality/background resume, and end-to-end integration of all seven workstreams.
+
+
+---
+
+## Section 106 — Make long eBook narration generation cancellable (2026-12-03)
+
+### Source changes
+- Added a cooperative cancellation callback to the Fish Audio book-generation loop. It checks between cached/generated parts and raises a typed cancellation result rather than continuing through the remainder of a long book.
+- Added a Cancel control beside the reader's narration-generation action. The reader reports that the current network request must finish before cancellation is observed; already generated audio parts remain cached for a later retry.
+- Changed paths:
+  - `lib/audio/fish_audio_tts_service.dart`
+  - `lib/screens/mms_ebook_reader_screen.dart`
+- Commits:
+  - Service: `c39d0dd84be0859bd5ba9af0adef216df30ce584`
+  - Reader: `6c8de14301d790142ee1c5b5c15f6f84369b54e5`
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED; NOT TESTED OR BUILT.** No app execution, formatter, analyzer, tests, Flutter/Gradle build, APK/AAB, CI or device test was run.
+- Cancellation is cooperative between narration chunks; it does not abort the currently in-flight HTTP request. Natural Bengali/Hindi pronunciation, provider availability, narration quality and background resume still require real listening/device verification.
+- This is a reader workflow improvement, not completion of the eBook workstream or all seven project workstreams.

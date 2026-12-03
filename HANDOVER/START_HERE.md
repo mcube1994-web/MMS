@@ -103,6 +103,6 @@ Read the complete master first. Continue from the actual MMS repository state. D
 
 
 ## Source audit update (2026-12-03)
-- The current MMS repository still has no Android source tree. The separate `The-Cube-Android` repository is only an initial Flutter scaffold and is not yet migrated to MMS.
-- See [SOURCE_AUDIT_2026-12-03.md](SOURCE_AUDIT_2026-12-03.md) for verified source-level gaps, the missing Android project skeleton, execution restrictions and the non-eBook completion sequence.
+- The initial Flutter/Dart and Kotlin scaffold, existing tests, shader and two WebP assets have been copied into MMS main; the original Cube repository remains unchanged. This is not a completed MMS implementation.
+- The Android Gradle project, manifest, native resources and required integration work remain incomplete. See [SOURCE_AUDIT_2026-12-03.md](SOURCE_AUDIT_2026-12-03.md) for evidence and the remaining non-eBook sequence.
 - No application code, scripts, tests, Gradle, builds or CI were run; no completion or APK status is claimed.

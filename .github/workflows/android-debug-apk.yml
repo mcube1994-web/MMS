@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'android/**'
       - 'assets/**'
       - 'shaders/**'
@@ -39,6 +40,15 @@ jobs:
         run: flutter pub get
       - name: Run Flutter tests
         run: flutter test
+      - name: Set up Gradle for wrapper generation
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Generate missing Android Gradle wrapper
+        working-directory: android
+        run: |
+          printf 'flutter.sdk=%s\\n' "$FLUTTER_ROOT" > local.properties
+          gradle wrapper --gradle-version 8.7
       - name: Build full Android debug APK
         run: flutter build apk --debug
       - name: Upload debug APK

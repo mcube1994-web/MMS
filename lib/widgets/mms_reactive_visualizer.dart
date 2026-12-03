@@ -13,7 +13,8 @@ const mmsVisualizerWorlds = <String>[
   'Lunar Eclipse', 'Deep Sea', 'Coral Reef', 'Waterfall', 'Desert Dunes',
   'Volcanic Core', 'Forest Canopy', 'Sakura Garden', 'Sacred Geometry',
   'Mandala', 'Prism Portal', 'Holographic City', 'Cyberpunk Streets',
-  'Fractal Bloom',
+  'Fractal Bloom', 'Magnetic Veil', 'Polar Crown', 'Probability Bloom',
+  'Quantum Lotus', 'Nebula Tide', 'Abyssal Vortex',
 ];
 
 /// Native-resolution fragment-shader visualizer shared by Now Playing.

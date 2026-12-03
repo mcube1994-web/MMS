@@ -3189,3 +3189,26 @@ This section records the latest actual user/assistant exchange in a conversation
 
 ### Next action
 - Continue source-only implementation across the remaining eBook and six other workstreams; retain honest rights and verification boundaries.
+
+
+---
+
+## Section 92 — Align both Android native sleep-timer layers with 15–120 minutes (2026-12-03)
+
+### Source review
+- Continued auditing the live branch after correcting the eBook reader and shared Dart bridge. Re-read the exact current contents of `MainActivity.kt` and `MmsPlaybackService.kt`; earlier journal entries had stated these native layers were already aligned, but the current branch source still contained a 5-minute minimum.
+- `MainActivity.kt` accepted `5..120` and reported “between 5 and 120 minutes”.
+- `MmsPlaybackService.kt` independently accepted `5..120`, so even after the Dart bridge fix the Android layers still allowed a five-minute timer if invoked by another caller.
+
+### Source changes
+- `android/app/src/main/kotlin/com/mms/mms/MainActivity.kt`: MethodChannel now validates `15..120` and reports the matching 15–120 minute range. Commit: `1b79631c1a6c3013f7914894f26a1f38c36e0977`.
+- `android/app/src/main/kotlin/com/mms/mms/MmsPlaybackService.kt`: service scheduler independently validates `15..120`; all existing queue/state guards and pause-only expiry behavior remain. Commit: `61cee4bac10ae521bef23fb717be06a2698c1ed6`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** eBook timer picker, reader handoff, shared Dart bridge, Android MethodChannel and Media3 service now have source-level 15–120 minute limits.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** no app execution, formatter, analyzer, tests, Gradle/Flutter build, APK/AAB build or CI was run. Do not infer runtime success from source inspection.
+- Deep-sleep/process-death timer deadline persistence and full lock-screen behavior remain unverified and are not claimed fixed.
+- The explicit “code run korba na” restriction remains active.
+
+### Next action
+- Continue the remaining coding-only work across all seven workstreams. Re-check current branch source whenever prior handover notes conflict with observed files.

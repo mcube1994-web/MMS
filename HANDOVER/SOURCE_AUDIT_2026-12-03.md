@@ -63,9 +63,10 @@ This audit follows `HANDOVER/USER_SCOPE_OVERRIDE_2026-12-02.md`: complete all MM
 ## 2026-12-03 follow-up — Assistive Touch source implementation
 
 - Added an opt-in Android overlay service registered in the manifest.
-- The edge-only touch strip reveals a small white bubble; the bubble opens a scrollable launcher-app panel.
-- Tapping an app launches it; long-press toggles its pinned state, with pinned apps sorted first.
-- Added Flutter menu controls to request overlay permission and start/stop the service.
+- The narrow edge touch strip reveals a small white bubble; tapping the bubble opens an MMS-only shortcut panel: Now Playing, Equalizer, Visualizer, Sound Environment, Music Library, Online Music, Explore and Home.
+- Shortcuts launch or foreground MMS and route to the corresponding Flutter screen through an EventChannel bridge; they do not list or launch other installed Android apps.
+- Playback remains owned by the MediaSession service while the activity is brought forward; continuity is not device-verified.
+- Added Flutter menu controls to request “Display over other apps” permission and start/stop the overlay.
 - User opt-in is persisted; MainActivity attempts to restore the service when the app returns to foreground.
 - No AccessibilityService is used and the overlay does not install a full-screen touch interceptor.
-- Not built, tested, or device-verified. Android vendor overlay restrictions and service lifecycle behavior remain to be checked.
+- Not built, tested, or device-verified. Android vendor overlay restrictions, service lifecycle and playback continuity remain to be checked.

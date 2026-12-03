@@ -36,6 +36,7 @@ internal class CubeMediaNotificationProvider(context: Context) : MediaNotificati
     private val renderer = CubeNotificationWaveRenderer()
     private val appContext = context.applicationContext
     @Volatile private var refreshAction: (() -> Unit)? = null
+    @Volatile private var latestBaseNotification: MediaNotification? = null
 
     fun refreshNotification() {
         refreshAction?.invoke()
@@ -48,6 +49,7 @@ internal class CubeMediaNotificationProvider(context: Context) : MediaNotificati
         onNotificationChangedCallback: MediaNotification.Provider.Callback
     ): MediaNotification {
         val delegateCallback = MediaNotification.Provider.Callback { updated ->
+            latestBaseNotification = updated
             val decorated = decorateNotification(updated, mediaSession, actionFactory)
             onNotificationChangedCallback.onNotificationChanged(decorated)
         }
@@ -57,10 +59,12 @@ internal class CubeMediaNotificationProvider(context: Context) : MediaNotificati
             actionFactory,
             delegateCallback
         )
+        latestBaseNotification = initial
         val decorated = decorateNotification(initial, mediaSession, actionFactory)
         refreshAction = {
+            val latest = latestBaseNotification ?: initial
             onNotificationChangedCallback.onNotificationChanged(
-                decorateNotification(decorated, mediaSession, actionFactory)
+                decorateNotification(latest, mediaSession, actionFactory)
             )
         }
         return decorated

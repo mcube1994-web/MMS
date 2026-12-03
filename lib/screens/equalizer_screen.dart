@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../audio/mms_equalizer_bridge.dart';
 import '../audio/mms_audio_output_bridge.dart';
 import '../audio/mms_playback_bridge.dart';
+import '../audio/mms_sound_environment_bridge.dart';
 
 const _eqInk = Color(0xFFF9F8FF);
 const _eqMuted = Color(0xFFDCE0FF);
@@ -18,6 +19,8 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
   final _bridge = MmsEqualizerBridge();
   final _player = MmsPlaybackBridge();
   final _outputBridge = MmsAudioOutputBridge();
+  final _environmentBridge = MmsSoundEnvironmentBridge();
+  final _environmentPager = PageController(initialPage: 4);
   StreamSubscription<MmsAudioOutput>? _outputSubscription;
   MmsAudioOutput? _audioOutput;
   StreamSubscription<MmsPlaybackState>? _subscription;
@@ -32,6 +35,11 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
   double _liveBass = 0, _liveMid = 0, _liveTreble = 0, _liveEnergy = 0;
   double _volume = 1.0;
   bool _playing = false;
+  int _environmentIntensity = 75;
+  bool _environmentLoading = true;
+  String _environmentStatus = 'Waiting for MMS playback';
+  String _environmentSelected = 'Cinema Hall';
+  Map<Object?, Object?> _environmentCapabilities = const {};
 
   static const Map<String,List<double>> _profiles = {
     'Pop':[2,1,0,-1,0,1,2,2,1,0],
@@ -45,6 +53,143 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
     'Lo-fi / Chill':[2,1,0,1,2,1,0,1,1,0],
     'Workout':[3,2,1,0,0,2,3,2,1,1],
   };
+
+
+  static const Map<String, ({String subtitle, int bass, int space, int gain})> _environmentProfiles = {
+    'INOX Theatre': (subtitle: 'Balanced premium theatre profile', bass: 220, space: 360, gain: 120),
+    'IMAX Cinema': (subtitle: 'Wide cinematic impact profile', bass: 300, space: 520, gain: 180),
+    'Dolby Cinema': (subtitle: 'Controlled bass and spacious presentation', bass: 180, space: 420, gain: 100),
+    'Premium Theatre': (subtitle: 'Full-range theatre listening', bass: 240, space: 300, gain: 140),
+    'Cinema Hall': (subtitle: 'Cinematic default environment', bass: 200, space: 280, gain: 100),
+    'Concert Hall': (subtitle: 'Live performance spaciousness', bass: 120, space: 620, gain: 80),
+    'Large Hall': (subtitle: 'Broad hall ambience profile', bass: 160, space: 540, gain: 80),
+    'Small Hall': (subtitle: 'Compact room presentation', bass: 100, space: 180, gain: 60),
+    'Studio Room': (subtitle: 'Tighter, restrained monitoring profile', bass: 60, space: 0, gain: 0),
+    'Night Cinema': (subtitle: 'Gentler low-volume listening profile', bass: 80, space: 140, gain: 40),
+  };
+
+  Future<void> _applyEnvironment() async {
+    final profile = _environmentProfiles[_environmentSelected]!;
+    try {
+      final result = await _environmentBridge.applyProfile(
+        bass: profile.bass, space: profile.space, gainMb: profile.gain,
+        intensity: _environmentIntensity,
+      );
+      if (!mounted) return;
+      final count = result.values.where((value) => value == true).length;
+      setState(() {
+        _environmentCapabilities = result;
+        _environmentStatus = count == 0
+          ? 'Profile selected · no supported device effects are active'
+          : '$_environmentSelected · $count supported effects applied';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _environmentStatus = 'Could not apply profile: $error');
+    }
+  }
+
+  Future<void> _attachEnvironment(int id) async {
+    try {
+      final result = await _environmentBridge.initialize(id);
+      if (!mounted || id != _sessionId) return;
+      setState(() {
+        _environmentCapabilities = result;
+        _environmentLoading = false;
+      });
+      await _applyEnvironment();
+    } catch (error) {
+      if (mounted && id == _sessionId) {
+        setState(() {
+          _environmentLoading = false;
+          _environmentStatus = 'Environment unavailable: $error';
+        });
+      }
+    }
+  }
+
+  void _selectEnvironment(String name) {
+    setState(() => _environmentSelected = name);
+    _applyEnvironment();
+  }
+
+  Widget _environmentStudio() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(22),
+      gradient: const LinearGradient(colors: [Color(0xFF524E9B), Color(0xFF252D60)]),
+      border: Border.all(color: Colors.white24),
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('SOUND ENVIRONMENT STUDIO',
+        style: TextStyle(color: _eqInk, fontWeight: FontWeight.w800, letterSpacing: .8)),
+      const SizedBox(height: 6),
+      const Text('Swipe left or right to choose your listening space.',
+        style: TextStyle(color: _eqMuted, fontSize: 11)),
+      const SizedBox(height: 14),
+      SizedBox(
+        height: 112,
+        child: PageView.builder(
+          controller: _environmentPager,
+          itemCount: _environmentProfiles.length,
+          onPageChanged: (index) => _selectEnvironment(_environmentProfiles.keys.elementAt(index)),
+          itemBuilder: (context, index) {
+            final name = _environmentProfiles.keys.elementAt(index);
+            final profile = _environmentProfiles[name]!;
+            final selected = name == _environmentSelected;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: selected ? const Color(0xFF303B78) : Colors.white.withOpacity(.07),
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(
+                  color: selected ? const Color(0xFF39A5FF) : Colors.white24,
+                  width: selected ? 1.5 : 1,
+                ),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: _eqInk, fontWeight: FontWeight.w800, fontSize: 13))),
+                  Icon(selected ? Icons.graphic_eq_rounded : Icons.surround_sound_rounded,
+                    color: const Color(0xFF70D8FF), size: 20),
+                ]),
+                const Spacer(),
+                Text(profile.subtitle, maxLines: 2,
+                  style: const TextStyle(color: _eqMuted, fontSize: 10)),
+                const SizedBox(height: 5),
+                Text('${index + 1} / ${_environmentProfiles.length} · Swipe to browse',
+                  style: const TextStyle(color: Color(0xFF8FEAFF), fontSize: 9, fontWeight: FontWeight.w700)),
+              ]),
+            );
+          },
+        ),
+      ),
+      const SizedBox(height: 12),
+      Row(children: [
+        const Expanded(child: Text('ENVIRONMENT INTENSITY',
+          style: TextStyle(color: _eqInk, fontWeight: FontWeight.w700, fontSize: 11))),
+        Text('$_environmentIntensity%', style: const TextStyle(color: _eqMuted, fontWeight: FontWeight.w800)),
+      ]),
+      Slider(
+        value: _environmentIntensity.toDouble(), min: 0, max: 100, divisions: 20,
+        activeColor: const Color(0xFF168BFF),
+        onChanged: (value) => setState(() => _environmentIntensity = value.round()),
+        onChangeEnd: (_) => _applyEnvironment(),
+      ),
+      Text(_environmentLoading ? 'CONNECTING…' : _environmentStatus,
+        style: const TextStyle(color: _eqMuted, fontSize: 10)),
+      const SizedBox(height: 4),
+      Text(
+        'Bass Boost: ${_environmentCapabilities['bassBoost'] == true ? 'supported' : 'unavailable'}  ·  Virtualizer: ${_environmentCapabilities['virtualizer'] == true ? 'supported' : 'unavailable'}  ·  Loudness: ${_environmentCapabilities['loudnessEnhancer'] == true ? 'supported' : 'unavailable'}',
+        style: const TextStyle(color: _eqMuted, fontSize: 9),
+      ),
+      const SizedBox(height: 4),
+      const Text('INOX, IMAX and Dolby are Mms-inspired profiles, not brand certifications.',
+        style: TextStyle(color: _eqMuted, fontSize: 9, height: 1.4)),
+    ]),
+  );
 
   @override
   void initState() {
@@ -120,6 +265,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
           : 'This device exposes no hardware EQ bands';
       });
       await _bridge.setEnabled(_enabled);
+      await _attachEnvironment(id);
       if (!mounted || generation != _attachGeneration) return;
       await _apply();
     } catch(e) {
@@ -144,7 +290,7 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
     try { await _player.setVolume(next); } catch (_) {}
   }
   @override
-  void dispose(){_subscription?.cancel();_outputSubscription?.cancel();_meterClock.dispose();super.dispose();}
+  void dispose(){_subscription?.cancel();_outputSubscription?.cancel();_environmentPager.dispose();_meterClock.dispose();super.dispose();}
 
   @override
   Widget build(BuildContext context)=>Scaffold(
@@ -249,6 +395,8 @@ class _MmsEqualizerScreenState extends State<MmsEqualizerScreen> with SingleTick
           ),
         ]),
       ),
+      const SizedBox(height:18),
+      _environmentStudio(),
       const SizedBox(height:18),
       Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white.withOpacity(.06),borderRadius:BorderRadius.circular(22),border:Border.all(color:Colors.white12)),child:Column(children:[
         const Align(alignment:Alignment.centerLeft,child:Text('10-CONTROL EQUALIZER',style:TextStyle(color:_eqInk,fontWeight:FontWeight.w800,letterSpacing:1))),

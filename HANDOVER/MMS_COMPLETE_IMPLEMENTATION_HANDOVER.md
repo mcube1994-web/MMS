@@ -4006,3 +4006,22 @@ The GIF manifest is still empty, so the current global background is the animate
 - `lib/screens/voice_assistant_screen.dart`
 
 **Status: SOURCE CHANGES PREPARED FOR COMMIT; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** No Flutter/Dart analysis, formatting, tests, Gradle build, APK build, GitHub Actions or phone test was run. The reported crash cannot be fully attributed without its Android/Firebase logcat stack trace; crossfade recovery is defensive hardening to prevent an uncaught player-handoff exception from taking down the playback service.
+
+
+---
+
+## Section 129 — Sound Environment profiles moved into Equalizer (2026-12-03)
+
+### User direction
+- Sound Environment Studio is not a separate destination.
+- Its theatre/room profiles belong inside the Equalizer screen.
+- Profiles must be browsed horizontally by swiping left-to-right and right-to-left.
+
+### Source changes
+- Embedded the ten existing sound-environment profiles in the Equalizer screen as a horizontal PageView carousel.
+- Added profile selection on swipe, a selected-profile highlight, profile index, intensity slider and supported-effect status.
+- Reused the existing native sound-environment bridge and device capability reporting; profile selection applies the existing Bass Boost / Virtualizer / Loudness settings for each profile.
+- Removed the separate Sound Environment destination from the internal navigation bubble and removed its route/import from the app router.
+
+### Status
+**SOURCE COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** Swipe direction, profile changes and audible effect must be verified on the target phone. Actual spatial/Atmos processing remains limited to audio effects the device exposes.

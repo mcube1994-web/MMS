@@ -11,7 +11,6 @@ import 'screens/now_playing_screen.dart';
 import 'screens/mms_video_library_screen.dart';
 import 'screens/anime_browser_screen.dart';
 import 'screens/equalizer_screen.dart';
-import 'screens/sound_environment_screen.dart';
 import 'screens/visualizer_prototype_screen.dart';
 import 'screens/mms_ebook_library_screen.dart';
 import 'screens/voice_assistant_screen.dart';
@@ -88,9 +87,6 @@ class _MmsAppState extends State<MmsApp> {
         break;
       case 'visualizer':
         open(const VisualizerPrototypeScreen());
-        break;
-      case 'sound':
-        open(const MmsSoundEnvironmentScreen());
         break;
       case 'voice':
         open(const MmsVoiceAssistantScreen());

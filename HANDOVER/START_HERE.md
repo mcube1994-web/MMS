@@ -392,3 +392,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Earlier eBook reader timer and source-language narration choices are in Section 88.
 - All seven workstreams remain in scope, including eBooks. These targeted changes do not mean all seven are complete.
 - No app execution, formatter, analyzer, tests, build, APK or CI run. Existing “code run korba na” restriction remains active. Full details in master Section 89.
+
+
+## Latest Assistive Touch overlay update (2026-12-03)
+- Replaced the in-app-only floating shortcut with an opt-in Android system overlay: invisible 18dp edge hit area → small draggable white MMS bubble → selectable app-shortcut panel.
+- Requires Android “Display over other apps” permission. User selects up to 30 launchable apps; selected apps open via their normal launcher activities. Uses no AccessibilityService and does not inspect other apps' UI.
+- Uses an ongoing foreground notification and Android 14+ special-use service declaration. Device/OEM compatibility and permission/notification behavior remain unverified.
+- Source implementation is recorded in Section 119 of the canonical master. Still NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED. The existing no-code-execution and user-reserved final testing instructions remain in force.

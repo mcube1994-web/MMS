@@ -4125,3 +4125,31 @@ The GIF manifest is still empty, so the current global background is the animate
 - This is a deliberate temporary reliability measure, not a completed crossfade feature. Crossfade may return only after device tests confirm stable queue progression with display off, multiple tracks and Recents dismissal.
 
 **Status: SOURCE UPDATED / NOT BUILT / NOT TESTED / DEVICE NOT VERIFIED.**
+
+
+---
+
+## Section 135 — Rename Hey Joy to Juno; deterministic voice-control phase before conversational AI (2026-12-03)
+
+### Latest user direction
+- The assistant is named **Juno**, not Joy. The user explicitly wants the Juno assistant shell and hands-free music control integrated now; the conversational/advanced AI brain is deferred until a later phase.
+- The immediate voice-command goal is: while the phone is in a pocket or the screen is locked, the user can say **“Hey Juno, play song”** and have MMS start/resume the selected or last queued playable song where Android permits it. Juno should also support “pause”, “resume”, “next song”, “previous song”, “play my last song”, and book playback commands through MMS's existing MediaSession/queue.
+- Preserve the exact acknowledgement **“Yes bro.”** after a recognized wake phrase.
+- Do not expose Juno as an ordinary navigation destination; it is a background capability, with settings/onboarding controls for enable/disable and microphone status.
+- The user has deferred conversational AI. Do not add a paid AI API, API key requirement, cloud conversation dependency or pretend that a deterministic command router is a conversational AI.
+
+### Current source finding and scope boundary
+- Existing `lib/screens/voice_assistant_screen.dart` uses the device speech-recognition service after the user taps its microphone. It recognizes a wake phrase only while that screen is actively listening; its current recognition cycle is time-limited and route-bound.
+- The current app does **not** contain an on-device always-on wake-word model or a dedicated microphone foreground service for Juno. The current implementation therefore cannot truthfully claim pocket/locked-screen wake-word operation.
+- Source change: renamed the existing assistant's user-facing wake phrase and recognition matching from **Hey Joy** to **Hey Juno**. Commit: `c4b1a88706ceb6d9ad205a7cc7c5bb4da9833b99`.
+- This rename does not implement background wake-word listening, lock-screen command capture or the deferred conversational AI.
+
+### Required next implementation
+1. Select and integrate a genuinely on-device wake-word engine/model with a license suitable for MMS distribution; do not substitute continuous cloud SpeechRecognizer streaming.
+2. Implement an Android microphone foreground service with the correct microphone foreground-service declaration/type, runtime permission, visible notification/listening indicator, explicit opt-in, immediate disable, lifecycle handling and battery-aware operation. Respect Android version-specific background microphone start restrictions.
+3. On wake, capture a short command locally and route the allowlisted deterministic commands to the existing MediaSession/queue. Reuse existing playback controls; do not create a second player.
+4. Support lock-screen command initiation only where Android and the device permit it. Provide a clear fallback when microphone/background start is blocked; never claim universal availability.
+5. Keep Juno's conversational AI, open-ended reasoning and online AI services deferred until the user asks for that phase.
+
+### Status
+**NAME / EXISTING SCREEN PHRASE UPDATED IN SOURCE; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** Background wake-word service and lock-screen voice control remain NOT IMPLEMENTED. No app code, tests, build or CI was run.

@@ -70,3 +70,12 @@ This audit follows `HANDOVER/USER_SCOPE_OVERRIDE_2026-12-02.md`: complete all MM
 - User opt-in is persisted; MainActivity attempts to restore the service when the app returns to foreground.
 - No AccessibilityService is used and the overlay does not install a full-screen touch interceptor.
 - Not built, tested, or device-verified. Android vendor overlay restrictions, service lifecycle and playback continuity remain to be checked.
+
+
+## 2026-12-03 follow-up — Notification waveform lifecycle
+
+- Moved the notification's Android Visualizer capture into `CubePlaybackService`, attached to the ExoPlayer audio session.
+- The playback service now owns waveform capture and feeds the shared notification renderer while the Activity is backgrounded.
+- Flutter Activity capture no longer writes or resets the notification waveform contract, avoiding competing producers and Activity-destroy resets.
+- The renderer continues to create a waveform bitmap and refresh the Media3 notification with bass/energy-reactive gradient and previous/play-pause/stop/next actions.
+- This is source-only. RECORD_AUDIO permission availability, Android vendor behavior, notification refresh cadence, and Android 13+ System UI's treatment of custom RemoteViews/live large-icon changes have not been tested. The platform may choose its own media-card presentation rather than show the custom waveform.

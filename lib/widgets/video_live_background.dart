@@ -311,13 +311,7 @@ class _VideoLiveBackgroundState extends State<VideoLiveBackground>
             duration: const Duration(milliseconds: 900),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
-            child: _buildGifImage(
-              gifPath,
-              key: ValueKey(gifPath),
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-            ),
+            child: _buildGifImage(gifPath, key: ValueKey(gifPath)),
           ),
       ]),
     );

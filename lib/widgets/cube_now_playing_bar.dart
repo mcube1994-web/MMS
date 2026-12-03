@@ -66,7 +66,7 @@ class _CubeNowPlayingBarState extends State<CubeNowPlayingBar> {
                     Text(
                       hasTrack
                           ? (state.isPlaying ? 'NOW PLAYING' : 'PAUSED')
-                          : 'Your Cube player will appear here',
+                          : 'Your MMS player will appear here',
                       style: const TextStyle(
                         color: CubeColors.muted,
                         fontSize: 9,

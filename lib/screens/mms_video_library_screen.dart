@@ -254,7 +254,7 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
     if (!_crop) return Center(child:AspectRatio(aspectRatio:ratio,child:ColorFiltered(colorFilter:_enhancementFilter(),child:VideoPlayer(_controller))));
     return ClipRect(child:SizedBox.expand(child:FittedBox(
       fit:BoxFit.cover,
-      child:SizedBox(width:size.width,height:size.height,child:VideoPlayer(_controller)),
+      child:SizedBox(width:size.width,height:size.height,child:ColorFiltered(colorFilter:_enhancementFilter(),child:VideoPlayer(_controller))),
     )));
   }
 

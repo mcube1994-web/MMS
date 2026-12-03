@@ -3501,3 +3501,29 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 - Updated `lib/screens/mms_video_library_screen.dart` with an immersive fullscreen toggle. It hides system UI, switches to landscape, and restores edge-to-edge portrait UI on exit/dispose. Control is wired both from the app bar and player controls.
 - Commit: `cc0556811e8a5a4f6a0b87d5cb2b2f795b23a847`.
 - Source-only; not executed or tested. Device orientation behavior and system-bar restoration still require later verification.
+
+
+---
+
+## Section 103 — Paginate the in-app eBook catalogue (2026-12-03)
+
+### Source change
+- Continued the eBook catalogue workstream. Both catalogue providers previously returned only their first page, limiting discoverability even when the upstream catalogue had more results.
+- Added a typed catalogue-page result carrying both book entries and a continuation flag.
+- Project Gutenberg searches now request the selected Gutendex page and use its `next` field to determine whether another page exists.
+- Bengali/Hindi Wikisource searches now request 30-result pages using the MediaWiki search offset and expose continuation when the API supplies continuation metadata or a full page.
+- Added a **Load more books** action in the MMS library. It appends later pages, deduplicates by stable book ID, blocks overlapping requests and preserves the current search/language/genre query.
+- Changed paths:
+  - `lib/audio/mms_ebook_repository.dart`
+  - `lib/screens/mms_ebook_library_screen.dart`
+- Commits:
+  - Repository: `83c8c0aa6c0ec274c45123ce00331e867dd5e501`
+  - Library UI: `6e4b2d9257f414b221d658e919dce8ca0de7cdda`
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED:** the in-app catalogue now has a source-backed next-page flow for the supported Gutenberg and Wikisource searches.
+- **NOT TESTED / NOT BUILT / NOT DEVICE VERIFIED:** the user’s “do not run code” restriction remains active; no formatter, analyzer, tests, Flutter/Gradle build, APK/AAB, CI or device run was performed.
+- This improves pagination, not the breadth of source coverage. It does not yet add verified editions for every requested scripture/title, catalogue metadata/licence provenance per edition, EPUB/PDF formats, or offline catalogue snapshots.
+- This does not complete natural narration. Fish Audio narration still depends on a user-supplied API key and supported model/voice availability; expressive quality and Bengali/Hindi pronunciation require listening tests on real devices.
+- The other blockers remain: authorized full-catalogue music-provider integration, real-device audio/EQ/visualizer verification, a genuine offline Hey Joy wake-word engine plus compliant foreground service, and an actual licensed scenic GIF asset collection.
+

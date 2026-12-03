@@ -415,3 +415,9 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Added Media3 wake mode; crossfade preload no longer pauses primary queue at item end. Playback diagnostics/task removal handling added.
 - TinyFish official Media3 review completed. Luma asset generation blocked by zero team balance/no active plan.
 - Not built, tested or phone-verified. See Section 133.
+
+
+## Crossfade safety status (2026-12-03)
+- Dual-player crossfade is temporarily forced Off. Ordinary Media3 playlist progression remains enabled.
+- The Now Playing menu displays the temporary limitation instead of permitting a user to re-enable the unstable optional path.
+- Restore crossfade only after background multi-track playback passes device tests. Details: handover Section 134.

@@ -27,13 +27,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   final MmsLibraryBridge _library = MmsLibraryBridge();
   final Map<String, Future<Uint8List?>> _localArtworkCache = {};
   late final Stream<MmsPlaybackState> _playbackState = _player.playbackState;
-  int _crossfadeSeconds = 5;
+  int _crossfadeSeconds = 0;
 
   @override
   void initState() {
     super.initState();
     _player.getCrossfadeDuration().then((duration) {
-      if (mounted) setState(() => _crossfadeSeconds = (duration.inMilliseconds / 1000).round());
+      if (mounted) setState(() => _crossfadeSeconds = 0);
     }).catchError((_) {});
   }
 
@@ -86,11 +86,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(seconds == 0 ? 'Off' : '$seconds-second crossfade',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            Slider(
-              value: seconds.toDouble(), min: 0, max: 12, divisions: 12,
-              onChanged: (value) => setDialogState(() => seconds = value.round()),
-            ),
-            const Text('MMS starts the next track underneath the current one, then smoothly blends between them. Set to Off for normal track changes.',
+            const SizedBox(height: 8),
+            const Text('Crossfade is temporarily disabled while MMS stabilizes automatic background queue progression. Normal gapless track changes stay enabled.',
               style: TextStyle(fontSize: 11, height: 1.45)),
           ]),
           actions: [
@@ -102,8 +99,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     );
     if (selected == null) return;
     try {
-      await _player.setCrossfadeDuration(Duration(seconds: selected));
-      if (mounted) setState(() => _crossfadeSeconds = selected);
+      await _player.setCrossfadeDuration(Duration.zero);
+      if (mounted) setState(() => _crossfadeSeconds = 0);
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not change crossfade: $error')));

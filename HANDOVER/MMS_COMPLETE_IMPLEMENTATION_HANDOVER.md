@@ -4113,3 +4113,15 @@ The GIF manifest is still empty, so the current global background is the animate
 - No build, test, Flutter analysis, shader compilation or phone verification was run. Playback shutdown remains unverified until a fresh debug APK passes >3-minute, multi-track, screen-off, lock-screen and Recents tests.
 
 **Status: SOURCE UPDATED / NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.**
+
+
+---
+
+## Section 134 — Temporarily disable dual-player crossfade for queue reliability (2026-12-03)
+
+- Set the Media3 service crossfade duration to zero on every service start, ignoring any stale saved non-zero crossfade preference.
+- Normal single-player Media3 playlist transitions remain enabled and are the only active queue transition behavior.
+- The Now Playing transition menu now reports crossfade as temporarily disabled and cannot enable the fragile dual-player path during the background playback stabilization cycle.
+- This is a deliberate temporary reliability measure, not a completed crossfade feature. Crossfade may return only after device tests confirm stable queue progression with display off, multiple tracks and Recents dismissal.
+
+**Status: SOURCE UPDATED / NOT BUILT / NOT TESTED / DEVICE NOT VERIFIED.**

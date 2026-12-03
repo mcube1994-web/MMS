@@ -42,7 +42,7 @@ class MmsPlaybackService : MediaSessionService() {
             serviceInstance?.setCrossfadeDurationInternal(durationMs)
         }
         internal fun crossfadeDurationMs(): Long =
-            serviceInstance?.crossfadeDurationMs ?: 5_000L
+            serviceInstance?.crossfadeDurationMs ?: 0L
 
         internal fun initializeEqualizer(sessionId: Int): Map<String, Any>? =
             serviceInstance?.initializeEqualizerInternal(sessionId)
@@ -77,7 +77,7 @@ class MmsPlaybackService : MediaSessionService() {
     private val handler = Handler(Looper.getMainLooper())
     private var sleepTimerTask: Runnable? = null
     private var sleepTimerDeadlineMs = 0L
-    private var crossfadeDurationMs = 5_000L
+    private var crossfadeDurationMs = 0L
     private var crossfadeSessionCompatible = false
     private var masterVolume = 1f
     private var preloading = false
@@ -143,8 +143,8 @@ class MmsPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         serviceInstance = this
-        crossfadeDurationMs = getSharedPreferences("mms_playback", MODE_PRIVATE)
-            .getLong("crossfade_duration_ms", 5_000L).coerceIn(0L, 12_000L)
+        // Crossfade is temporarily disabled until background queue progression is verified on-device.
+        crossfadeDurationMs = 0L
         val provider = MmsMediaNotificationProvider(this)
         notificationProvider = provider
         setMediaNotificationProvider(provider)

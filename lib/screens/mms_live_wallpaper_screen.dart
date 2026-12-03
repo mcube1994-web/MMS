@@ -105,7 +105,7 @@ class _MmsLiveWallpaperScreenState extends State<MmsLiveWallpaperScreen> {
                 boxShadow: [BoxShadow(color: _sceneColors[0].withOpacity(.35), blurRadius: 34, spreadRadius: 8)],
               ),
             )),
-            const Positioned(left: 22, bottom: 24, child: Text(
+            Positioned(left: 22, bottom: 24, child: Text(
               'MMS  ·  ${_scene.toUpperCase()} LIVE WALLPAPER',
               style: TextStyle(color: Colors.white70, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.w800))),
           ]),

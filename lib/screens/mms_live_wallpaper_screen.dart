@@ -16,7 +16,7 @@ class _MmsLiveWallpaperScreenState extends State<MmsLiveWallpaperScreen> {
     if (_opening) return;
     setState(() => _opening = true);
     try {
-      await _channel.invokeMethod<bool>('openPicker');
+      await _channel.invokeMethod<bool>('openSystemPreview');
     } on PlatformException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

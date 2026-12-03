@@ -38,6 +38,18 @@
             </intent-filter>
         </activity>
         <service
+            android:name=".MmsLiveWallpaperService"
+            android:label="MMS Live Wallpaper"
+            android:permission="android.permission.BIND_WALLPAPER"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/mms_live_wallpaper" />
+        </service>
+        <service
             android:name=".MmsPlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">

@@ -3693,3 +3693,48 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 - eBook library and reader are implemented for public-domain catalogues; natural narration currently uses Fish Audio's free developer model and requires the user's own API key. Offline natural Bengali/Hindi/English voice assets are not bundled.
 - Online streaming catalogue currently supports authorized Audius and Internet Archive streams where explicit compatible rights and >=60-second duration are known. It is not a full mainstream commercial catalogue; no private YouTube Music endpoint or DRM circumvention is used.
 - Debug APK workflow now forces Gradle 9.3.1 to match Flutter 3.50.1 and keeps only the latest branch build active. Build must still complete and artifact must be checked.
+
+
+## Section 114 — User's exact eBook / Night Radio correction and three listening moods (2026-12-03)
+
+This section is the latest user clarification and takes precedence over any earlier wording that conflicts with it. Preserve all other requirements in this master; this update does not narrow MMS to eBook work only.
+
+### User's requested experience, recorded faithfully
+
+The user wants a dedicated place inside MMS where the available books are shown. The user should tap a book and MMS itself should obtain and download the book from places where it is genuinely free and legally downloadable. The user must not need to leave MMS, follow a link, visit a website, manually find a PDF, or download from Wikipedia/Wikisource themselves. The download should happen inside MMS and show the actual progress percentage until complete. When finished, the book should be available in the MMS library.
+
+The books include as many legally free English, Hindi and Bengali books as can be discovered: mystery, adventure, literature, classics, epics, Mahabharata, Ramayana, Puranas, Vedic-era and other ancient works. The intent is a broad collection of books, not a small sample catalogue. Only editions that are actually free and permitted for download in the user's territory may be downloaded; do not bypass copyright, paywalls or DRM.
+
+When the user selects a book to read/listen, it should automatically be read aloud. There should be a Play control alongside the book. Narration must sound like a calm, slow, warm Night Radio storyteller, with natural flowing speech and a soothing radio delivery. Ordinary robotic built-in TTS is not an acceptable substitute for the requested final experience. The narrator speaks the book while a soft background music/ambient bed plays at the same time. The background is subtle and behind the voice, not a replacement for the voice. Brainwave-style ambience may be offered as an optional sound texture, without medical or scientifically unsupported claims.
+
+### Exactly three listening moods
+
+1. **Mind Fresh** — a distinct background sound profile intended to feel mentally refreshing/clearing, with the same Night Radio storyteller narration.
+2. **Tired / Recharge** — a different, more uplifting/revitalising background profile for when the listener feels tired, while the same style of storyteller continues reading. It must not switch to music-only playback.
+3. **Normal** — a balanced everyday background profile with the same natural narration.
+
+These are three combined narration-plus-background presets. Each should have a meaningfully different background mix/profile, while speech remains intelligible and in front. The user wants the experience to help them unwind from the day's tiredness and feel refreshed; describe this as a subjective listening/relaxation goal, not a guaranteed physical or medical effect.
+
+### Explicit exclusion
+
+**Do not create a separate “Sleep Stories” / “ঘুমের গল্প” category.** The user explicitly said they do not want sleep stories. This does not remove the requested calm Night Radio narration style, nor does it remove the user's previously requested listening/sleep timer if retained elsewhere in the master.
+
+### Required end-to-end flow
+
+- MMS automatically populates the in-app library from legitimate public-domain/open-access/licensed catalogues; no manual upload, URL paste or outside website searching by the user.
+- Tapping a book starts an MMS-managed download and shows truthful live percentage/progress, completion and retry states. Do not fake progress.
+- After download, the book stays in MMS and is available offline within its licence.
+- A Play control directly alongside the book starts natural Night Radio narration; the reader may also automatically begin narration when the user chooses the read/listen action.
+- Narration and the chosen background sound run concurrently, with independent levels and ambience kept below the speech.
+- User can switch among Mind Fresh, Tired / Recharge and Normal.
+- Playback continues with screen locked and MMS backgrounded using a compliant Android media/background service, notification and lock-screen controls.
+- Save exact narration progress and restore it after app/service recreation; cache generated audio for replay where licensing/provider terms allow.
+- Support Bengali, Hindi and English as actual catalogue and voice capability permits. Clearly disclose any provider/API key, internet, quota, cost, privacy or language limitation. Do not silently fall back to robotic TTS and label it Night Radio.
+
+### Preserve the rest of MMS
+
+This is an additive correction to the existing complete MMS scope, not permission to drop or postpone the rest. Continue preserving all other requirements in Sections 1–113 and the relevant earlier user corrections: Home and four gateways, global animated wallpaper, Online/Offline Music, Movies/All Site Hub and internal player, Anime/Manga, unified Now Playing, notification/media controls, crossfade, real EQ/DSP, visualizer worlds and genuine audio reactivity, Hey Joy, Quick Bubble inside MMS, permission onboarding, privacy/security, performance, and all acceptance/verification requirements. Where later user instructions supersede older ones, follow the latest dated instruction and record the resolution.
+
+### Status discipline
+
+This is a recorded product requirement, not proof of implementation. Keep SPECIFIED, IMPLEMENTED, TESTED and DEVICE VERIFIED separate. No claim of completion without source evidence, authorized test/build evidence and device verification where applicable. The previously recorded execution restrictions and verification budget remain in force unless the user explicitly changes them.

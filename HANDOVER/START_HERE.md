@@ -385,3 +385,10 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Updated `lib/audio/mms_playback_bridge.dart`: shared Dart playback bridge now rejects durations below 15 minutes and above 120 minutes, matching the eBook reader UI and native service contract.
 - No tests, scripts, formatter, analyzer, builds, APK or CI run; source-only due to the active “code run korba na” instruction.
 - Full detail in master Section 89. Continue through remaining workstreams; no full-completion or device-verification claim.
+
+
+## Latest coding progress (2026-12-03)
+- Source-only changes on `migration/mms-native-app-port`: local video playback-speed control (`d5f64c9`); native EQ enabled-state attach and release-on-dispose (`f61be9c`); safe confirmed deletion of downloaded eBooks from MMS private storage (`31c0705` repository, `2f5ec04` library UI).
+- Earlier eBook reader timer and source-language narration choices are in Section 88.
+- All seven workstreams remain in scope, including eBooks. These targeted changes do not mean all seven are complete.
+- No app execution, formatter, analyzer, tests, build, APK or CI run. Existing “code run korba na” restriction remains active. Full details in master Section 89.

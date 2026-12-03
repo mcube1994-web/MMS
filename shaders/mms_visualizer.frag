@@ -591,16 +591,6 @@ void main(){
    c+=vec3(.22,.7,1.0)*exp(-abs(q.y-horizon)*75.0)*(.2+b*.8);
    c+=vec3(.8,.22,.65)*pow(max(0.0,sin(q.x*18.0+t*2.0)),18.0)*floorMask*(.2+h*.6);
  }
- // Finger-following liquid ripple, shared by all thirty-eight scenes.
-.+t*.12))*cos(r*25.-t*.3));
-   float fractal=pow(max(0.,1.-abs(petals-.45)*5.),7.);
-   float core=exp(-r*8.);
-   c=mix(vec3(.008,.01,.035),vec3(.38,.12,.72),fractal*(.5+m));
-   c+=vec3(.2,.8,1.)*core*(.4+h);
-   float bloomRing=pow(max(0.0,cos(a*18.0+sin(a*5.0+t*.1)*.4)),16.0)*exp(-r*1.4);
-   c+=vec3(.92,.34,.78)*bloomRing*(.25+m*.45);
-   c+=vec3(.18,.75,1.0)*fbm(p*12.0+vec2(t*.025))*fractal*.3;
- }
  // Finger-following liquid ripple, shared by all thirty distinct worlds.
  vec2 touchUv=vec2(uTouch.x,1.0-uTouch.y);
  float touchDist=length((uv-touchUv)*vec2(uSize.x/uSize.y,1.0));

@@ -237,15 +237,16 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Generate free Night Radio narration?'),
+        title: const Text('Send book text to Fish Audio?'),
         content: Text(
-          'MMS will send uncached text from “${widget.book.title}” to Fish Audio using s2.1-pro-free. '
-          'The model is listed at $0, subject to Fair Use and availability. Fish Audio announced the promotional window through 2026-11-30, although its current quickstart/pricing docs still show the free model. '
-          'Requests may be retained to improve models. MMS will not fall back to paid TTS. Continue?',
+          'MMS will send uncached text from “${widget.book.title}” to Fish Audio using the s2.1-pro-free model. '
+          'The provider currently lists this model as free, but access and quotas can change and are not guaranteed. '
+          'Fish Audio may retain free-tier requests to improve its models. Do not continue with private or sensitive text. '
+          'MMS will not silently switch to a paid model. Your API key stays encrypted on this device. Do you consent?',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Use free model')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('I consent & generate')),
         ],
       ),
     ) ?? false;
@@ -254,7 +255,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
     setState(() {
       _generating = true;
       _speaking = false;
-      _generationStatus = 'Preparing free Fish Audio narration…';
+      _generationStatus = 'Preparing Fish Audio narration…';
     });
     try {
       final rendered = await _fishAudio.generateBook(
@@ -264,7 +265,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         locale: _language,
         onPartProgress: (part, total) {
           if (mounted) setState(() =>
-              _generationStatus = 'Generating free narration part $part of $total…');
+              _generationStatus = 'Generating narration part $part of $total…');
         },
         onStatus: (status) {
           if (mounted) setState(() => _generationStatus = status);
@@ -272,7 +273,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
       );
       if (mounted) setState(() {
         _generating = false;
-        _generationStatus = 'Free Fish Audio narration ready · saved on this device';
+        _generationStatus = 'Fish Audio narration ready · saved on this device';
       });
       await _playNarration(rendered);
     } catch (e) {
@@ -281,7 +282,7 @@ class _MmsEbookReaderScreenState extends State<MmsEbookReaderScreen> {
         _speaking = false;
         _generationStatus = '';
       });
-      _toast('Fish Audio free narration failed: $e');
+      _toast('Fish Audio narration could not be generated: $e');
     }
   }
   Future<void> _playNarration(List<File> files) async {

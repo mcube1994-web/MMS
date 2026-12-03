@@ -3619,3 +3619,19 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 - The actual millisecond threshold remains `>= 60000`; tracks shorter than one minute and tracks with unknown duration remain excluded.
 - Commit: `0e110d1fd81a28a707b4e9220b5a38bf5d1fc246`.
 - Documentation-only correction; no runtime behavior changed. No tests, formatter, analyzer, build or device verification was run.
+
+
+
+## Section 109 — Keep music playback inside the MMS experience (2026-12-03)
+
+### Source change
+- Removed the third-party music-site WebView destinations from the online music screen, including embedded-player, playlist-transfer, social-listening and third-party download-site cards.
+- Removed the associated WebView screen and dependency from this screen.
+- Replaced those destinations with a clear MMS-only playback notice: only supported authorized streams use the built-in MMS player; the music screen no longer routes users into third-party music players.
+- Changed path: `lib/screens/online_music_screen.dart`.
+- Commit: `6f85aa7705ff57ae70249b5fe4cc9853daa4b12c`.
+
+### Status / qualification
+- **SOURCE IMPLEMENTED / COMMITTED; NOT TESTED OR BUILT.** No formatter, analyzer, tests, Flutter/Gradle build, APK/AAB, CI or device test was run.
+- Native playback continues to use MMS's Media3 ExoPlayer/MediaSession service. Background and lock-screen behavior still requires real-device verification.
+- This does not create a new commercial music licence or expand the available full-track catalogue. Additional providers must explicitly authorize in-app audio streaming and supply a supported playback contract.

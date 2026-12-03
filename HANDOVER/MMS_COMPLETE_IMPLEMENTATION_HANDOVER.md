@@ -3495,3 +3495,9 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 
 ### Next coding priority
 - Continue with a specific source gap from the seven-workstream acceptance criteria; do not pad the journal with speculative "complete" claims.
+
+
+### Section 89 addendum — local video immersive mode
+- Updated `lib/screens/mms_video_library_screen.dart` with an immersive fullscreen toggle. It hides system UI, switches to landscape, and restores edge-to-edge portrait UI on exit/dispose. Control is wired both from the app bar and player controls.
+- Commit: `cc0556811e8a5a4f6a0b87d5cb2b2f795b23a847`.
+- Source-only; not executed or tested. Device orientation behavior and system-bar restoration still require later verification.

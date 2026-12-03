@@ -30,7 +30,7 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
   StreamSubscription<CubePlaybackState>? _subscription;
   CubePlaybackState? _playback;
   ui.FragmentProgram? _shader;
-  int _world = 0;
+  int _world = 0;\n  int _preset = 0;\n  static const _presetNames = <String>['Pulse', 'Flow', 'Prism', 'Surge', 'Dream'];
   bool _controlsVisible = true;
   bool _loadingShader = true;
   String? _shaderError;
@@ -152,7 +152,7 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                     mid: (state?.mid ?? 0),
                     treble: (state?.treble ?? 0),
                     energy: (state?.energy ?? 0),
-                    world: _world,
+                    world: _world,\n                    preset: _preset,
                   ),
                 ),
               )
@@ -239,6 +239,30 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                             onTap: () => setState(() => _world =
                               (_world + 1) % _worlds.length)),
                         ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 38,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: _presetNames.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) => ChoiceChip(
+                          label: Text(_presetNames[index]),
+                          selected: _preset == index,
+                          onSelected: (_) => setState(() => _preset = index),
+                          selectedColor: const Color(0xFF7653B8),
+                          backgroundColor: const Color(0x9910152D),
+                          labelStyle: TextStyle(
+                            color: _preset == index ? Colors.white : Colors.white70,
+                            fontSize: 11,
+                          ),
+                          side: BorderSide(
+                            color: _preset == index ? const Color(0xFFE879F9) : Colors.white24,
+                          ),
+                        ),
                       ),
                     ),
                     const Spacer(),
@@ -419,10 +443,10 @@ class _RoundNav extends StatelessWidget {
 class _MmsPlayerShaderPainter extends CustomPainter {
   const _MmsPlayerShaderPainter({required this.program, required this.time,
     required this.bass, required this.mid, required this.treble,
-    required this.energy, required this.world});
+    required this.energy, required this.world, required this.preset});
   final ui.FragmentProgram program;
   final double time, bass, mid, treble, energy;
-  final int world;
+  final int world;\n  final int preset;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -435,7 +459,7 @@ class _MmsPlayerShaderPainter extends CustomPainter {
       ..setFloat(4, mid)
       ..setFloat(5, treble)
       ..setFloat(6, energy)
-      ..setFloat(7, world.toDouble());
+      ..setFloat(7, world.toDouble())\n      ..setFloat(8, preset.toDouble());
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
     shader.dispose();
   }
@@ -443,5 +467,5 @@ class _MmsPlayerShaderPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MmsPlayerShaderPainter old) =>
       old.time != time || old.bass != bass || old.mid != mid ||
-      old.treble != treble || old.energy != energy || old.world != world;
+      old.treble != treble || old.energy != energy || old.world != world || old.preset != preset;
 }

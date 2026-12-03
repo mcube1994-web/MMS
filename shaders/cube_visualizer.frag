@@ -12,6 +12,24 @@ out vec4 fragColor;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.0),f.x),f.y);}
+float segmentDistance(vec2 p, vec2 a, vec2 b) {
+ vec2 pa=p-a, ba=b-a;
+ float h=clamp(dot(pa,ba)/max(dot(ba,ba),.0001),0.,1.);
+ return length(pa-ba*h);
+}
+float dancer(vec2 p, float phase, float fall) {
+ float sway=sin(phase)*.13;
+ float arm=sin(phase*1.7)*.22;
+ float leg=sin(phase*1.3+1.2)*.18;
+ vec2 head=vec2(sway,.34);
+ float d=abs(length(p-head)-.075);
+ d=min(d,segmentDistance(p,vec2(sway,.25),vec2(sway+fall*.14,-.02)));
+ d=min(d,segmentDistance(p,vec2(sway,.20),vec2(sway-.18+arm,.06)));
+ d=min(d,segmentDistance(p,vec2(sway,.20),vec2(sway+.18-arm,.04)));
+ d=min(d,segmentDistance(p,vec2(sway+fall*.14,-.02),vec2(sway-.13+leg,-.27)));
+ d=min(d,segmentDistance(p,vec2(sway+fall*.14,-.02),vec2(sway+.14-leg,-.27)));
+ return d;
+}
 void main(){
  vec2 uv=FlutterFragCoord().xy/uSize;
  vec2 p=(uv-.5)*vec2(uSize.x/uSize.y,1.0);
@@ -98,13 +116,28 @@ void main(){
    float particles=pow(max(0.,1.-abs(orbit-.5)*12.),9.);
    float beat=pow(max(0.,sin(a*5.-t*1.8)),16.)*exp(-r*1.3);
    c=vec3(.008,.012,.035)+vec3(.08,.75,1.)*particles*(.25+h);
-   c+=vec3(1.,.12,.55)*beat*(.3+uEnergy);
- }else{ // Particle Orchestra
-   float orbit=abs(sin(a*13.+r*22.-t*(.6+b)));
-   float particles=pow(max(0.,1.-abs(orbit-.5)*12.),9.);
-   float beat=pow(max(0.,sin(a*5.-t*1.8)),16.)*exp(-r*1.3);
-   c=vec3(.008,.012,.035)+vec3(.08,.75,1.)*particles*(.25+h);
-   c+=vec3(1.,.12,.55)*beat*(.3+uEnergy);
+   c+=vec3(1.,.12,.55)*beat*(.3+e);
+ }else if(uWorld<15.5){ // Morning Wood — twelve dancers orbit a green planet
+   float planet=length(p-vec2(0.,-.30));
+   c=vec3(.004,.018,.009)+vec3(.025,.22,.055)*smoothstep(.92,.15,planet);
+   c+=vec3(.08,.48,.16)*exp(-abs(planet-.72)*65.)*(.35+b);
+   for(int i=0;i<12;i++){
+     float fi=float(i);
+     float angle=fi*6.2831853/12.;
+     vec2 center=vec2(cos(angle)*.57,sin(angle)*.24-.27);
+     float phase=t*2.2+fi*1.71+b*2.;
+     float fall=(i==2||i==8)?max(0.,sin(t*.65+fi))*.85:0.;
+     vec2 q=p-center;
+     float rot=sin(phase)*.16+fall*.75;
+     q=mat2(cos(rot),-sin(rot),sin(rot),cos(rot))*q;
+     float d=dancer(q,phase,fall);
+     float glow=exp(-d*95.);
+     c+=vec3(.18,.95,.36)*glow*(.65+h*.5);
+   }
+   float stars=pow(hash(floor(uv*vec2(180.,320.))),28.);
+   c+=vec3(.35,.9,.45)*stars*(.25+h);
+ }else{
+   c=vec3(.008,.012,.035);
  }
  c*=.86+.14*sin(t*2.+b*4.);
  fragColor=vec4(c,1.);

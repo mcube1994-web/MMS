@@ -20,6 +20,8 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
   String _language = 'bn', _genre = 'Mystery', _tab = 'Browse';
   List<MmsEbook> _books = [], _downloads = [];
   bool _loading = false;
+  bool _loadingMore = false, _hasMoreBooks = false;
+  int _cataloguePage = 1;
   String? _error;
   final Set<String> _downloading = {};
   bool _resumeAttempted = false;
@@ -67,11 +69,11 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
     final generation = ++_searchGeneration;
     final language = _language;
     final query = _search.text.trim().isEmpty ? _queryFor(language, _genre) : _search.text.trim();
-    setState(() { _loading = true; _error = null; _tab = 'Browse'; });
+    setState(() { _loading = true; _loadingMore = false; _cataloguePage = 1; _hasMoreBooks = false; _error = null; _tab = 'Browse'; });
     try {
-      final results = await _repository.search(query: query, language: language);
+      final result = await _repository.search(query: query, language: language, page: 1);
       if (!mounted || generation != _searchGeneration) return;
-      setState(() => _books = results);
+      setState(() { _books = result.books; _hasMoreBooks = result.hasMore; });
     } catch (e) {
       if (!mounted || generation != _searchGeneration) return;
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
@@ -79,6 +81,31 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
       if (mounted && generation == _searchGeneration) {
         setState(() => _loading = false);
       }
+    }
+  }
+
+  Future<void> _loadMoreBooks() async {
+    if (_loading || _loadingMore || !_hasMoreBooks || _tab != 'Browse') return;
+    final generation = _searchGeneration;
+    final language = _language;
+    final query = _search.text.trim().isEmpty ? _queryFor(language, _genre) : _search.text.trim();
+    final nextPage = _cataloguePage + 1;
+    setState(() { _loadingMore = true; _error = null; });
+    try {
+      final result = await _repository.search(query: query, language: language, page: nextPage);
+      if (!mounted || generation != _searchGeneration) return;
+      final existing = _books.map((book) => book.id).toSet();
+      setState(() {
+        _books = [..._books, ...result.books.where((book) => existing.add(book.id))];
+        _cataloguePage = nextPage;
+        _hasMoreBooks = result.hasMore;
+      });
+    } catch (e) {
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _error = 'Could not load more books: ${e.toString().replaceFirst('Exception: ', '')}');
+      }
+    } finally {
+      if (mounted && generation == _searchGeneration) setState(() => _loadingMore = false);
     }
   }
 
@@ -344,6 +371,17 @@ class _MmsEbookLibraryScreenState extends State<MmsEbookLibraryScreen> {
                 );
               },
             )),
+        if (_tab == 'Browse' && _books.isNotEmpty && (_hasMoreBooks || _loadingMore))
+          Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _loadingMore ? null : _loadMoreBooks,
+              icon: _loadingMore
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.expand_more_rounded),
+              label: Text(_loadingMore ? 'Loading more titles…' : 'Load more books'),
+            ),
+          )),
         const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
           child: Text('Sources: Project Gutenberg and Wikisource. Rights vary by edition and country; only use texts confirmed public domain or openly licensed for your location.',
             textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 9, height: 1.35))),

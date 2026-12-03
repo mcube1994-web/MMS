@@ -20,7 +20,8 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
 
   static const _steps = <(String, String, IconData)>[
     ('Location', 'Optional location helps MMS match the animated wallpaper to local weather and daylight. You can still choose a city manually.', Icons.location_on_rounded),
-    ('Music & media', 'Allows MMS to scan audio files you choose to play from your device. MMS does not need all-files access.', Icons.library_music_rounded),
+    ('Music library', 'Allows MMS to scan audio files you choose to play from your device. MMS does not need all-files access.', Icons.library_music_rounded),
+    ('Video library', 'Allows MMS to list videos stored on your device for the built-in local video player. MMS does not need all-files access.', Icons.video_library_rounded),
     ('Microphone', 'Used only when you activate Hey Joy voice commands. MMS does not keep an always-on microphone active.', Icons.mic_rounded),
     ('Notifications', 'Shows playback controls and listening status on the lock screen and notification shade.', Icons.notifications_active_rounded),
   ];
@@ -45,8 +46,9 @@ class _MmsPermissionSetupScreenState extends State<MmsPermissionSetupScreen> {
       final result = switch (_step) {
         0 => await _requestLocation(),
         1 => await _permissions.requestMediaAccess(),
-        2 => await _permissions.requestMicrophone(),
-        3 => await _permissions.requestNotifications(),
+        2 => await _permissions.requestVideoAccess(),
+        3 => await _permissions.requestMicrophone(),
+        4 => await _permissions.requestNotifications(),
         _ => const MmsPermissionResult(granted: false, permanentlyDenied: false),
       };
       if (!mounted) return;

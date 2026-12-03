@@ -3682,3 +3682,14 @@ The user has also explicitly said not to run code. All seven workstreams remain 
 - Bass drives bounce and disco pulses; mids drive limb choreography; treble drives sparkle and smoke highlights.
 - Changed paths: `shaders/mms_visualizer.frag`, `lib/audio/mms_visualizer_catalog.dart`.
 - This is a procedural 2D shader illusion, not a full 3D world or actual human animation. No tests, analyzer, build or device verification has yet been performed for this change.
+
+
+## Section 113 — Core feature V1 implementation pass (2026-12-03)
+
+- Added **On This Phone** source to the MMS music screen. It calls the existing Android MediaStore scanner, requests audio permission through the native library bridge, shows local tracks, and queues the selected track in the built-in Media3 MMS player. This enables local-library playback independent of third-party streaming catalogues.
+- Added native Android **MMS Live Wallpaper V1**: an offline procedural starfield, glowing green planet, orbit ring, moving moon and distant planet. Registered the WallpaperService and metadata in AndroidManifest, exposed the Android live-wallpaper preview/set picker through a method channel, added a Flutter preview/apply screen, and linked it from Home.
+- Important scope: V1 is an original procedural wallpaper, not yet the six weather/time licensed-GIF collection. The GIF manifest remains empty pending verified reusable assets.
+- Hey Joy currently supports foreground push-to-talk and in-session wake phrase recognition only; it is not an always-on/offline wake-word service. A real background wake detector still needs an on-device wake model and a compliant microphone foreground service.
+- eBook library and reader are implemented for public-domain catalogues; natural narration currently uses Fish Audio's free developer model and requires the user's own API key. Offline natural Bengali/Hindi/English voice assets are not bundled.
+- Online streaming catalogue currently supports authorized Audius and Internet Archive streams where explicit compatible rights and >=60-second duration are known. It is not a full mainstream commercial catalogue; no private YouTube Music endpoint or DRM circumvention is used.
+- Debug APK workflow now forces Gradle 9.3.1 to match Flutter 3.50.1 and keeps only the latest branch build active. Build must still complete and artifact must be checked.

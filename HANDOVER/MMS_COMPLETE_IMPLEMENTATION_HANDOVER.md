@@ -4206,3 +4206,23 @@ The online music feature must **not depend on YouTube alone**. Search across mul
 - Only lawful, authorized sources may be integrated; no DRM/paywall/authentication circumvention, unauthorized scraping or unlicensed mirrors.
 - Provider coverage, API terms, regional availability, deduplication quality and actual full-track playback require implementation and device/network testing.
 - **Status: REQUIREMENT RECORDED; NOT IMPLEMENTED / NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** No app code, tests, build or CI were run.
+
+
+## Section 138 — Multi-provider online search, deduplication and track authenticity (2026-12-03)
+
+Latest user requirements for Juno / Online Song:
+- Search across multiple permitted online music providers/catalogues, not YouTube alone. Aggregate candidate results before choosing playback; do not start the first hit while other providers are still being searched.
+- Normalize and filter the combined results, then select one best verified match and start it once in the existing MMS Media3 player. Do not play the same recording once per provider or enqueue ten copies of one song. Deduplicate by recording identity using available ISRC first, then normalized artist/title/album/duration and audio/content identifiers where available. Keep alternate provider URLs as fallback sources for the same track, not duplicate queue entries.
+- User sets a hard minimum track duration: **90 seconds**. Reject every result shorter than 90 seconds. The user describes sub-90-second items as commonly voice recordings, snippets or misleading uploads; do not treat them as songs.
+- Artist/title authenticity matters: reject wrong-artist covers, impersonations, voice recordings, unrelated uploads and misleading metadata that use a famous artist name (example: uploads labeled Michael Jackson but recorded by someone else). Verify artist/recording identity using reliable provider metadata and corroborating catalogue fields where possible; if identity cannot be established, do not autoplay it. Do not claim duration alone proves authenticity.
+- Prefer one canonical matching full-length track. Only fall back to another provider URL for that same recording if playback fails; do not add duplicate copies to the queue. If no trustworthy authorized match remains, tell the user rather than playing a questionable result.
+- Preserve rights/licensing, region availability and actual stream accessibility checks. Do not bypass DRM, paywalls or access controls.
+
+### Required implementation flow
+1. Query multiple approved providers in parallel for the artist/title request.
+2. Collect results before playback; normalize metadata and deduplicate the same recording across providers.
+3. Filter duration >= 90 seconds, correct artist/recording identity, authorization/territory and actual playable stream availability.
+4. Rank the remaining unique recordings, choose one, and enqueue/play exactly once in MMS Media3.
+5. Retain other provider URLs only as fallback for that same recording; move to a different unique track only if the user asked for a playlist or the chosen track is unavailable.
+
+**Status: requirement recorded only; implementation, provider coverage, authenticity checks, and playback verification remain pending.**

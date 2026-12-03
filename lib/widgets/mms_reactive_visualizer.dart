@@ -31,13 +31,13 @@ class _MmsReactiveVisualizerState extends State<MmsReactiveVisualizer>
   ui.FragmentProgram? _program;
   double _bass = 0, _mid = 0, _treble = 0, _energy = 0;
   bool _foreground = true;
-  int _selectedWorld = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _restoreSelectedScene();
+    mmsSelectedVisualizerWorld.addListener(_onSelectedWorldChanged);
     _clock = AnimationController(
       vsync: this, duration: const Duration(seconds: 24),
     )..repeat();
@@ -63,10 +63,14 @@ class _MmsReactiveVisualizerState extends State<MmsReactiveVisualizer>
       final saved = preferences.getInt(_scenePreferenceKey);
       if (!mounted || saved == null ||
           saved < 0 || saved >= mmsVisualizerScenes.length) return;
-      setState(() => _selectedWorld = saved);
+      mmsSelectedVisualizerWorld.value = saved;
     } catch (_) {
       // Keep the first distinct scene if preferences are unavailable.
     }
+  }
+
+  void _onSelectedWorldChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -90,6 +94,7 @@ class _MmsReactiveVisualizerState extends State<MmsReactiveVisualizer>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    mmsSelectedVisualizerWorld.removeListener(_onSelectedWorldChanged);
     _subscription?.cancel();
     _clock.dispose();
     super.dispose();
@@ -122,7 +127,7 @@ class _MmsReactiveVisualizerState extends State<MmsReactiveVisualizer>
               mid: _mid * widget.intensity,
               treble: _treble * widget.intensity,
               energy: _energy * widget.intensity,
-              world: _selectedWorld,
+              world: mmsSelectedVisualizerWorld.value.clamp(0, mmsVisualizerScenes.length - 1),
             ),
             child: const SizedBox.expand(),
           );

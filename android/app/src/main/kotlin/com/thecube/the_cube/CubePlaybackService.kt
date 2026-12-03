@@ -73,7 +73,16 @@ class CubePlaybackService : MediaSessionService() {
                     effect: Visualizer,
                     fft: ByteArray,
                     samplingRate: Int
-                ) = Unit
+                ) {
+                    if (fft.isEmpty()) return
+                    CubeNotificationWaveContract.updateSpectrum(
+                        fft,
+                        mapOf(
+                            "energy" to liveEnergy(waveform = fft),
+                            "bass" to liveBass(waveform = fft)
+                        )
+                    )
+                }
             }, (Visualizer.getMaxCaptureRate() / 4).coerceAtLeast(1), true, false)
             visualizer.enabled = true
             outputVisualizer = visualizer
@@ -83,6 +92,29 @@ class CubePlaybackService : MediaSessionService() {
         } catch (_: RuntimeException) {
             CubeNotificationWaveContract.reset()
         }
+    }
+
+    private fun liveEnergy(waveform: ByteArray): Double {
+        var sum = 0.0
+        val bins = waveform.size / 2
+        for (bin in 1 until bins) {
+            val re = waveform[2 * bin].toInt()
+            val im = waveform[2 * bin + 1].toInt()
+            sum += re * re + im * im
+        }
+        return (kotlin.math.sqrt(sum / bins.coerceAtLeast(1)) / 128.0).coerceIn(0.0, 1.0)
+    }
+
+    private fun liveBass(waveform: ByteArray): Double {
+        val bins = waveform.size / 2
+        val end = (bins / 8).coerceAtLeast(2)
+        var sum = 0.0
+        for (bin in 1 until end) {
+            val re = waveform[2 * bin].toInt()
+            val im = waveform[2 * bin + 1].toInt()
+            sum += kotlin.math.sqrt((re * re + im * im).toDouble())
+        }
+        return (sum / (end - 1).coerceAtLeast(1) / 128.0).coerceIn(0.0, 1.0)
     }
 
     private fun stopNotificationVisualizer() {

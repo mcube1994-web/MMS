@@ -78,33 +78,6 @@ class MainActivity : FlutterActivity() {
                 override fun onCancel(arguments: Any?) { shortcutEvents = null }
             })
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mms/assistive_touch")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "permissionGranted" -> result.success(android.provider.Settings.canDrawOverlays(this))
-                    "requestPermission" -> {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !android.provider.Settings.canDrawOverlays(this)) {
-                            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                Uri.parse("package:$packageName")))
-                        }
-                        result.success(null)
-                    }
-                    "start" -> {
-                        if (!android.provider.Settings.canDrawOverlays(this)) {
-                            result.error("OVERLAY_PERMISSION", "Allow MMS to display over other apps first", null)
-                        } else {
-                            startService(Intent(this, AssistiveTouchService::class.java))
-                            result.success(true)
-                        }
-                    }
-                    "stop" -> {
-                        stopService(Intent(this, AssistiveTouchService::class.java))
-                        result.success(true)
-                    }
-                    else -> result.notImplemented()
-                }
-            }
-
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, audioChannelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {

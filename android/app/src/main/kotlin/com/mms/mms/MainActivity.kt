@@ -1052,17 +1052,18 @@ private class AudioFeatureAnalyzer {
             val frequency = low + (high - low) * index / (count - 1)
             val omega = 2.0 * PI * frequency / sampleRate
             val coeff = 2.0 * cos(omega)
-            var q0: Double
+            // Goertzel state belongs to one target frequency only. Reset it
+            // for every bin; carrying q1/q2 across bins corrupts the spectrum.
             var q1 = 0.0
             var q2 = 0.0
             for (i in samples.indices) {
                 val window = 0.5 - 0.5 * cos(2.0 * PI * i / (samples.size - 1).coerceAtLeast(1))
-                q0 = coeff * q1 - q2 + samples[i] * window
+                val q0 = coeff * q1 - q2 + samples[i] * window
                 q2 = q1
                 q1 = q0
             }
-            val power = q1 * q1 + q2 * q2 - coeff * q1 * q2
-            total += sqrt(abs(power)).coerceAtLeast(0.0) / samples.size
+            val power = (q1 * q1 + q2 * q2 - coeff * q1 * q2).coerceAtLeast(0.0)
+            total += sqrt(power) / samples.size
         }
         return (total * 2.4).coerceIn(0.0, 1.0)
     }

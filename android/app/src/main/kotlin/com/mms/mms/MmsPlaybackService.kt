@@ -528,6 +528,9 @@ class MmsPlaybackService : MediaSessionService() {
         (sleepTimerDeadlineMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
 
     override fun onDestroy() {
+        persistPlaybackCheckpoint()
+        checkpointStarted = false
+        handler.removeCallbacks(checkpointTask)
         stopTicker()
         handler.removeCallbacks(fadeTicker)
         mediaSession?.release()

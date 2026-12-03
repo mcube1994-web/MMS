@@ -210,6 +210,25 @@ class MmsEbookRepository {
     return saved;
   }
 
+
+  Future<void> deleteDownload(MmsEbook book) async {
+    if (book.localPath == null) return;
+    final directory = await getApplicationDocumentsDirectory();
+    final root = Directory('${directory.path}/mms_ebooks').absolute.path;
+    final file = File(book.localPath!).absolute;
+    if (!file.path.startsWith('$root${Platform.pathSeparator}')) {
+      throw const FormatException('Refusing to delete a file outside MMS book storage.');
+    }
+    if (await file.exists()) await file.delete();
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey);
+    if (raw == null) return;
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return;
+    decoded.removeWhere((row) => row is Map && row['id'] == book.id);
+    await prefs.setString(_storageKey, jsonEncode(decoded));
+  }
+
   Future<List<MmsEbook>> downloads() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey);

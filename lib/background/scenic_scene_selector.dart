@@ -1,4 +1,4 @@
-enum ScenicDayPeriod { morning, noon, afternoon, evening, night }
+enum ScenicDayPeriod { morning, noon, afternoon, evening, night, midnight }
 
 enum ScenicWeather { clear, cloudy, rain, heavyRain, thunderstorm, snow, heatwave, cold, fog, unknown }
 
@@ -47,11 +47,13 @@ class ScenicSceneSelector {
 
   ScenicDayPeriod dayPeriod(DateTime localTime) {
     final hour = localTime.hour;
+    if (hour >= 0 && hour < 5) return ScenicDayPeriod.midnight;
     if (hour >= 5 && hour < 10) return ScenicDayPeriod.morning;
     if (hour >= 10 && hour < 13) return ScenicDayPeriod.noon;
     if (hour >= 13 && hour < 17) return ScenicDayPeriod.afternoon;
     if (hour >= 17 && hour < 20) return ScenicDayPeriod.evening;
-    return ScenicDayPeriod.night;
+    if (hour >= 20) return ScenicDayPeriod.night;
+    return ScenicDayPeriod.midnight;
   }
 
   ScenicWeather weatherKind(ScenicWeatherSnapshot? snapshot) {

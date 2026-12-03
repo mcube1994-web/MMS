@@ -4047,3 +4047,35 @@ The GIF manifest is still empty, so the current global background is the animate
 
 ### Status
 **SOURCE COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** Settings navigation, timer persistence while navigating, 5-minute slider increments and the two Now Playing shortcuts require a fresh APK/device test.
+
+
+---
+
+## Section 131 — First debug APK playback stops after one track / about three minutes (2026-12-03)
+
+### User's first debug-build/device-test report
+- After the first debug APK was tested, music playback reportedly stopped again after approximately **three minutes**.
+- The user also reports that playback stops after **one song** instead of continuing to the next queued song.
+- Treat these as one unresolved playback-continuity defect until a controlled test determines whether the three-minute stop is a timed failure, a stream/provider cutoff, or simply the end of the only track that was actually queued.
+
+### Expected behavior
+- When a queue contains multiple playable tracks, MMS must continue from the current song to the next song without requiring the user to reopen the app or press Play again.
+- Display-off/locked-screen playback must continue under the Android MediaSession foreground playback service.
+- A provider stream ending, buffering failure or HTTP/network error must be reported distinctly from a queue reaching its natural end.
+- Crossfade being disabled must not prevent ordinary queue progression.
+
+### Investigation checklist for the next debug cycle
+1. Confirm the exact queue size and the duration of the first selected track. Use two or more verified playable tracks, each meeting the MMS two-minute minimum.
+2. Repeat once with crossfade set to Off. If ordinary queue progression still fails, the crossfade handoff is not the only cause.
+3. Record the exact elapsed playback time when audio stops and the player state: current index, queue size, playback state, playWhenReady/isPlaying, current position and reported duration.
+4. Capture Android logcat around the failure for MmsPlaybackService, ExoPlayer, MediaSession, audio focus, network/source exceptions and process/service termination. Preserve the first exception and full stack trace; do not replace it with a generic "playback stopped" report.
+5. Check whether the player is still in the foreground service after the Flutter Activity is removed or the display is turned off. Verify the notification's title, artist and play/pause/next controls at the same time.
+6. Test the same queue with local on-device audio and with an authorized online stream. This separates provider/stream cutoff from MMS queue/service lifecycle.
+7. Only after collecting the above evidence, patch the actual failure path; do not assume the defensive crossfade recovery added in Section 127 fixed the reported issue.
+
+### Relationship to recent source changes
+- Sections 127–130 record the two-minute minimum, playback-history event subscription, guarded crossfade handoff, Hey Joy recognizer callback hardening, screen-off Media3 wake-mode configuration, lock-screen notification refresh, Equalizer environment carousel, Settings-owned listening timer and Now Playing shortcuts.
+- Those are source changes only. They do **not** prove the track-transition or three-minute-stop issue is fixed.
+- The first debug test is user-reported; this handover entry does not identify a tested APK hash, build-run ID, device log or verified root cause.
+
+**Status: OPEN / REPRODUCTION REPORTED / ROOT CAUSE UNKNOWN / NOT DEVICE VERIFIED.**

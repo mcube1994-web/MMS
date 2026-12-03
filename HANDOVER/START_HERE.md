@@ -251,3 +251,11 @@ Read the complete master first. Continue from the actual MMS repository state. D
 - Source commit: `71668eef67b1836bf1b72e3fb5a6c8f82f0477ec`.
 - Source-only; no code execution, formatting, analysis, tests, build, CI or device verification. Deep-sleep/process-death behavior and exact position persistence remain open.
 - Full record: master Section 83. Final implementation and Debug APK remain pending.
+
+
+## Latest eBook narration resume-position work (2026-12-03)
+- Added saved narration part index + millisecond position, keyed to the book and narration variant; same cached narration now requests a Media3 queue start at the saved position.
+- Android queue handler and Dart playback bridge accept a non-negative start position.
+- Source commits: `a2e56320de7c7eeac05e5141e28c4dfe3ce1e77`, `770144a1598c0037a57165be83339034fac3d10a`, `8d63ac19f48821ede5759884ad9a5006bf5809db`, `5053bef4844fce9c991ab19a4ad0cca4ffca8dc0`.
+- Important limitation: periodic progress saving currently depends on the reader event subscription. Background playback after the reader is disposed and process/service restart are not yet covered; native service checkpointing remains next.
+- Source-only; no tests, formatter, analyzer, build, CI or device verification performed. “Code run korba na” remains active.

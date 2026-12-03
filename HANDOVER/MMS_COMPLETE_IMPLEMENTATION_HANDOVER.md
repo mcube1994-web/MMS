@@ -4226,3 +4226,33 @@ Latest user requirements for Juno / Online Song:
 5. Retain other provider URLs only as fallback for that same recording; move to a different unique track only if the user asked for a playlist or the chosen track is unavailable.
 
 **Status: requirement recorded only; implementation, provider coverage, authenticity checks, and playback verification remain pending.**
+
+
+## Section 139 — First source implementation: online queue filtering and continuous playback (2026-12-03)
+
+User authorized implementation after the earlier no-code-execution instruction. Source-only changes were committed; no scripts, tests, analyzers, Gradle/Flutter builds or CI were run.
+
+### Implemented in source
+- `lib/audio/streaming_aggregator_repository.dart`
+  - Search results from the two currently integrated providers (Audius and Internet Archive) are gathered before return.
+  - Cross-provider duplicate candidates are filtered by normalized artist + title and duration within 8 seconds; one provider result remains in the list/queue.
+  - Minimum duration changed from 120 seconds to **90 seconds**.
+- `lib/screens/online_music_screen.dart`
+  - Online queue applies a second defensive deduplication pass.
+  - Starts the selected track at its position in the unique queue.
+  - Disables shuffle and sets Media3 repeat mode to ALL, so the queue cycles only after each unique queued item has played.
+  - Duration filtering and saved-track validation now use 90 seconds.
+- `android/app/src/main/kotlin/com/mms/mms/MmsPlaybackService.kt`
+  - Active-player stream errors attempt to advance to the next Media3 queue item (including repeat-all wraparound); if there is no next item, playback pauses and checkpoint is persisted.
+  - Existing `onTaskRemoved` behavior stops and clears playback when the MMS task is dismissed from Recents.
+
+### Important limitations / not yet implemented
+- The current integrated search providers remain only **Audius and Internet Archive**. This is not an exhaustive search of every music website; adding providers requires supported APIs, lawful playback rights, regional availability and stable full-track stream URLs.
+- Metadata + title/artist/duration matching is not an audio fingerprint or reliable singer-identity verification. It cannot guarantee that a result labeled Michael Jackson is actually sung by Michael Jackson. Do not claim the impersonation/cover rejection requirement is solved.
+- No automatic genre-similar discovery is appended after the artist results; repeat-all cycles the unique queue already returned by the two providers. A larger recommendation/fallback discovery layer remains pending.
+- Duration >= 90 seconds is a filter, not proof that an item is a complete commercial song.
+- Provider stream URLs may fail at playback time. The error handler advances when a next queue item exists, but real provider/network error behavior still requires device testing.
+- Existing licensing gates remain in place; no DRM, paywall or access-control bypass is introduced.
+
+### Verification state
+**SOURCE CHANGES COMMITTED; NOT BUILT / NOT TESTED / NOT DEVICE VERIFIED.** In particular, do not claim continuous playback or Recents dismissal has passed real-device testing. The user still needs a Debug APK after the explicit no-build/no-run restriction is lifted.

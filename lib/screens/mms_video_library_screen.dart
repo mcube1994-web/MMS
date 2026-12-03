@@ -173,7 +173,7 @@ class _MmsLocalVideoPlayerScreenState extends State<_MmsLocalVideoPlayerScreen> 
                   Text(item.$2.toStringAsFixed(2), style: const TextStyle(color: Colors.white70)),
                 ]),
                 Slider(
-                  value: item.$2.clamp(item.$3, item.$4),
+                  value: item.$2.clamp(item.$3, item.$4).toDouble(),
                   min: item.$3, max: item.$4,
                   activeColor: const Color(0xFF9FEAFF),
                   onChanged: (value) {

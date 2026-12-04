@@ -122,9 +122,9 @@ void main() {
     float ringIndex = floor(radius * 19.0);
     float ringRadius = 0.16 + ringIndex * 0.039 + band * 0.13;
     float arc = abs(sin(angle * (7.0 + ringIndex * 0.35) + t * (0.5 + band)));
-    float active = lineGlow(radius - ringRadius, 0.008 + energy * 0.007);
+    float ringActive = lineGlow(radius - ringRadius, 0.008 + energy * 0.007);
     float gaps = smoothstep(0.20, 0.72, arc);
-    c += ink * active * gaps * (0.22 + band * 0.95);
+    c += ink * ringActive * gaps * (0.22 + band * 0.95);
     c += midColor * lineGlow(radius - (0.13 + bass * 0.06), 0.018) * (0.22 + bass);
     c += hot * exp(-radius * 5.5) * (0.25 + beat * 1.2);
   } else if (scene < 2.5) {
@@ -238,10 +238,10 @@ void main() {
     float variation = 0.82 + hash21(vec2(bar, 1.0)) * 0.18;
     float height = (0.035 + band * 0.82 + beat * 0.10) * variation;
     float cellY = fract(uv.y * 26.0);
-    float active = step(1.0 - height, uv.y);
+    float activeBlocks = step(1.0 - height, uv.y);
     float block = step(0.10, cellY) * step(cellY, 0.84);
     vec3 spectrumColor = mix(ink, hot, smoothstep(0.0, 1.0, uv.y));
-    c += spectrumColor * active * block * (0.2 + band * 0.95);
+    c += spectrumColor * activeBlocks * block * (0.2 + band * 0.95);
     c += hot * lineGlow(uv.y - height, 0.008) * (0.2 + band);
   } else {
     // BUG EYED — twin reactive spheres with a bass pulse and treble-driven irises.

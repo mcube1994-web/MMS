@@ -26,7 +26,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
   double _intensity = .72;
   bool _reducedMotion = false;
   StreamSubscription<CubePlaybackState>? _audioSubscription;
-  double _bass = 0, _mid = 0, _treble = 0, _energy = 0;
+  double _bass = 0, _lowMid = 0, _mid = 0, _highMid = 0, _treble = 0, _energy = 0, _beat = 0;
   bool _appVisible = true;
 
   @override
@@ -35,7 +35,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
     WidgetsBinding.instance.addObserver(this);
     _audioSubscription = CubePlaybackBridge().playbackState.listen((state) {
       if (!mounted) return;
-      setState(() { _bass = state.bass; _mid = state.mid; _treble = state.treble; _energy = state.energy; });
+      setState(() { _bass = state.bass; _lowMid = state.lowMid; _mid = state.mid; _highMid = state.highMid; _treble = state.treble; _energy = state.energy; _beat = state.beat; });
     });
     _clock = AnimationController(vsync: this, duration: const Duration(seconds: 24))..repeat();
     ui.FragmentProgram.fromAsset('shaders/cube_visualizer.frag').then((p) {
@@ -104,7 +104,7 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
           final treble = _treble * _intensity;
           return _program == null ? const Center(child: CircularProgressIndicator(color: Color(0xFFBDA8FF)))
             : CustomPaint(painter: _ShaderPainter(program: _program!, time: phase * 24,
-              bass: bass, mid: mid, treble: treble, energy: _energy * _intensity, world: _world, preset: _preset), child: const SizedBox.expand());
+              bass: bass, lowMid: _lowMid * _intensity, mid: mid, highMid: _highMid * _intensity, treble: treble, energy: _energy * _intensity, beat: _beat * _intensity, world: _world, preset: _preset), child: const SizedBox.expand());
         },
       )),
       SizedBox(height: 38, child: ListView.separated(
@@ -147,9 +147,9 @@ class _VisualizerPrototypeScreenState extends State<VisualizerPrototypeScreen>
 }
 
 class _ShaderPainter extends CustomPainter {
-  const _ShaderPainter({required this.program, required this.time, required this.bass, required this.mid, required this.treble, required this.energy, required this.world, required this.preset});
+  const _ShaderPainter({required this.program, required this.time, required this.bass, required this.lowMid, required this.mid, required this.highMid, required this.treble, required this.energy, required this.beat, required this.world, required this.preset});
   final ui.FragmentProgram program;
-  final double time, bass, mid, treble, energy;
+  final double time, bass, lowMid, mid, highMid, treble, energy, beat;
   final int world, preset;
   @override
   void paint(Canvas canvas, Size size) {
@@ -157,11 +157,12 @@ class _ShaderPainter extends CustomPainter {
     shader
       ..setFloat(0, size.width)..setFloat(1, size.height)..setFloat(2, time)
       ..setFloat(3, bass)..setFloat(4, mid)..setFloat(5, treble)
-      ..setFloat(6, energy)..setFloat(7, world.toDouble())..setFloat(8, preset.toDouble());
+      ..setFloat(6, energy)..setFloat(7, world.toDouble())..setFloat(8, preset.toDouble())
+      ..setFloat(9, lowMid)..setFloat(10, highMid)..setFloat(11, beat);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
     shader.dispose();
   }
   @override
   bool shouldRepaint(covariant _ShaderPainter old) =>
-    old.time != time || old.bass != bass || old.mid != mid || old.treble != treble || old.energy != energy || old.world != world || old.preset != preset;
+    old.time != time || old.bass != bass || old.lowMid != lowMid || old.mid != mid || old.highMid != highMid || old.treble != treble || old.energy != energy || old.beat != beat || old.world != world || old.preset != preset;
 }

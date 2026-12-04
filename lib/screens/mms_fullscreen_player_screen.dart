@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../audio/cube_playback_bridge.dart';
 import 'equalizer_screen.dart';
+import '../visualizer/mms_visualizer_catalog.dart';
 
 /// Full-screen MMS player surface. The visualizer remains edge-to-edge;
 /// a double tap hides/reveals every overlay control.
@@ -18,20 +19,6 @@ class MmsFullscreenPlayerScreen extends StatefulWidget {
 
 class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  static const _worlds = <String>[
-    'Cosmic Dust Galaxy', 'Cosmic Collision', 'Stellar Warp Flight',
-    'Bioluminescent Deep Ocean', 'Volcanic Magma Grid', 'Swargaloka',
-    'Enchanted Forest Canopy', 'Kaleidoscope Prism Chamber',
-    'Dreamscape Fluid Garden', 'NeuroFocus', 'Aurora Mesh Horizon',
-    'Fractal Supernova Bloom', 'Solar Flare Corona', 'Crystal Cavern Resonance',
-    'Nebula Particle Cathedral', 'Aurora Particle Bloom', 'Prismatic Equalizer Rings',
-    'Quantum Audio Tunnel', 'Liquid Mercury Sphere', 'Electric Plasma Veil',
-    'Wavelength Silk Ribbons', 'Frequency Lightfall', 'Polar Rose Observatory',
-    'Digital Rain Cathedral', 'Fractal Coral Reef', 'Mirrored Liquid Twin Worlds',
-    'Butterfly Nebula Garden', 'Firefly Meadow at Night',
-    'Geometric Sound Sculpture', 'Holographic Wave Ocean',
-  ];
-
   final _player = CubePlaybackBridge();
   late final AnimationController _clock;
   StreamSubscription<CubePlaybackState>? _subscription;
@@ -40,7 +27,9 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
   int _world = 0;
   int _preset = 0;
   double _intensity = 1.0;
-  static const _presetNames = <String>['Pulse', 'Flow', 'Prism', 'Surge', 'Dream'];
+  double _speed = 1.0;
+  double _glow = 0.75;
+  bool _kaleidoscope = false;
   bool _controlsVisible = true;
   bool _loadingShader = true;
   String? _shaderError;
@@ -56,7 +45,7 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
     _subscription = _player.playbackState.listen((state) {
       if (mounted) setState(() => _playback = state);
     });
-    ui.FragmentProgram.fromAsset('shaders/cube_visualizer.frag').then((value) {
+    ui.FragmentProgram.fromAsset('shaders/mms_vizz_engine.frag').then((value) {
       if (mounted) setState(() {
         _shader = value;
         _loadingShader = false;
@@ -137,6 +126,95 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
   String _time(Duration value) =>
       '${value.inMinutes}:${value.inSeconds.remainder(60).toString().padLeft(2, '0')}';
 
+
+  void _showVisualizerFx() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF10152D),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(child: Container(
+                  width: 38, height: 4,
+                  decoration: BoxDecoration(color: Colors.white30,
+                    borderRadius: BorderRadius.circular(8)),
+                )),
+                const SizedBox(height: 18),
+                const Text('VISUAL ENGINE CONTROLS',
+                  style: TextStyle(color: Colors.white, fontSize: 14,
+                    fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+                const SizedBox(height: 4),
+                const Text('Tune motion and light while the scene is running.',
+                  style: TextStyle(color: Colors.white60, fontSize: 12)),
+                const SizedBox(height: 18),
+                _EffectSlider(
+                  title: 'Animation speed', value: _speed,
+                  min: 0.25, max: 2.5,
+                  valueLabel: '${_speed.toStringAsFixed(2)}×',
+                  onChanged: (value) {
+                    setState(() => _speed = value);
+                    setSheetState(() {});
+                  },
+                ),
+                const SizedBox(height: 12),
+                _EffectSlider(
+                  title: 'Bloom-style glow', value: _glow,
+                  min: 0, max: 1.5,
+                  valueLabel: '${(_glow * 100).round()}%',
+                  onChanged: (value) {
+                    setState(() => _glow = value);
+                    setSheetState(() {});
+                  },
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeColor: const Color(0xFFE879F9),
+                  title: const Text('Kaleidoscope symmetry',
+                    style: TextStyle(color: Colors.white,
+                      fontSize: 13, fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Fold the scene into six mirrored sectors',
+                    style: TextStyle(color: Colors.white54, fontSize: 11)),
+                  value: _kaleidoscope,
+                  onChanged: (value) {
+                    setState(() => _kaleidoscope = value);
+                    setSheetState(() {});
+                  },
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _speed = 1.0;
+                        _glow = 0.75;
+                        _kaleidoscope = false;
+                      });
+                      setSheetState(() {});
+                    },
+                    child: const Text('RESET FX',
+                      style: TextStyle(color: Color(0xFF8FEAFF),
+                        fontWeight: FontWeight.w800, letterSpacing: 1)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = _playback;
@@ -160,7 +238,7 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
           final velocity = details.primaryVelocity ?? 0;
           if (velocity.abs() < 180) return;
           setState(() => _world = ( _world + (velocity < 0 ? 1 : -1) +
-              _worlds.length) % _worlds.length);
+              mmsVisualizerScenes.length) % mmsVisualizerScenes.length);
         },
         child: Stack(
           fit: StackFit.expand,
@@ -181,6 +259,10 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                     beat: (state?.beat ?? 0) * _intensity,
                     world: _world,
                     preset: _preset,
+                    speed: _speed,
+                    glow: _glow,
+                    kaleidoscope: _kaleidoscope,
+                    spectrum: state?.spectrum ?? const <double>[],
                   ),
                 ),
               )
@@ -225,6 +307,11 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                           ),
                           const Spacer(),
                           _GlassButton(
+                            icon: Icons.auto_awesome_rounded,
+                            onTap: _showVisualizerFx,
+                          ),
+                          const SizedBox(width: 8),
+                          _GlassButton(
                             icon: Icons.tune_rounded,
                             onTap: () => Navigator.push(context,
                               MaterialPageRoute<void>(builder: (_) =>
@@ -247,7 +334,7 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                         children: [
                           _RoundNav(icon: Icons.chevron_left_rounded,
                             onTap: () => setState(() => _world =
-                              (_world - 1 + _worlds.length) % _worlds.length)),
+                              (_world - 1 + mmsVisualizerScenes.length) % mmsVisualizerScenes.length)),
                           const SizedBox(width: 12),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -257,15 +344,25 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                               borderRadius: BorderRadius.circular(24),
                               border: Border.all(color: Colors.white24),
                             ),
-                            child: Text('VISUALIZER ${_world + 1} / ${_worlds.length}',
-                              style: const TextStyle(color: Colors.white,
-                                fontSize: 11, fontWeight: FontWeight.w800,
-                                letterSpacing: 1)),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(mmsVisualizerScenes[_world].toUpperCase(),
+                                  style: const TextStyle(color: Colors.white,
+                                    fontSize: 10, fontWeight: FontWeight.w900,
+                                    letterSpacing: 1)),
+                                const SizedBox(height: 3),
+                                Text('SCENE ${_world + 1}  /  ${mmsVisualizerScenes.length}',
+                                  style: const TextStyle(color: Colors.white60,
+                                    fontSize: 8, fontWeight: FontWeight.w700,
+                                    letterSpacing: 1)),
+                              ],
+                            ),
                           ),
                           const SizedBox(width: 12),
                           _RoundNav(icon: Icons.chevron_right_rounded,
                             onTap: () => setState(() => _world =
-                              (_world + 1) % _worlds.length)),
+                              (_world + 1) % mmsVisualizerScenes.length)),
                         ],
                       ),
                     ),
@@ -275,10 +372,10 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: _presetNames.length,
+                        itemCount: mmsVisualizerPresets.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 8),
                         itemBuilder: (context, index) => ChoiceChip(
-                          label: Text(_presetNames[index]),
+                          label: Text(mmsVisualizerPresets[index]),
                           selected: _preset == index,
                           onSelected: (_) => setState(() => _preset = index),
                           selectedColor: const Color(0xFF7653B8),
@@ -442,7 +539,7 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
                               _GlassButton(icon: Icons.home_rounded,
                                 onTap: () => Navigator.popUntil(
                                   context, (route) => route.isFirst)),
-                              Text(_worlds[_world], style: const TextStyle(
+                              Text(mmsVisualizerScenes[_world], style: const TextStyle(
                                 color: Colors.white70, fontSize: 10)),
                               _GlassButton(icon: Icons.queue_music_rounded,
                                 onTap: _showQueueSummary,
@@ -460,6 +557,53 @@ class _MmsFullscreenPlayerScreenState extends State<MmsFullscreenPlayerScreen>
       ),
     );
   }
+}
+
+
+class _EffectSlider extends StatelessWidget {
+  const _EffectSlider({
+    required this.title,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.valueLabel,
+    required this.onChanged,
+  });
+
+  final String title;
+  final double value, min, max;
+  final String valueLabel;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(children: [
+        Expanded(child: Text(title,
+          style: const TextStyle(color: Colors.white70,
+            fontSize: 12, fontWeight: FontWeight.w700))),
+        Text(valueLabel,
+          style: const TextStyle(color: Color(0xFF8FEAFF),
+            fontSize: 11, fontWeight: FontWeight.w800)),
+      ]),
+      SliderTheme(
+        data: SliderTheme.of(context).copyWith(
+          trackHeight: 3,
+          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+          overlayShape: SliderComponentShape.noOverlay,
+        ),
+        child: Slider(
+          value: value.clamp(min, max).toDouble(),
+          min: min,
+          max: max,
+          onChanged: onChanged,
+          activeColor: const Color(0xFF8FEAFF),
+          inactiveColor: Colors.white24,
+        ),
+      ),
+    ],
+  );
 }
 
 class _GlassButton extends StatelessWidget {
@@ -500,11 +644,16 @@ class _MmsPlayerShaderPainter extends CustomPainter {
   const _MmsPlayerShaderPainter({required this.program, required this.time,
     required this.bass, required this.lowMid, required this.mid,
     required this.highMid, required this.treble, required this.energy,
-    required this.beat, required this.world, required this.preset});
+    required this.beat, required this.world, required this.preset,
+    required this.speed, required this.glow, required this.kaleidoscope,
+    required this.spectrum});
   final ui.FragmentProgram program;
   final double time, bass, lowMid, mid, highMid, treble, energy, beat;
   final int world;
   final int preset;
+  final double speed, glow;
+  final bool kaleidoscope;
+  final List<double> spectrum;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -521,7 +670,14 @@ class _MmsPlayerShaderPainter extends CustomPainter {
       ..setFloat(8, preset.toDouble())
       ..setFloat(9, lowMid)
       ..setFloat(10, highMid)
-      ..setFloat(11, beat);
+      ..setFloat(11, beat)
+      ..setFloat(12, speed)
+      ..setFloat(13, glow)
+      ..setFloat(14, kaleidoscope ? 1.0 : 0.0);
+    for (var index = 0; index < 48; index++) {
+      shader.setFloat(15 + index,
+          index < spectrum.length ? spectrum[index] : 0.0);
+    }
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
     shader.dispose();
   }
@@ -530,5 +686,5 @@ class _MmsPlayerShaderPainter extends CustomPainter {
   bool shouldRepaint(covariant _MmsPlayerShaderPainter old) =>
       old.time != time || old.bass != bass || old.mid != mid ||
       old.lowMid != lowMid || old.highMid != highMid ||
-      old.treble != treble || old.energy != energy || old.beat != beat || old.world != world || old.preset != preset;
+      old.treble != treble || old.energy != energy || old.beat != beat || old.world != world || old.preset != preset || old.speed != speed || old.glow != glow || old.kaleidoscope != kaleidoscope || !identical(old.spectrum, spectrum);
 }

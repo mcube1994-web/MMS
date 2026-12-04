@@ -34,6 +34,7 @@ class CubePlaybackState {
     required this.energy,
     required this.beat,
     required this.audioSessionId,
+    this.spectrum = const <double>[],
   });
 
   final bool isPlaying;
@@ -45,6 +46,7 @@ class CubePlaybackState {
   final int queueSize;
   final double bass, lowMid, mid, highMid, treble, energy, beat;
   final int audioSessionId;
+  final List<double> spectrum;
 
   factory CubePlaybackState.fromMap(Map<Object?, Object?> map) {
     int number(String key) => (map[key] as num?)?.toInt() ?? 0;
@@ -64,6 +66,18 @@ class CubePlaybackState {
       energy: (map['energy'] as num?)?.toDouble() ?? 0,
       beat: (map['beat'] as num?)?.toDouble() ?? 0,
       audioSessionId: number('audioSessionId'),
+      spectrum: _readSpectrum(map['spectrum']),
+    );
+  }
+
+  static List<double> _readSpectrum(Object? raw) {
+    if (raw is! List) return List<double>.filled(48, 0.0, growable: false);
+    return List<double>.generate(
+      48,
+      (index) => index < raw.length && raw[index] is num
+          ? (raw[index] as num).toDouble().clamp(0.0, 1.0).toDouble()
+          : 0.0,
+      growable: false,
     );
   }
 }

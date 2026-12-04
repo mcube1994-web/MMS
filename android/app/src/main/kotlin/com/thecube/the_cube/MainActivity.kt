@@ -27,6 +27,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sqrt
+import kotlin.math.ln
 
 class MainActivity : FlutterActivity() {
     private val audioChannelName = "com.thecube/audio_features"
@@ -40,7 +41,7 @@ class MainActivity : FlutterActivity() {
     private var environmentBass: BassBoost? = null
     private var environmentVirtualizer: Virtualizer? = null
     private var environmentLoudness: LoudnessEnhancer? = null
-    @Volatile private var liveAudioFeatures = mapOf("bass" to 0.0, "lowMid" to 0.0, "mid" to 0.0, "highMid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0)
+    @Volatile private var liveAudioFeatures = mapOf<String, Any>("bass" to 0.0, "lowMid" to 0.0, "mid" to 0.0, "highMid" to 0.0, "treble" to 0.0, "energy" to 0.0, "beat" to 0.0, "spectrum" to List(48) { 0.0 })
     @Volatile private var latestPlaybackState: Map<String, Any> = emptyMap()
     private var playbackEvents: EventChannel.EventSink? = null
     private var playbackListener: Player.Listener? = null
@@ -454,7 +455,7 @@ class MainActivity : FlutterActivity() {
                     latestPlaybackState = latestPlaybackState + features
                     playbackEvents?.success(latestPlaybackState)
                 }
-            }, (Visualizer.getMaxCaptureRate() / 2).coerceAtLeast(1), false, true)
+            }, Visualizer.getMaxCaptureRate().coerceAtLeast(1), false, true)
             visualizer.enabled = true
             outputVisualizer = visualizer
         } catch (_: Exception) {
@@ -662,10 +663,11 @@ class MainActivity : FlutterActivity() {
 private class AudioFeatureAnalyzer {
     private var previousEnergy = 0.0
     private val smoothed = DoubleArray(5)
+    private val smoothedSpectrum = DoubleArray(SPECTRUM_BANDS)
 
     @Synchronized
     fun analyze(samples: FloatArray, sampleRate: Int): Map<String, Double> {
-        if (samples.isEmpty() || sampleRate <= 0) return silence()
+        if (samples.isEmpty() || sampleRate <= 0) return silenceBands()
         val bands = arrayOf(40.0 to 120.0, 120.0 to 250.0, 250.0 to 1000.0,
             1000.0 to 4000.0, 4000.0 to minOf(12000.0, sampleRate / 2.0))
         val values = DoubleArray(5)
@@ -705,7 +707,7 @@ private class AudioFeatureAnalyzer {
     }
 
     @Synchronized
-    fun analyzeFft(fft: ByteArray, samplingRateMilliHz: Int): Map<String, Double> {
+    fun analyzeFft(fft: ByteArray, samplingRateMilliHz: Int): Map<String, Any> {
         if (fft.size < 8 || samplingRateMilliHz <= 0) return silence()
         val bins = fft.size / 2
         val nyquist = samplingRateMilliHz / 2000.0
@@ -740,17 +742,42 @@ private class AudioFeatureAnalyzer {
             }
             values[band] = smoothed[band]
         }
+        val spectrum = DoubleArray(SPECTRUM_BANDS)
+        val minFrequency = 35.0
+        val maxFrequency = minOf(16000.0, nyquist)
+        if (maxFrequency > minFrequency) {
+            val ratio = maxFrequency / minFrequency
+            for (index in spectrum.indices) {
+                val lowHz = minFrequency * Math.pow(ratio, index.toDouble() / SPECTRUM_BANDS)
+                val highHz = minFrequency * Math.pow(ratio, (index + 1).toDouble() / SPECTRUM_BANDS)
+                val first = (lowHz / nyquist * bins).toInt().coerceIn(1, bins - 1)
+                val last = (highHz / nyquist * bins).toInt().coerceIn(first + 1, bins)
+                var power = 0.0
+                var count = 0
+                for (bin in first until last) {
+                    val real = fft[2 * bin].toInt()
+                    val imaginary = fft[2 * bin + 1].toInt()
+                    power += real * real + imaginary * imaginary
+                    count++
+                }
+                val rms = kotlin.math.sqrt(power / count.coerceAtLeast(1))
+                val normalized = (ln(1.0 + rms) / ln(181.0)).coerceIn(0.0, 1.0)
+                smoothedSpectrum[index] = if (normalized > smoothedSpectrum[index]) {
+                    smoothedSpectrum[index] * 0.32 + normalized * 0.68
+                } else {
+                    smoothedSpectrum[index] * 0.78 + normalized * 0.22
+                }
+                spectrum[index] = smoothedSpectrum[index]
+            }
+        }
         val energy = (values.sum() / values.size).coerceIn(0.0, 1.0)
         val beat = ((energy - previousEnergy) * 5.5).coerceIn(0.0, 1.0)
         previousEnergy = previousEnergy * 0.78 + energy * 0.22
         return mapOf(
-            "bass" to values[0],
-            "lowMid" to values[1],
-            "mid" to values[2],
-            "highMid" to values[3],
-            "treble" to values[4],
-            "energy" to energy,
-            "beat" to beat
+            "bass" to values[0], "lowMid" to values[1], "mid" to values[2],
+            "highMid" to values[3], "treble" to values[4],
+            "energy" to energy, "beat" to beat,
+            "spectrum" to spectrum.toList()
         )
     }
 
@@ -758,13 +785,23 @@ private class AudioFeatureAnalyzer {
     fun reset() {
         previousEnergy = 0.0
         for (index in smoothed.indices) smoothed[index] = 0.0
+        for (index in smoothedSpectrum.indices) smoothedSpectrum[index] = 0.0
     }
 
+    private fun silenceBands(): Map<String, Double> = mapOf(
+        "bass" to 0.0, "lowMid" to 0.0, "mid" to 0.0,
+        "highMid" to 0.0, "treble" to 0.0,
+        "energy" to 0.0, "beat" to 0.0
+    )
+
     companion object {
-        fun silence() = mapOf(
+        private const val SPECTRUM_BANDS = 48
+
+        fun silence(): Map<String, Any> = mapOf(
             "bass" to 0.0, "lowMid" to 0.0, "mid" to 0.0,
             "highMid" to 0.0, "treble" to 0.0,
-            "energy" to 0.0, "beat" to 0.0
+            "energy" to 0.0, "beat" to 0.0,
+            "spectrum" to List(SPECTRUM_BANDS) { 0.0 }
         )
     }
 }

@@ -29,3 +29,5 @@ flutter:
     - assets/cube_player_art.webp
   shaders:
     - shaders/cube_visualizer.frag
+    - shaders/mms_vizz_engine.frag
+    - shaders/mms_vizz_engine.frag
